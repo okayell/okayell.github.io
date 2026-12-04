@@ -609,7 +609,8 @@ textarea.ani-input { resize: vertical; }
     baseball: { port: '8919', mount: true, path: 'baseball/', name: 'MLB 戰情室', icon: '⚾' },
     twbasket: { port: '8919', mount: true, path: 'tw-basketball/', name: '台籃戰情室', icon: '⛹️' },
     cinema: { port: '8919', mount: true, path: 'cinema/', name: '電影學院', icon: '🎬' },
-    'ai-agent': { port: '8919', mount: true, path: 'ai-agent/', name: 'AI & Agent 實戰學院', icon: '🤖' },
+    'ai-agent': { port: '8919', mount: true, path: 'ai-agent/', name: 'AI 工程實戰學院', icon: '🤖' },
+    'claude-codex': { port: '8919', mount: true, path: 'claude-codex/', name: 'Claude & Codex 實戰學院', icon: '🎛️' },
     tamagotchi: { port: '8919', mount: true, path: 'tamagotchi/', name: '塔麻可吉博物館', icon: '🥚' },
     'cloud-devops': { port: '8919', mount: true, path: 'cloud-devops/', name: '雲端與系統維運學院', icon: '☁️' },
     xiangqi: { port: '8919', mount: true, path: 'xiangqi/', name: '象棋學院', icon: '🐘' },
@@ -663,6 +664,10 @@ textarea.ani-input { resize: vertical; }
   ACADEMY_CRESTS['ai-agent'] = {
     svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="cn-g-ai" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2563eb"/><stop offset="100%" stop-color="#0e7490"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#cn-g-ai)"/><line x1="32" y1="10" x2="32" y2="17" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/><circle cx="32" cy="9" r="3.5" fill="#bae6fd"/><rect x="13" y="17" width="38" height="31" rx="10" fill="#ffffff"/><circle cx="24.5" cy="31" r="4.2" fill="#2563eb"/><circle cx="39.5" cy="31" r="4.2" fill="#0e7490"/><path d="M23 40.5 Q32 45.5 41 40.5" fill="none" stroke="#1d4ed8" stroke-width="3.2" stroke-linecap="round"/><path d="M18 54 H46" stroke="#bae6fd" stroke-width="3" stroke-linecap="round"/></svg>',
     url: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232563eb'/%3E%3Cstop offset='100%25' stop-color='%230e7490'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Cline x1='32' y1='10' x2='32' y2='17' stroke='%23ffffff' stroke-width='3.5' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='9' r='3.5' fill='%23bae6fd'/%3E%3Crect x='13' y='17' width='38' height='31' rx='10' fill='%23ffffff'/%3E%3Ccircle cx='24.5' cy='31' r='4.2' fill='%232563eb'/%3E%3Ccircle cx='39.5' cy='31' r='4.2' fill='%230e7490'/%3E%3Cpath d='M23 40.5 Q32 45.5 41 40.5' fill='none' stroke='%231d4ed8' stroke-width='3.2' stroke-linecap='round'/%3E%3Cpath d='M18 54 H46' stroke='%23bae6fd' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"
+  };
+  ACADEMY_CRESTS['claude-codex'] = {
+    svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="cn-g-cc" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ea580c"/><stop offset="50%" stop-color="#4338ca"/><stop offset="100%" stop-color="#059669"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#cn-g-cc)"/><rect x="10" y="14" width="20" height="36" rx="6" fill="#ffffff"/><rect x="34" y="14" width="20" height="36" rx="6" fill="#ffffff"/><path d="M16 26 L21 31 L16 36" fill="none" stroke="#ea580c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 26 L45 31 L40 36" fill="none" stroke="#059669" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    url: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ea580c'/%3E%3Cstop offset='50%25' stop-color='%234338ca'/%3E%3Cstop offset='100%25' stop-color='%23059669'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Crect x='10' y='14' width='20' height='36' rx='6' fill='%23ffffff'/%3E%3Crect x='34' y='14' width='20' height='36' rx='6' fill='%23ffffff'/%3E%3Cpath d='M16 26 L21 31 L16 36' fill='none' stroke='%23ea580c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M40 26 L45 31 L40 36' fill='none' stroke='%23059669' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
   };
   ACADEMY_CRESTS.tamagotchi = {
     svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="cn-g-tama" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f472b6"/><stop offset="100%" stop-color="#b45309"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#cn-g-tama)"/><path d="M32 9C45 9 51 30 51 40C51 51 43 57 32 57C21 57 13 51 13 40C13 30 19 9 32 9Z" fill="#fdf2f8" stroke="#831843" stroke-width="2.5"/><rect x="21" y="25" width="22" height="16" rx="3" fill="#bef264" stroke="#365314" stroke-width="2"/><rect x="29" y="29" width="6" height="6" fill="#365314"/><circle cx="24" cy="48" r="2.6" fill="#db2777"/><circle cx="32" cy="50" r="2.6" fill="#db2777"/><circle cx="40" cy="48" r="2.6" fill="#db2777"/></svg>',
@@ -829,6 +834,12 @@ textarea.ani-input { resize: vertical; }
     acad_ai_4: { icon: '🛠️', name: 'MCP 與工具編排實戰家', tier: 't4', pts: 65, title: '🛠️ Agent 工具鏈設計師' },
     acad_ai_5: { icon: '💎', name: '長文本與評估防線專家', tier: 't5', pts: 120, title: '💎 AI 系統評估首席專家' },
     acad_ai_6: { icon: '👑', name: '智慧代理傳說總架構師', tier: 't6', pts: 220, title: '👑 傳說級 AI 總架構師' },
+    acad_cc_1: { icon: '🎛️', name: 'CLI 雙雄初體驗', tier: 't1', pts: 8, title: '🎛️ 終端代理見習生' },
+    acad_cc_2: { icon: '⌨️', name: 'Herdr 雙 AI 指揮手', tier: 't2', pts: 20, title: '⌨️ 雙 AI 協作工程師' },
+    acad_cc_3: { icon: '🐝', name: '跨模型互審獵蟲師', tier: 't3', pts: 40, title: '🐝 跨家族互審架構師' },
+    acad_cc_4: { icon: '🧱', name: 'Worktree 平行編排專家', tier: 't4', pts: 65, title: '🧱 多代理編排指揮官' },
+    acad_cc_5: { icon: '💎', name: 'Claude×Codex 全棧專家', tier: 't5', pts: 120, title: '💎 終端代理首席工程師' },
+    acad_cc_6: { icon: '👑', name: '雙雄軍團傳說總指揮', tier: 't6', pts: 220, title: '👑 雙 AI 軍團傳說統帥' },
     acad_cld_1: { icon: '☁️', name: '雙雲見習報到', tier: 't1', pts: 8, title: '☁️ 雙雲見習工程師' },
     acad_cld_2: { icon: '🔐', name: '零信任網管達人', tier: 't2', pts: 20, title: '🔐 雙雲維運工程師' },
     acad_cld_3: { icon: '🏛️', name: '雙雲首席架構師', tier: 't3', pts: 40, title: '🏛️ AWS/GCP 雲端架構師' },
@@ -995,6 +1006,7 @@ textarea.ani-input { resize: vertical; }
     coding: ['acad_py_1', 'acad_py_2', 'acad_py_3', 'acad_py_4', 'acad_py_5', 'acad_py_6'],
     'smart-iot': ['acad_iot_1', 'acad_iot_2', 'acad_iot_3', 'acad_iot_4', 'acad_iot_5', 'acad_iot_6'],
     'ai-agent': ['acad_ai_1', 'acad_ai_2', 'acad_ai_3', 'acad_ai_4', 'acad_ai_5', 'acad_ai_6'],
+    'claude-codex': ['acad_cc_1', 'acad_cc_2', 'acad_cc_3', 'acad_cc_4', 'acad_cc_5', 'acad_cc_6'],
     'cloud-devops': ['acad_cld_1', 'acad_cld_2', 'acad_cld_3', 'acad_cld_4', 'acad_cld_5', 'acad_cld_6'],
     xiangqi: ['acad_xq_1', 'acad_xq_2', 'acad_xq_3', 'acad_xq_4', 'acad_xq_5', 'acad_xq_6'],
     weiqi: ['acad_wq_1', 'acad_wq_2', 'acad_wq_3', 'acad_wq_4', 'acad_wq_5', 'acad_wq_6'],
@@ -2228,7 +2240,18 @@ textarea.ani-input { resize: vertical; }
     '.campus-name-gate-btn{width:100%;height:44px;border-radius:12px;border:0;background:linear-gradient(135deg,#059669,#047857);color:#fff;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 6px 16px rgba(5,150,105,.28);transition:transform .12s,filter .15s}',
     '.campus-name-gate-btn:hover{filter:brightness(1.05);transform:translateY(-1px)}',
     '@media (max-width:640px){.campus-home{padding:0 8px;margin-right:5px}.campus-home:not(.campus-sibling) .ch-txt{display:none}.cfb-btns{display:grid;grid-template-columns:1fr 1fr}.cfb-btn.primary{grid-column:1/-1}}',
-    '@media print{.campus-home,.campus-acad-bar,.cfb-box,.campus-ach-toast,.campus-name-gate-backdrop{display:none!important}}',
+    'html[data-campus-season="xmas"] .campus-home:not(.floating){position:relative}',
+    'html[data-campus-season="xmas"] .campus-home{background:linear-gradient(135deg,#fef2f2,#fffbeb);border-color:#fca5a5;color:#991b1b}',
+    'html[data-campus-season="xmas"] .campus-home:hover{background:#fee2e2;border-color:#f87171;box-shadow:0 2px 8px rgba(185,28,28,.18)}',
+    'html[data-campus-season="xmas"] .campus-home[data-campus-theme="dark"]{background:rgba(220,38,38,.18);border-color:rgba(251,191,36,.52);color:#fef3c7}',
+    'html[data-campus-season="xmas"] .campus-home[data-campus-theme="dark"]:hover{background:rgba(220,38,38,.28);border-color:rgba(251,191,36,.72)}',
+    '.campus-home .ch-xmas-hat{position:absolute;top:-6px;left:3px;width:14px;height:12px;pointer-events:none;transform:rotate(-12deg);display:block;line-height:0}',
+    '.campus-home .ch-xmas-hat svg{display:block;width:100%;height:100%}',
+    '.campus-xmas-snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2147482890}',
+    '.campus-xmas-santa{position:fixed;top:0;left:0;width:176px;height:66px;pointer-events:none;z-index:2147482895;opacity:.88;will-change:transform}',
+    '.campus-xmas-santa svg{display:block;width:100%;height:100%;overflow:visible}',
+    '@media (max-width:640px){.campus-xmas-santa{width:136px;height:52px}}',
+    '@media print{.campus-home,.campus-acad-bar,.cfb-box,.campus-ach-toast,.campus-name-gate-backdrop,.campus-xmas-snow,.campus-xmas-santa,.ch-xmas-hat{display:none!important}}',
   ].join('');
 
   var DEFAULT_FB_EMAIL = 'okayell@hotmail.com';
@@ -2604,13 +2627,353 @@ textarea.ani-input { resize: vertical; }
     (document.head || document.documentElement).appendChild(st);
   }
 
+  /* ---------- 12 月聖誕節慶輕點綴（全校 36 間學院共用；1/1 00:00 自動卸除零殘留） ---------- */
+  var SEASONAL_KEY = 'okayell.campus.seasonal.v1';
+  var navSnow = { canvas: null, ctx: null, flakes: [], raf: 0, lastTs: 0, w: 0, h: 0, dpr: 1, running: false, resizeBound: false };
+  var navSeasonalActive = false;
+  var navMidnightTimer = 0;
+
+  function readNavXmasOverride() {
+    try {
+      var qs = (window.location && window.location.search) || '';
+      var m = qs.match(/(?:^|[?&])xmas=([^&]*)/i);
+      if (!m) return null;
+      var v = decodeURIComponent(m[1] || '').toLowerCase();
+      if (v === '1' || v === 'true' || v === 'on') return true;
+      if (v === '0' || v === 'false' || v === 'off') return false;
+    } catch (e) { /* ignore */ }
+    return null;
+  }
+
+  function isNavXmasEnabled() {
+    var ov = readNavXmasOverride();
+    if (ov === true) return true;
+    if (ov === false) return false;
+    if (new Date().getMonth() !== 11) return false;
+    try {
+      var raw = window.localStorage ? localStorage.getItem(SEASONAL_KEY) : null;
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && o.xmas === false) return false;
+      }
+    } catch (e) { /* ignore */ }
+    return true;
+  }
+
+  function navReducedMotion() {
+    try {
+      return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    } catch (e) { return false; }
+  }
+
+  function navHatHtml() {
+    return '<span class="ch-xmas-hat" aria-hidden="true"><svg width="14" height="12" viewBox="0 0 24 20" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+      '<path d="M4 15 C6 5, 14 2, 20 8 C17 9, 14 11, 13 15 Z" fill="#DC2626" stroke="#7F1D1D" stroke-width="1.5" stroke-linejoin="round"/>' +
+      '<rect x="2.5" y="13.5" width="13.5" height="4.2" rx="2.1" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.1"/>' +
+      '<circle cx="20.2" cy="8.4" r="2.6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>' +
+      '</svg></span>';
+  }
+
+  function syncNavHomeHats(active) {
+    var btns = document.querySelectorAll('.campus-home');
+    for (var i = 0; i < btns.length; i++) {
+      var b = btns[i];
+      var hat = b.querySelector('.ch-xmas-hat');
+      if (active) {
+        if (!hat) b.insertAdjacentHTML('afterbegin', navHatHtml());
+      } else if (hat && hat.parentNode) {
+        hat.parentNode.removeChild(hat);
+      }
+    }
+  }
+
+  var navSanta = { timer: 0, raf: 0, el: null, flying: false };
+
+  function navHasSantaQuery() {
+    try {
+      var qs = (window.location && window.location.search) || '';
+      return /(?:^|[?&])santa=1(?:&|$)/i.test(qs);
+    } catch (e) { return false; }
+  }
+
+  function navReindeerSvg(tx, ty, isRudolph) {
+    var nose = isRudolph
+      ? '<circle cx="46.5" cy="14.5" r="5.6" fill="#EF4444" fill-opacity="0.28"/><circle cx="46.5" cy="14.5" r="2.6" fill="#EF4444" stroke="#991B1B" stroke-width="0.6"/>'
+      : '<circle cx="46.2" cy="14.6" r="1.8" fill="#451A03"/>';
+    return '<g transform="translate(' + tx + ',' + ty + ')">' +
+      '<path d="M12,26 L4,36 M17,27 L11,39 M31,26 L38,35 M35,24 L44,30" stroke="#78350F" stroke-width="2.6" stroke-linecap="round"/>' +
+      '<path d="M9,21 Q4,18 6,15 Q10,16 11,20 Z" fill="#FFFBEB" stroke="#92400E" stroke-width="0.7"/>' +
+      '<ellipse cx="23" cy="23" rx="14" ry="7.2" transform="rotate(-6 23 23)" fill="#B45309" stroke="#451A03" stroke-width="1.15"/>' +
+      '<path d="M25,16.5 L29,29.5" stroke="#DC2626" stroke-width="2.5" stroke-linecap="round"/>' +
+      '<circle cx="29.8" cy="24.2" r="2" fill="#FACC15" stroke="#92400E" stroke-width="0.6"/>' +
+      '<path d="M31,20 Q36,13 39,11 L44,13 Q45,16 40,18 L35,23 Z" fill="#B45309" stroke="#451A03" stroke-width="1.1"/>' +
+      '<ellipse cx="41.5" cy="14.2" rx="5.5" ry="3.7" transform="rotate(8 41.5 14.2)" fill="#C2641A" stroke="#451A03" stroke-width="1"/>' +
+      '<path d="M38.5,10.5 L37.5,2.5 M38,6.5 L34.5,4.2 M40.2,10.8 L42.5,3.8 M41.5,7.2 L44.8,5.6" fill="none" stroke="#78350F" stroke-width="1.4" stroke-linecap="round"/>' +
+      '<circle cx="41.2" cy="13.2" r="1" fill="#1E293B"/>' + nose + '</g>';
+  }
+
+  function navSantaSvg() {
+    return '<svg viewBox="0 0 260 96" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+      '<path d="M4,62 Q24,57 46,56" stroke="#FDE047" stroke-opacity="0.55" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 5"/>' +
+      '<path d="M16,49 L17.3,52 L20.5,52.2 L18,54.2 L18.8,57.2 L16,55.5 L13.2,57.2 L14,54.2 L11.5,52.2 L14.7,52 Z" fill="#FACC15" fill-opacity="0.9"/>' +
+      '<circle cx="28" cy="63" r="1.8" fill="#FDE047" fill-opacity="0.85"/>' +
+      '<path d="M51,54 C46,44 50,30 61,28 C71,26 79,34 80,48 L78,56 Z" fill="#D97706" stroke="#78350F" stroke-width="1.2"/>' +
+      '<rect x="65" y="34" width="13" height="12" rx="2" fill="#16A34A" stroke="#14532D" stroke-width="1"/>' +
+      '<path d="M71.5,34 V46 M65,40 H78" stroke="#FDE047" stroke-width="1.5"/>' +
+      '<rect x="52" y="40" width="12" height="11" rx="2" fill="#2563EB" stroke="#1E3A8A" stroke-width="1"/>' +
+      '<path d="M58,40 V51 M52,45.5 H64" stroke="#FFFFFF" stroke-width="1.4"/>' +
+      '<path d="M87,42 Q81,34 83,27" stroke="#DC2626" stroke-width="5" stroke-linecap="round"/>' +
+      '<circle cx="83" cy="26" r="2.9" fill="#16A34A" stroke="#14532D" stroke-width="0.9"/>' +
+      '<path d="M84,54 C84,41 90,36 98,36 C106,36 111,42 111,54 Z" fill="#DC2626" stroke="#7F1D1D" stroke-width="1.2"/>' +
+      '<path d="M87,48 H109" stroke="#1E293B" stroke-width="3"/><rect x="97" y="45.8" width="5" height="4.4" rx="0.9" fill="#FACC15"/>' +
+      '<circle cx="98" cy="30" r="7.2" fill="#FDE6C4" stroke="#92400E" stroke-width="1"/>' +
+      '<path d="M91,31 C91,41 97,45 103,41 C106,39 107,34 105,31 C102,34 95,34 91,31 Z" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.9"/>' +
+      '<circle cx="101" cy="28.6" r="1.1" fill="#1E293B"/>' +
+      '<path d="M91,26 C92,16 102,15 105,24 Z" fill="#DC2626" stroke="#7F1D1D" stroke-width="1.1"/>' +
+      '<path d="M92,22 C87,18 82,19 81,23" stroke="#DC2626" stroke-width="3.2" stroke-linecap="round"/>' +
+      '<circle cx="80.5" cy="23.2" r="2.6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8"/>' +
+      '<rect x="90" y="23.4" width="15.5" height="3.6" rx="1.8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="0.8"/>' +
+      '<path d="M104,42 L114,43" stroke="#DC2626" stroke-width="4.4" stroke-linecap="round"/>' +
+      '<path d="M62,67 V75 M106,67 V75" stroke="#B45309" stroke-width="2.5" stroke-linecap="round"/>' +
+      '<path d="M44,75 H124 Q137,75 139,62 Q139,57 134,58" fill="none" stroke="#F59E0B" stroke-width="3.1" stroke-linecap="round"/>' +
+      '<path d="M47,50 C45,65 55,70 72,70 H116 C126,70 132,62 129,49 C123,46 116,49 110,54 H66 C56,54 53,46 47,50 Z" fill="#DC2626" stroke="#7F1D1D" stroke-width="1.5" stroke-linejoin="round"/>' +
+      '<path d="M51,52 C56,56 62,56 70,56 H110 C116,56 122,52 127,51" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>' +
+      '<path d="M56,63 Q84,67 118,62" fill="none" stroke="#FDE047" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="6 3"/>' +
+      '<path d="M115,43 Q142,49 175,44 Q202,41 232,37" fill="none" stroke="#F59E0B" stroke-width="1.4" stroke-linecap="round"/>' +
+      navReindeerSvg(144, 24, false) + navReindeerSvg(202, 18, true) + '</svg>';
+  }
+
+  function stopNavSanta() {
+    if (navSanta.raf) { cancelAnimationFrame(navSanta.raf); navSanta.raf = 0; }
+    navSanta.flying = false;
+    if (navSanta.el && navSanta.el.parentNode) navSanta.el.parentNode.removeChild(navSanta.el);
+    navSanta.el = null;
+  }
+
+  function clearNavSantaTimer() {
+    if (navSanta.timer) { clearTimeout(navSanta.timer); navSanta.timer = 0; }
+  }
+
+  function scheduleNavSanta(delayMs) {
+    clearNavSantaTimer();
+    if (!navSeasonalActive || navReducedMotion()) return;
+    var ms = typeof delayMs === 'number' ? delayMs : (150000 + Math.random() * 180000);
+    navSanta.timer = setTimeout(function () {
+      navSanta.timer = 0;
+      if (!navSeasonalActive || navReducedMotion()) return;
+      if (document.hidden) { scheduleNavSanta(30000); return; }
+      flyNavSanta();
+    }, ms);
+  }
+
+  function flyNavSanta(opts) {
+    opts = opts || {};
+    if (!navSeasonalActive || !document.body) return false;
+    if (!opts.force && navReducedMotion()) return false;
+    stopNavSanta();
+    var vw = Math.max(320, window.innerWidth || 1280);
+    var vh = Math.max(320, window.innerHeight || 720);
+    var w = vw <= 640 ? 136 : 176;
+    var dir = typeof opts.dir === 'number' ? (opts.dir >= 0 ? 1 : -1) : (Math.random() < 0.5 ? 1 : -1);
+    var baseY = Math.round(vh * (0.12 + Math.random() * 0.14));
+    var waveAmp = vw <= 640 ? 10 : 14;
+    var dur = opts.durationMs || (11500 + Math.random() * 2500);
+    var el = document.createElement('div');
+    el.id = 'campusNavSantaFlyby';
+    el.className = 'campus-xmas-santa';
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = navSantaSvg();
+    document.body.appendChild(el);
+    navSanta.el = el;
+    navSanta.flying = true;
+    var startX = dir > 0 ? (-w - 24) : (vw + 24);
+    var endX = dir > 0 ? (vw + 24) : (-w - 24);
+    function renderAt(p) {
+      var x = startX + (endX - startX) * p;
+      var ang = p * Math.PI * 2.2;
+      var y = baseY + Math.sin(ang) * waveAmp;
+      var slope = Math.cos(ang) * waveAmp * 2.2 * Math.PI / Math.max(1, Math.abs(endX - startX));
+      var tilt = Math.max(-6, Math.min(6, Math.atan(slope) * 180 / Math.PI));
+      el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) scaleX(' + dir + ') rotate(' + (tilt * dir).toFixed(2) + 'deg)';
+    }
+    if (typeof opts.atProgress === 'number') {
+      renderAt(Math.max(0, Math.min(1, opts.atProgress)));
+      return true;
+    }
+    var t0 = 0;
+    function step(ts) {
+      if (!navSanta.flying || !navSanta.el) return;
+      if (!t0) t0 = ts;
+      var p = (ts - t0) / dur;
+      if (p >= 1) { stopNavSanta(); scheduleNavSanta(); return; }
+      renderAt(p);
+      navSanta.raf = requestAnimationFrame(step);
+    }
+    renderAt(0);
+    navSanta.raf = requestAnimationFrame(step);
+    return true;
+  }
+
+  function sizeNavSnow() {
+    if (!navSnow.canvas) return;
+    var w = Math.max(1, window.innerWidth || 1024);
+    var h = Math.max(1, window.innerHeight || 720);
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+    navSnow.w = w;
+    navSnow.h = h;
+    navSnow.dpr = dpr;
+    navSnow.canvas.width = Math.round(w * dpr);
+    navSnow.canvas.height = Math.round(h * dpr);
+    var target = w <= 640 ? 12 : 22;
+    while (navSnow.flakes.length < target) {
+      var r = 1.0 + Math.random() * 1.4;
+      navSnow.flakes.push({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: r,
+        vy: 11 + r * 7 + Math.random() * 6,
+        vx: -3 + Math.random() * 6,
+        phase: Math.random() * Math.PI * 2,
+        alpha: 0.22 + Math.random() * 0.22
+      });
+    }
+    if (navSnow.flakes.length > target) navSnow.flakes.length = target;
+  }
+
+  function navSnowFrame(ts) {
+    navSnow.raf = 0;
+    if (!navSnow.running || !navSnow.canvas || !navSnow.ctx || document.hidden) {
+      navSnow.lastTs = 0;
+      return;
+    }
+    if (!navSnow.lastTs) navSnow.lastTs = ts;
+    var rawDt = ts - navSnow.lastTs;
+    if (rawDt < 40) {
+      navSnow.raf = requestAnimationFrame(navSnowFrame);
+      return;
+    }
+    var dt = Math.min(rawDt, 100) / 1000;
+    navSnow.lastTs = ts;
+    var ctx = navSnow.ctx, w = navSnow.w, h = navSnow.h, dpr = navSnow.dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    for (var i = 0; i < navSnow.flakes.length; i++) {
+      var f = navSnow.flakes[i];
+      f.phase += dt * 1.1;
+      f.x += (f.vx + Math.sin(f.phase) * 9) * dt;
+      f.y += f.vy * dt;
+      if (f.y > h + 6) { f.y = -6; f.x = Math.random() * w; }
+      if (f.x < -8) f.x = w + 6;
+      else if (f.x > w + 8) f.x = -6;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,' + f.alpha.toFixed(2) + ')';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(148,163,184,' + (f.alpha * 0.55).toFixed(2) + ')';
+      ctx.lineWidth = 0.5;
+      ctx.stroke();
+    }
+    navSnow.raf = requestAnimationFrame(navSnowFrame);
+  }
+
+  function mountNavSnow(active) {
+    if (!active || navReducedMotion() || !document.body) {
+      navSnow.running = false;
+      if (navSnow.raf) { cancelAnimationFrame(navSnow.raf); navSnow.raf = 0; }
+      if (navSnow.canvas && navSnow.canvas.parentNode) navSnow.canvas.parentNode.removeChild(navSnow.canvas);
+      navSnow.canvas = null;
+      navSnow.ctx = null;
+      navSnow.flakes = [];
+      return;
+    }
+    if (!navSnow.canvas || !document.contains(navSnow.canvas)) {
+      var c = document.createElement('canvas');
+      c.id = 'campusNavSnowCanvas';
+      c.className = 'campus-xmas-snow';
+      c.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(c);
+      navSnow.canvas = c;
+      navSnow.ctx = c.getContext('2d');
+      navSnow.flakes = [];
+    }
+    navSnow.running = true;
+    sizeNavSnow();
+    if (!navSnow.resizeBound) {
+      navSnow.resizeBound = true;
+      window.addEventListener('resize', function () { if (navSnow.running) sizeNavSnow(); }, { passive: true });
+    }
+    if (!navSnow.raf && !document.hidden) {
+      navSnow.lastTs = 0;
+      navSnow.raf = requestAnimationFrame(navSnowFrame);
+    }
+  }
+
+  function syncNavSeasonal() {
+    var active = isNavXmasEnabled();
+    navSeasonalActive = active;
+    var root = document.documentElement;
+    if (root) {
+      if (active) root.setAttribute('data-campus-season', 'xmas');
+      else root.removeAttribute('data-campus-season');
+    }
+    syncNavHomeHats(active);
+    mountNavSnow(active);
+    if (active) {
+      if (!navSanta.flying && !navSanta.timer) scheduleNavSanta(navHasSantaQuery() ? 1200 : (35000 + Math.random() * 30000));
+    } else {
+      clearNavSantaTimer();
+      stopNavSanta();
+    }
+    return active;
+  }
+
+  function scheduleNavMidnight() {
+    if (navMidnightTimer) clearTimeout(navMidnightTimer);
+    var now = new Date();
+    var nextMid = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 1, 0);
+    var delay = Math.max(10000, Math.min(nextMid.getTime() - now.getTime(), 6 * 3600 * 1000));
+    navMidnightTimer = setTimeout(function () {
+      syncNavSeasonal();
+      scheduleNavMidnight();
+    }, delay);
+  }
+
+  function initNavSeasonal() {
+    syncNavSeasonal();
+    scheduleNavMidnight();
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        if (navSnow.raf) { cancelAnimationFrame(navSnow.raf); navSnow.raf = 0; }
+        stopNavSanta();
+      } else {
+        syncNavSeasonal();
+      }
+    });
+    window.addEventListener('focus', syncNavSeasonal);
+    window.addEventListener('storage', function (e) {
+      if (e && e.key === SEASONAL_KEY) syncNavSeasonal();
+    });
+    if (window.matchMedia) {
+      try {
+        var mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+        var onMq = function () {
+          if (navSeasonalActive) mountNavSnow(true);
+          if (navReducedMotion()) { clearNavSantaTimer(); stopNavSanta(); }
+          else if (navSeasonalActive && !navSanta.timer && !navSanta.flying) scheduleNavSanta();
+        };
+        if (mq.addEventListener) mq.addEventListener('change', onMq);
+        else if (mq.addListener) mq.addListener(onMq);
+      } catch (e) { /* ignore */ }
+    }
+  }
+
   function decorate(a, toolId) {
     a.href = campusUrl(toolId);
     a.classList.add('campus-home');
     a.removeAttribute('target');
     a.setAttribute('title', '回到開心學園 · 校園地圖');
     a.setAttribute('aria-label', '回到開心學園校園地圖');
-    a.innerHTML = '<span class="ch-ic" aria-hidden="true">🏫</span><span class="ch-txt">校園</span>';
+    a.innerHTML = (isNavXmasEnabled() ? navHatHtml() : '') + '<span class="ch-ic" aria-hidden="true">🏫</span><span class="ch-txt">校園</span>';
   }
 
   function wireGoLinks(root) {
@@ -2899,6 +3262,7 @@ textarea.ani-input { resize: vertical; }
       }
     }, true);
     ensureAcademyIcon(toolId);
+    initNavSeasonal();
     ensureAcademyNameGate(toolId);
     wrapFeedbackFetch();
     recordVisit(toolId);
@@ -2966,7 +3330,10 @@ textarea.ani-input { resize: vertical; }
     openFeedback: openFeedbackPublic,
     recordFeedback: recordFeedbackInAcademy,
     flushFeedbackQueue: flushFeedbackQueue,
-    fallbackHtml: fallbackHtml
+    fallbackHtml: fallbackHtml,
+    isChristmas: isNavXmasEnabled,
+    syncSeasonal: syncNavSeasonal,
+    flySanta: flyNavSanta
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
@@ -2976,9 +3343,17 @@ textarea.ani-input { resize: vertical; }
   <script>
 // Auto-generated by tools/release_mgr.py
 window.ANI_RELEASES = {
-  "current_version": "1.0.0",
-  "last_fingerprint": "f03f066402607a78",
+  "current_version": "1.1.0",
+  "last_fingerprint": "b70eaa5652c9913b",
   "releases": [
+    {
+      "version": "1.1.0",
+      "date": "2026-12-04 23:52",
+      "title": "動漫與二次元學院 v1.1.0 內容更新",
+      "changes": [
+        "更新動漫片庫與頁面體驗"
+      ]
+    },
     {
       "version": "1.0.0",
       "date": "2026-11-27 01:35",
