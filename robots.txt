@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /bundles/
+
+Sitemap: https://happycampushub.com/sitemap.xml
+Sitemap: https://happycampushub.com/poker/sitemap.xml
