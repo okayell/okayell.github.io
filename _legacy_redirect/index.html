@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>開心學園已搬家至新獨立網域</title>
+  <meta name="robots" content="noindex, follow">
+  <style>
+    :root { color-scheme: light; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(145deg, #f0f9ff 0%, #e0f2fe 50%, #f8fafc 100%);
+      color: #0f172a; font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", sans-serif;
+      padding: 20px; box-sizing: border-box;
+    }
+    .card {
+      max-width: 480px; width: 100%; background: #ffffff; border: 1px solid #cbd5e1;
+      border-radius: 20px; padding: 28px 24px; box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+      text-align: center;
+    }
+    .ic { font-size: 42px; margin-bottom: 10px; }
+    h1 { margin: 0 0 10px; font-size: 22px; }
+    p { margin: 0 0 18px; font-size: 14px; line-height: 1.7; color: #475569; }
+    .url { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; color: #0284c7; word-break: break-all; }
+    .btn {
+      display: inline-block; padding: 12px 22px; border-radius: 12px; background: #0284c7;
+      color: #ffffff; font-weight: 700; font-size: 15px; text-decoration: none;
+    }
+    .btn:hover { background: #0369a1; }
+    .note { margin-top: 14px; font-size: 12px; color: #64748b; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="ic">🏫</div>
+    <h1>開心學園已升級至全新獨立網域</h1>
+    <p id="msg">正在自動為您跳轉至新網址…</p>
+    <p class="url" id="destText">https://happycampushub.com/</p>
+    <a class="btn" id="goBtn" href="https://happycampushub.com/">立即前往開心學園 →</a>
+    <div class="note" id="saveNote"></div>
+  </div>
+  <script>
+    (function () {
+      var TARGET_ORIGIN = 'https://happycampushub.com';
+      var p = window.location.pathname || '/';
+      if (/^\/poker-gto(\/|$)/i.test(p)) {
+        p = p.replace(/^\/poker-gto/i, '/poker');
+      } else if (/^\/(index|404)\.html$/i.test(p)) {
+        p = '/';
+      }
+      var baseTarget = TARGET_ORIGIN + p + (window.location.search || '');
+      var origHash = window.location.hash || '';
+
+      // 偵測舊網域是否留有開心學園存檔（點數、成就、學生證、愛車等），有的話打包一次帶去新網域
+      var kv = {};
+      var keyCount = 0;
+      try {
+        for (var i = 0; i < window.localStorage.length; i++) {
+          var k = window.localStorage.key(i);
+          if (k && k.indexOf('okayell.campus.') === 0) {
+            var v = window.localStorage.getItem(k);
+            if (typeof v === 'string' && v.length > 0 && v.length < 60000) {
+              kv[k] = v;
+              keyCount++;
+            }
+          }
+        }
+      } catch (e) {}
+
+      var finalUrl = baseTarget + origHash;
+      var hasMigration = false;
+      if (keyCount > 0 && (p === '/' || p === '')) {
+        try {
+          var jsonStr = JSON.stringify({ v: 1, kv: kv });
+          var bytes = (typeof TextEncoder !== 'undefined')
+            ? new TextEncoder().encode(jsonStr)
+            : null;
+          var bin = '';
+          if (bytes) {
+            for (var j = 0; j < bytes.length; j++) bin += String.fromCharCode(bytes[j]);
+          } else {
+            bin = unescape(encodeURIComponent(jsonStr));
+          }
+          var b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+          if (b64.length <= 140000) {
+            finalUrl = TARGET_ORIGIN + '/#campus_migrate=' + b64;
+            hasMigration = true;
+          }
+        } catch (e) {}
+      }
+
+      document.getElementById('destText').textContent = baseTarget;
+      document.getElementById('goBtn').setAttribute('href', finalUrl);
+      if (hasMigration) {
+        document.getElementById('msg').textContent = '偵測到您在本站留有校園存檔（點數、成就與學生證），將於 1.5 秒後自動打包搬移至新網域！';
+        document.getElementById('saveNote').textContent = '共打包 ' + keyCount + ' 筆校園紀錄，搬移過程完全在您的瀏覽器本機完成。';
+        setTimeout(function () { window.location.replace(finalUrl); }, 1500);
+      } else {
+        window.location.replace(finalUrl);
+      }
+    })();
+  </script>
+</body>
+</html>
