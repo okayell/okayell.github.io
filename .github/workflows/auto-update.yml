@@ -9,26 +9,29 @@ on:
     - cron: '40 22 * * *'     # 06:40 TW — NBA 賽前傷兵／先發
     - cron: '40 23 * * *'     # 07:40 TW — 英超／F1 早盤 ＋ 週一～五台股盤前戰情
     - cron: '35 0 * * 1-5'    # 08:35 TW — 週一～五台股開盤前再研判
+    - cron: '30 2 * * 1-5'    # 10:30 TW — 週一～五台股盤中早盤即時行情
     - cron: '40 3 * * *'      # 11:40 TW — NBA 賽果與 boxscore
-    - cron: '30 4 * * *'      # 12:30 TW — 英超／F1 午盤更新
+    - cron: '30 4 * * *'      # 12:30 TW — 英超／F1／台籃午盤 ＋ 週一～五台股盤中午盤即時行情
     - cron: '15 6 * * *'      # 14:15 TW — NBA 完整對獎＋模型進化
     - cron: '50 6 * * 1-5'    # 14:50 TW — 週一～五台股上市收盤行情
     - cron: '10 8 * * 1-5'    # 16:10 TW — 週一～五台股上櫃收盤／三大法人
-    - cron: '30 10 * * *'     # 18:30 TW — 英超／F1 晚盤 ＋ 週一～五台股法人／估值
+    - cron: '2 10 * * *'      # 18:02 TW — NBA／英超／F1 18:00 初盤擷取＋第一輪解盤
+    - cron: '30 10 * * *'     # 18:30 TW — 晚盤補抓 ＋ 週一～五台股法人／估值
     - cron: '30 13 * * 1-5'   # 21:30 TW — 週一～五台股補抓遺漏
-    - cron: '3 15 * * *'      # 23:03 TW — NBA／英超／F1 鎖定讓分與大小分盤口
+    - cron: '3 15 * * *'      # 23:03 TW — NBA／英超／F1 23:00 尾盤定盤＋盤勢變化二輪重析
+    - cron: '15 1 * * 1'      # 09:15 TW (每週一) — 電影學院＆串流與影集學院每週自動同步院線新片／七大平台熱播影集
   workflow_dispatch:
     inputs:
       target:
-        description: '更新目標（auto = 依時段自動判斷；all = 全部實戰館）'
+        description: '更新目標（auto = 依時段自動判斷；all = 全部實戰館與每週更新館）'
         default: auto
         type: choice
-        options: [auto, all, tw-stock-insight, nba-betting-iq, epl-odds-iq, f1-odds-iq, none]
+        options: [auto, all, tw-stock-insight, us-stock-insight, nba-betting-iq, epl-odds-iq, f1-odds-iq, tw-basketball, cinema, series, anime, futures, none]
       mode:
-        description: '執行模式（auto = 自動；update = 立即抓資料；morning = 台股盤前；odds = 運彩鎖盤；rebuild = 只重編網頁）'
+        description: '執行模式（auto = 自動；update = 立即抓資料；morning = 台股盤前；intraday = 台股盤中；odds = 運彩鎖盤；rebuild = 只重編網頁）'
         default: auto
         type: choice
-        options: [auto, update, morning, odds, rebuild, deploy_only]
+        options: [auto, update, morning, intraday, odds, rebuild, deploy_only]
 
 permissions:
   contents: read
@@ -73,6 +76,12 @@ jobs:
                 shutil.copytree(name, dst, dirs_exist_ok=True)
               else:
                 shutil.copy2(name, dst)
+          # 另外上傳的大檔（不放進 okayell.github.io.zip）：repo 裡有、zip 裡沒有就補進 _site
+          for rel in ('bundles/seed-stock.json.xz', 'bundles/seed-us-stock.json.xz'):
+            dst = os.path.join('_site', rel)
+            if os.path.isfile(rel) and not os.path.exists(dst):
+              os.makedirs(os.path.dirname(dst), exist_ok=True)
+              shutil.copy2(rel, dst)
           PY
 
       - name: Restore arena SQLite history & latest rendered pages
@@ -91,6 +100,7 @@ jobs:
               --cache .arena_cache \
               --work _work \
               --event "${{ github.event_name }}" \
+              --schedule "${{ github.event.schedule || '' }}" \
               --target "${{ inputs.target || 'auto' }}" \
               --mode "${{ inputs.mode || 'auto' }}"
           else
@@ -109,6 +119,49 @@ jobs:
         if: steps.run.outputs.deploy == 'true'
         with:
           path: _site
+
+      - name: Check Cloudflare Pages secrets & prepare _cf_site
+        id: cf_check
+        if: steps.run.outputs.deploy == 'true'
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$CF_API_TOKEN" ] && [ -n "$CF_ACCOUNT_ID" ]; then
+            rm -rf _cf_site && mkdir -p _cf_site
+            python3 - << 'PY'
+          import os, shutil
+          for name in os.listdir('_site'):
+            if name == 'bundles':
+              continue
+            src = os.path.join('_site', name)
+            dst = os.path.join('_cf_site', name)
+            if os.path.isdir(src):
+              shutil.copytree(src, dst)
+            else:
+              shutil.copy2(src, dst)
+          PY
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Ensure Cloudflare Pages project exists (happy-campus-hub)
+        if: steps.cf_check.outputs.enabled == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages project create happy-campus-hub --production-branch=main
+        continue-on-error: true
+
+      - name: Deploy _cf_site to Cloudflare Pages (happy-campus-hub)
+        if: steps.cf_check.outputs.enabled == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy _cf_site --project-name=happy-campus-hub --branch=main --commit-dirty=true
 
   deploy:
     needs: build
