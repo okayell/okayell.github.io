@@ -1750,7 +1750,7 @@ window.__STATIC_SINGLE_FILE__ = true;
   'use strict';
   if (window.CampusNav) return;
 
-  var PUBLIC_CAMPUS = 'https://okayell.github.io/';
+  var PUBLIC_CAMPUS = 'https://happycampushub.com/';
   var LOCAL_CAMPUS_PORT = '8919';
   var LOCAL_PORTS = ['8919', '8918', '8911', '8910', '8923', '8922', '8925', '8924', '8927', '8926', '8929', '8928', '8931', '8930', '8933', '8932', '8935', '8934', '8937', '8936', '8939', '8938', '8941', '8940', '8899', '8898',
     '8905', '8904', '8913', '8912', '8915', '8914', '8917', '8916', '8943', '8942', '8955', '8954', '8956', '8958', '8960', '8962', '8964', '8966', '8968', '8970'];
@@ -1771,7 +1771,7 @@ window.__STATIC_SINGLE_FILE__ = true;
     fitness: { port: '8919', mount: true, path: 'fitness/', name: '健身學院', icon: '💪' },
     stock: { port: '8919', mount: true, path: 'tw-stock-insight/', name: '台股戰情室', icon: '📈' },
     'us-stock': { port: '8919', mount: true, path: 'us-stock-insight/', name: '美股戰情室', icon: '🗽' },
-    poker: { port: '8919', mount: true, path: 'poker-gto/', name: '德州撲克學院', icon: '♠️' },
+    poker: { proxyPath: 'poker/', externalUrl: 'https://poker-gto-lab.pages.dev/', name: '德州撲克學院', icon: '♠️' },
     nba: { port: '8919', mount: true, path: 'nba-betting-iq/', name: 'NBA 戰情室', icon: '🏀' },
     epl: { port: '8919', mount: true, path: 'epl-odds-iq/', name: '英超戰情室', icon: '⚽' },
     f1: { port: '8919', mount: true, path: 'f1-odds-iq/', name: 'F1 戰情室', icon: '🏎️' },
@@ -1780,6 +1780,7 @@ window.__STATIC_SINGLE_FILE__ = true;
     cinema: { port: '8919', mount: true, path: 'cinema/', name: '電影學院', icon: '🎬' },
     'ai-agent': { port: '8919', mount: true, path: 'ai-agent/', name: 'AI 工程實戰學院', icon: '🤖' },
     'claude-codex': { port: '8919', mount: true, path: 'claude-codex/', name: 'Claude & Codex 實戰學院', icon: '🎛️' },
+    'gemini-dev': { port: '8919', mount: true, path: 'gemini-dev/', name: 'Gemini 實戰學院', icon: '✨' },
     tamagotchi: { port: '8919', mount: true, path: 'tamagotchi/', name: '塔麻可吉博物館', icon: '🥚' },
     'cloud-devops': { port: '8919', mount: true, path: 'cloud-devops/', name: '雲端與系統維運學院', icon: '☁️' },
     xiangqi: { port: '8919', mount: true, path: 'xiangqi/', name: '象棋學院', icon: '🐘' },
@@ -1837,6 +1838,10 @@ window.__STATIC_SINGLE_FILE__ = true;
   ACADEMY_CRESTS['claude-codex'] = {
     svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="cn-g-cc" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ea580c"/><stop offset="50%" stop-color="#4338ca"/><stop offset="100%" stop-color="#059669"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#cn-g-cc)"/><rect x="10" y="14" width="20" height="36" rx="6" fill="#ffffff"/><rect x="34" y="14" width="20" height="36" rx="6" fill="#ffffff"/><path d="M16 26 L21 31 L16 36" fill="none" stroke="#ea580c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 26 L45 31 L40 36" fill="none" stroke="#059669" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     url: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ea580c'/%3E%3Cstop offset='50%25' stop-color='%234338ca'/%3E%3Cstop offset='100%25' stop-color='%23059669'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Crect x='10' y='14' width='20' height='36' rx='6' fill='%23ffffff'/%3E%3Crect x='34' y='14' width='20' height='36' rx='6' fill='%23ffffff'/%3E%3Cpath d='M16 26 L21 31 L16 36' fill='none' stroke='%23ea580c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M40 26 L45 31 L40 36' fill='none' stroke='%23059669' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+  };
+  ACADEMY_CRESTS['gemini-dev'] = {
+    svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="cn-g-gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1a73e8"/><stop offset="52%" stop-color="#4f46e5"/><stop offset="100%" stop-color="#0891b2"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#cn-g-gm)"/><path d="M32 10 C34 24 40 30 54 32 C40 34 34 40 32 54 C30 40 24 34 10 32 C24 30 30 24 32 10 Z" fill="#ffffff"/></svg>',
+    url: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231a73e8'/%3E%3Cstop offset='52%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%230891b2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Cpath d='M32 10 C34 24 40 30 54 32 C40 34 34 40 32 54 C30 40 24 34 10 32 C24 30 30 24 32 10 Z' fill='%23ffffff'/%3E%3C/svg%3E"
   };
   ACADEMY_CRESTS.tamagotchi = {
     svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="cn-g-tama" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f472b6"/><stop offset="100%" stop-color="#b45309"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#cn-g-tama)"/><path d="M32 9C45 9 51 30 51 40C51 51 43 57 32 57C21 57 13 51 13 40C13 30 19 9 32 9Z" fill="#fdf2f8" stroke="#831843" stroke-width="2.5"/><rect x="21" y="25" width="22" height="16" rx="3" fill="#bef264" stroke="#365314" stroke-width="2"/><rect x="29" y="29" width="6" height="6" fill="#365314"/><circle cx="24" cy="48" r="2.6" fill="#db2777"/><circle cx="32" cy="50" r="2.6" fill="#db2777"/><circle cx="40" cy="48" r="2.6" fill="#db2777"/></svg>',
@@ -2009,6 +2014,12 @@ window.__STATIC_SINGLE_FILE__ = true;
     acad_cc_4: { icon: '🧱', name: 'Worktree 平行編排專家', tier: 't4', pts: 65, title: '🧱 多代理編排指揮官' },
     acad_cc_5: { icon: '💎', name: 'Claude×Codex 全棧專家', tier: 't5', pts: 120, title: '💎 終端代理首席工程師' },
     acad_cc_6: { icon: '👑', name: '雙雄軍團傳說總指揮', tier: 't6', pts: 220, title: '👑 雙 AI 軍團傳說統帥' },
+    acad_gm_1: { icon: '✨', name: '星海終端初探', tier: 't1', pts: 8, title: '✨ Gemini 開發見習生' },
+    acad_gm_2: { icon: '🧪', name: 'google-genai 實戰手', tier: 't2', pts: 20, title: '🧪 Gemini 生態工程師' },
+    acad_gm_3: { icon: '🛡️', name: 'BeforeTool 護欄設計師', tier: 't3', pts: 40, title: '🛡️ Gemini CLI 護欄架構師' },
+    acad_gm_4: { icon: '☁️', name: 'Vertex 企業上線專家', tier: 't4', pts: 65, title: '☁️ Vertex AI 上線專家' },
+    acad_gm_5: { icon: '🌐', name: '三家族聯軍總策劃', tier: 't5', pts: 120, title: '🌐 三家族聯軍首席工程師' },
+    acad_gm_6: { icon: '👑', name: '星海生態傳說大架構師', tier: 't6', pts: 220, title: '👑 星海多模態傳說統帥' },
     acad_cld_1: { icon: '☁️', name: '雙雲見習報到', tier: 't1', pts: 8, title: '☁️ 雙雲見習工程師' },
     acad_cld_2: { icon: '🔐', name: '零信任網管達人', tier: 't2', pts: 20, title: '🔐 雙雲維運工程師' },
     acad_cld_3: { icon: '🏛️', name: '雙雲首席架構師', tier: 't3', pts: 40, title: '🏛️ AWS/GCP 雲端架構師' },
@@ -2176,6 +2187,7 @@ window.__STATIC_SINGLE_FILE__ = true;
     'smart-iot': ['acad_iot_1', 'acad_iot_2', 'acad_iot_3', 'acad_iot_4', 'acad_iot_5', 'acad_iot_6'],
     'ai-agent': ['acad_ai_1', 'acad_ai_2', 'acad_ai_3', 'acad_ai_4', 'acad_ai_5', 'acad_ai_6'],
     'claude-codex': ['acad_cc_1', 'acad_cc_2', 'acad_cc_3', 'acad_cc_4', 'acad_cc_5', 'acad_cc_6'],
+    'gemini-dev': ['acad_gm_1', 'acad_gm_2', 'acad_gm_3', 'acad_gm_4', 'acad_gm_5', 'acad_gm_6'],
     'cloud-devops': ['acad_cld_1', 'acad_cld_2', 'acad_cld_3', 'acad_cld_4', 'acad_cld_5', 'acad_cld_6'],
     xiangqi: ['acad_xq_1', 'acad_xq_2', 'acad_xq_3', 'acad_xq_4', 'acad_xq_5', 'acad_xq_6'],
     weiqi: ['acad_wq_1', 'acad_wq_2', 'acad_wq_3', 'acad_wq_4', 'acad_wq_5', 'acad_wq_6'],
@@ -2695,11 +2707,28 @@ window.__STATIC_SINGLE_FILE__ = true;
     return loc.protocol + '//' + host + ':' + p;
   }
 
+  function isCloudtopHost(loc) {
+    if (!loc || (loc.protocol !== 'http:' && loc.protocol !== 'https:')) return false;
+    var host = String(loc.hostname || '');
+    if (/(^|\.)(github\.io|pages\.dev)$/i.test(host)) return false;
+    if (loc.port) return true;
+    if (/^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)$/i.test(host)) return true;
+    var label = host.split('.')[0] || '';
+    if ((label.length === 31 && /^a[0-9a-f]{30}$/i.test(label)) ||
+        (label.length === 55 && /^b[0-9a-f]{54}$/i.test(label))) return true;
+    return false;
+  }
+
+  function isCustomPublicDomain(loc) {
+    if (!loc || (loc.protocol !== 'http:' && loc.protocol !== 'https:')) return false;
+    if (isCloudtopHost(loc)) return false;
+    return !/(^|\.)(github\.io|pages\.dev)$/i.test(String(loc.hostname || ''));
+  }
+
   function campusBase() {
     var loc = window.location;
     if (loc.protocol === 'http:' || loc.protocol === 'https:') {
-      var host = loc.hostname || '';
-      if (/(^|\.)github\.io$/i.test(host)) return loc.origin + '/';
+      if (!isCloudtopHost(loc)) return loc.origin + '/';
       return localOrigin(loc, LOCAL_CAMPUS_PORT) + '/';
     }
     return PUBLIC_CAMPUS;
@@ -2716,9 +2745,12 @@ window.__STATIC_SINGLE_FILE__ = true;
     if (h && h.charAt(0) !== '#') h = '#' + (h.charAt(0) === '/' ? '' : '/') + h;
     if (!t) return campusUrl(targetId);
     var loc = window.location;
+    if (t.proxyPath && isCustomPublicDomain(loc)) {
+      return loc.origin + '/' + t.proxyPath + (h || '#/home');
+    }
+    if (t.externalUrl) return t.externalUrl + (h || '#/home');
     if (loc.protocol === 'http:' || loc.protocol === 'https:') {
-      var host = loc.hostname || '';
-      if (/(^|\.)github\.io$/i.test(host)) return loc.origin + '/' + t.path + h;
+      if (!isCloudtopHost(loc)) return loc.origin + '/' + t.path + h;
       // mount：已併入開心學園 server → :8919/<path>/；其餘學院仍是各自的 port
       if (t.mount) return localOrigin(loc, LOCAL_CAMPUS_PORT) + '/' + t.path + h;
       return localOrigin(loc, t.port) + '/' + h;
@@ -4512,9 +4544,17 @@ window.__STATIC_SINGLE_FILE__ = true;
 // === js/releases.js ===
 // Auto-generated by tools/release_mgr.py
 window.CODING_RELEASES = {
-  "current_version": "2.4.0",
-  "last_fingerprint": "de322583c5fbd9aa",
+  "current_version": "2.5.0",
+  "last_fingerprint": "7303c364c818d31c",
   "releases": [
+    {
+      "version": "2.5.0",
+      "date": "2026-12-14 16:31",
+      "title": "程式語言學院 v2.5.0 內容與體驗更新",
+      "changes": [
+        "優化 Python 專院課程圖解、互動實驗室與測試範例"
+      ]
+    },
     {
       "version": "2.4.0",
       "date": "2026-12-04 23:51",

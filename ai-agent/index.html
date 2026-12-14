@@ -1978,6 +1978,936 @@ a:hover {
   flex-shrink: 0;
 }
 
+/* ==================== 🏆 AI Agents Benchmark Page (.ab-*) ==================== */
+/* Warm-paper editorial palette harmonized with AI Skills 戰情室 */
+.ab-page {
+  --ab-bg: #f6f5f1;
+  --ab-surface: #ffffff;
+  --ab-ink: #15171c;
+  --ab-ink-2: #3a3f4a;
+  --ab-muted: #6c7280;
+  --ab-line: #e2dfd7;
+  --ab-line-2: #eeece6;
+  --ab-track: #e9e6de;
+  --ab-gold: #f2b705;
+  --ab-gold-soft: #fdf0bf;
+  --ab-gold-ink: #5a4200;
+  --ab-good: #1c7046;
+  --ab-good-bg: #e6f3eb;
+  --ab-warn: #a83c2b;
+  --ab-warn-bg: #f9e9e5;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  color: var(--ab-ink);
+}
+
+.ab-hero {
+  background: var(--ab-surface);
+  border: 1px solid var(--ab-line);
+  border-radius: 14px;
+  padding: 24px 26px 18px;
+}
+
+.ab-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.ab-eyebrow {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ab-muted);
+  margin-bottom: 6px;
+}
+
+.ab-title {
+  margin: 0 0 8px;
+  font-size: clamp(24px, 3vw, 32px);
+  line-height: 1.22;
+  letter-spacing: -0.015em;
+  color: var(--ab-ink);
+}
+
+.ab-subtitle {
+  margin: 0;
+  font-size: 14.8px;
+  color: var(--ab-ink-2);
+  max-width: 720px;
+  line-height: 1.62;
+}
+
+.ab-hero-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.ab-btn-ink {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--ab-ink);
+  background: var(--ab-ink);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.ab-btn-ink:hover { opacity: 0.9; }
+.ab-btn-ink:disabled { opacity: 0.55; cursor: wait; }
+
+.ab-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--ab-line);
+  background: var(--ab-surface);
+  color: var(--ab-ink-2);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ab-btn-ghost:hover {
+  border-color: var(--ab-ink);
+  color: var(--ab-ink);
+}
+
+.ab-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ab-line-2);
+  font-size: 12.8px;
+  color: var(--ab-muted);
+}
+
+.ab-meta-bar strong {
+  color: var(--ab-ink-2);
+  font-weight: 600;
+}
+
+/* 3-Layer Switcher Strip */
+.ab-layer-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ab-layer-item {
+  background: var(--ab-surface);
+  border: 1px solid var(--ab-line);
+  border-radius: 14px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: left;
+  font-family: inherit;
+  color: var(--ab-ink);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.ab-layer-item:hover {
+  border-color: #b7b2a6;
+  background: #fcfbf8;
+}
+
+.ab-layer-item.is-current {
+  border: 1.5px solid var(--ab-ink);
+  background: var(--ab-surface);
+  box-shadow: 0 2px 10px rgba(21, 23, 28, 0.06);
+}
+
+.ab-layer-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
+}
+
+.ab-layer-num {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ab-muted);
+}
+
+.ab-layer-item.is-current .ab-layer-num {
+  color: var(--ab-ink);
+}
+
+.ab-layer-here {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ab-ink);
+  color: #ffffff;
+}
+
+.ab-layer-here.idle {
+  background: var(--ab-track);
+  color: var(--ab-muted);
+}
+
+.ab-layer-ex {
+  font-size: 12px;
+  font-family: var(--mono);
+  color: var(--ab-muted);
+}
+
+.ab-layer-item p {
+  margin: 0;
+  font-size: 12.8px;
+  color: var(--ab-ink-2);
+  line-height: 1.5;
+}
+
+/* Segmented 4-View Bar (AI Skills Radar style) */
+.ab-subnav-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ab-subnav {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--ab-track);
+  border-radius: 12px;
+  flex-wrap: wrap;
+}
+
+.ab-subtab {
+  padding: 7px 16px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ab-ink-2);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background 0.12s, color 0.12s;
+}
+
+.ab-subtab:hover {
+  color: var(--ab-ink);
+}
+
+.ab-subtab.active {
+  background: var(--ab-ink);
+  color: #ffffff;
+}
+
+.ab-section-head {
+  margin-bottom: 14px;
+}
+
+.ab-section-head h2 {
+  margin: 0 0 4px;
+  font-size: 19px;
+  color: var(--ab-ink);
+}
+
+.ab-section-head p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ab-muted);
+}
+
+/* Calm Editorial Review Cards */
+.ab-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ab-card {
+  background: var(--ab-surface);
+  border: 1px solid var(--ab-line);
+  border-radius: 14px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ab-card-highlight {
+  border-color: #d6c278;
+  background: linear-gradient(180deg, #fffdf5 0%, #ffffff 30%);
+}
+
+.ab-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.ab-card-title-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ab-rank-badge {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ab-muted);
+  background: var(--ab-bg);
+  border: 1px solid var(--ab-line);
+  border-radius: 8px;
+  padding: 4px 8px;
+  flex-shrink: 0;
+}
+
+.ab-card-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 17px;
+  font-weight: 750;
+  color: var(--ab-ink);
+  line-height: 1.3;
+}
+
+.ab-new-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--ab-gold-soft);
+  color: var(--ab-gold-ink);
+}
+
+.ab-card-maker {
+  font-size: 12.5px;
+  color: var(--ab-muted);
+  margin-top: 2px;
+}
+
+.ab-card-btns {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.ab-btn-mini {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--ab-line);
+  background: var(--ab-surface);
+  color: var(--ab-ink-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  text-decoration: none;
+}
+
+.ab-btn-mini:hover {
+  border-color: var(--ab-ink);
+  color: var(--ab-ink);
+}
+
+.ab-card-lead {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ab-ink);
+  line-height: 1.55;
+}
+
+.ab-review-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ab-rrow {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+  font-size: 13.5px;
+}
+
+.ab-rrow p {
+  margin: 0;
+  color: var(--ab-ink-2);
+  line-height: 1.55;
+}
+
+.ab-rtag {
+  display: inline-block;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.ab-rtag.is-good {
+  background: var(--ab-good-bg);
+  color: var(--ab-good);
+}
+
+.ab-rtag.is-warn {
+  background: var(--ab-warn-bg);
+  color: var(--ab-warn);
+}
+
+.ab-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ab-line-2);
+  font-size: 12.8px;
+  color: var(--ab-ink-2);
+}
+
+.ab-meta-k {
+  color: var(--ab-muted);
+  font-weight: 600;
+  margin-right: 4px;
+}
+
+.ab-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ab-tag {
+  font-size: 11.8px;
+  color: var(--ab-muted);
+  background: var(--ab-bg);
+  border: 1px solid var(--ab-line-2);
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+
+/* Heatmap Tables */
+.ab-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.ab-seg {
+  display: inline-flex;
+  background: var(--ab-track);
+  border-radius: 10px;
+  padding: 3px;
+  gap: 4px;
+}
+
+.ab-seg-btn {
+  border: none;
+  background: transparent;
+  padding: 6px 12px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ab-ink-2);
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.ab-seg-btn.active {
+  background: var(--ab-ink);
+  color: #ffffff;
+}
+
+.ab-search {
+  min-width: 240px;
+  flex: 1;
+  max-width: 360px;
+  padding: 8px 12px;
+  border: 1px solid var(--ab-line);
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-family: inherit;
+  background: var(--ab-surface);
+  color: var(--ab-ink);
+}
+
+.ab-table-card {
+  background: var(--ab-surface);
+  border: 1px solid var(--ab-line);
+  border-radius: 14px;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+}
+
+.ab-table-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.ab-table-head h3 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  color: var(--ab-ink);
+}
+
+.ab-table-head p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ab-muted);
+}
+
+.ab-legend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--ab-muted);
+}
+
+.ab-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.ab-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.ab-heatmap-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 4px;
+  font-size: 13px;
+}
+
+.ab-heatmap-table th {
+  text-align: center;
+  padding: 8px 6px;
+  font-size: 12.5px;
+  color: var(--ab-muted);
+  border-bottom: 1px solid var(--ab-line);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.ab-heatmap-table th.ab-th-agent {
+  text-align: left;
+  padding-left: 10px;
+}
+
+.ab-th-sort { cursor: pointer; }
+.ab-th-sort:hover { color: var(--ab-ink); }
+.ab-sort-idle { opacity: 0.35; font-size: 11px; }
+
+.ab-heatmap-table td {
+  padding: 5px 4px;
+  text-align: center;
+  background: #ffffff;
+  border-top: 1px solid var(--ab-line-2);
+  border-bottom: 1px solid var(--ab-line-2);
+}
+
+.ab-row-spark td {
+  background: #fffdf5;
+  border-top-color: #eadca8;
+  border-bottom-color: #eadca8;
+}
+
+.ab-row-spark td:first-child {
+  border-left: 3px solid var(--ab-gold);
+  border-top-left-radius: 6px;
+  border-bottom-left-radius: 6px;
+}
+
+.ab-td-agent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left !important;
+  padding: 6px 10px !important;
+  min-width: 160px;
+}
+
+.ab-row-rank {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ab-muted);
+  min-width: 28px;
+}
+
+.ab-row-name {
+  font-weight: 700;
+  color: var(--ab-ink);
+  white-space: nowrap;
+}
+
+.ab-inline-spark {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--ab-gold-soft);
+  color: var(--ab-gold-ink);
+  margin-left: 4px;
+}
+
+.ab-row-maker {
+  font-size: 11.5px;
+  color: var(--ab-muted);
+}
+
+.ab-td-num {
+  font-family: var(--mono);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ab-td-resolved { color: #8c3b20; }
+.ab-td-avg { color: var(--ab-ink); }
+
+.ab-heat-cell {
+  display: inline-block;
+  min-width: 48px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+
+.ab-cap-notes {
+  background: var(--ab-surface);
+  border: 1px solid var(--ab-line);
+  border-radius: 14px;
+  padding: 16px 18px;
+}
+
+.ab-cap-notes h4 {
+  margin: 0 0 10px;
+  font-size: 14.5px;
+}
+
+.ab-cap-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+}
+
+.ab-cap-chip {
+  font-size: 12.8px;
+  color: var(--ab-ink-2);
+}
+
+/* PK Compare */
+.ab-pk-controls,
+.ab-pk-block,
+.ab-pk-card,
+.ab-wiz-form,
+.ab-wiz-results {
+  background: var(--ab-surface);
+  border: 1px solid var(--ab-line);
+  border-radius: 14px;
+  padding: 18px;
+}
+
+.ab-pk-controls { margin-bottom: 14px; }
+
+.ab-pk-selectors {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 12px;
+  align-items: end;
+}
+
+.ab-pk-sel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ab-muted);
+}
+
+.ab-pk-sel select {
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--ab-line);
+  font-family: inherit;
+  font-size: 14px;
+  background: var(--ab-bg);
+  color: var(--ab-ink);
+}
+
+.ab-pk-vs {
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--ab-muted);
+  padding-bottom: 10px;
+}
+
+.ab-pk-presets {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  font-size: 12.5px;
+  color: var(--ab-muted);
+}
+
+.ab-pk-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.ab-pk-card.a { border-top: 3px solid var(--ab-ink); }
+.ab-pk-card.b { border-top: 3px solid #b2522d; }
+
+.ab-pk-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.ab-pk-quote {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ab-ink);
+}
+
+.ab-pk-sub {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ab-muted);
+}
+
+.ab-pk-block { margin-bottom: 14px; }
+.ab-pk-block h4 { margin: 0 0 12px; font-size: 15.5px; }
+
+.ab-pk-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ab-pk-row {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 128px minmax(0, 1fr) 56px;
+  align-items: center;
+  gap: 8px;
+}
+
+.ab-pk-val {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ab-muted);
+}
+
+.ab-pk-val.left { text-align: right; }
+.ab-pk-val.right { text-align: left; }
+.ab-pk-val.winner { color: var(--ab-ink); font-weight: 800; }
+
+.ab-pk-bar-wrap {
+  height: 10px;
+  background: var(--ab-track);
+  border-radius: 999px;
+  overflow: hidden;
+  display: flex;
+}
+
+.ab-pk-bar-wrap.left { justify-content: flex-end; }
+.ab-pk-bar-wrap.right { justify-content: flex-start; }
+
+.ab-pk-bar { height: 100%; border-radius: 999px; }
+.ab-pk-bar.a { background: var(--ab-ink); }
+.ab-pk-bar.b { background: #b2522d; }
+
+.ab-pk-label {
+  text-align: center;
+  font-size: 12.8px;
+  font-weight: 600;
+  color: var(--ab-ink-2);
+}
+
+/* Wizard */
+.ab-wiz-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.ab-wiz-form h3,
+.ab-wiz-results h3 {
+  margin: 0 0 10px;
+  font-size: 17px;
+}
+
+.ab-wiz-q { margin-bottom: 14px; }
+.ab-wiz-qtitle { font-size: 13.5px; font-weight: 700; margin-bottom: 8px; }
+.ab-wiz-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.ab-wiz-opt {
+  padding: 7px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--ab-line);
+  background: var(--ab-surface);
+  color: var(--ab-ink-2);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.ab-wiz-opt.active {
+  border-color: var(--ab-ink);
+  background: var(--ab-ink);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.ab-wiz-card {
+  border: 1px solid var(--ab-line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  background: var(--ab-surface);
+}
+
+.ab-wiz-card.top1 {
+  border: 1.5px solid var(--ab-ink);
+  background: #fffdf5;
+}
+
+.ab-wiz-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.ab-wiz-medal { font-size: 12px; font-weight: 700; margin-right: 6px; }
+.ab-wiz-name { font-size: 16px; margin-right: 6px; }
+.ab-wiz-rank { font-size: 12px; color: var(--ab-muted); }
+.ab-wiz-consensus { margin: 0 0 6px; font-size: 13.5px; font-weight: 600; color: var(--ab-ink); }
+.ab-wiz-reasons { margin: 0; padding-left: 18px; font-size: 13px; color: var(--ab-ink-2); }
+
+/* Gemini Ecosystem Editorial Section */
+.ab-gemini-spotlight {
+  background: var(--ab-surface);
+  border: 1px solid var(--ab-line);
+  border-radius: 14px;
+  padding: 22px 24px;
+}
+
+.ab-gemini-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.ab-gemini-head h2 { margin: 0 0 6px; font-size: 19px; color: var(--ab-ink); }
+.ab-gemini-head p { margin: 0; font-size: 13.8px; color: var(--ab-ink-2); max-width: 760px; }
+
+.ab-gem-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ab-gem-card {
+  background: var(--ab-bg);
+  border: 1px solid var(--ab-line-2);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ab-gem-head { display: flex; align-items: center; gap: 10px; }
+.ab-gem-ico { font-size: 20px; }
+.ab-gem-head strong { display: block; font-size: 14.8px; color: var(--ab-ink); }
+.ab-gem-head small { font-size: 12px; color: var(--ab-gold-ink); font-weight: 600; }
+.ab-gem-card p { margin: 0; font-size: 13.3px; color: var(--ab-ink-2); line-height: 1.55; }
+
+.ab-gem-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--ab-muted);
+  padding-top: 8px;
+  border-top: 1px solid var(--ab-line-2);
+}
+
+.ab-gem-link { font-weight: 600; color: var(--ab-ink); text-decoration: underline; }
+
+@media (max-width: 900px) {
+  .ab-layer-strip,
+  .ab-cards-grid,
+  .ab-gem-grid,
+  .ab-cap-grid,
+  .ab-pk-summary,
+  .ab-wiz-layout { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 600px) {
+  .ab-hero { padding: 18px 16px; }
+  .ab-pk-selectors { grid-template-columns: 1fr; }
+  .ab-pk-vs { text-align: center; padding: 0; }
+  .ab-pk-row { grid-template-columns: 44px minmax(0, 1fr) 92px minmax(0, 1fr) 44px; gap: 4px; }
+  .ab-pk-label { font-size: 11.5px; }
+}
+
 </style>
 </head>
 <body>
@@ -2017,6 +2947,7 @@ a:hover {
     <nav class="main-nav" aria-label="主導覽列">
       <div class="nav-inner" id="mainNavTabs">
         <a href="#/home" data-nav="home" class="nav-tab active">🏛️ 全景總覽</a>
+        <a href="#/agents" data-nav="agents" class="nav-tab">🏆 AI 評測榜 <span class="nav-cnt" data-nav-count="agents"></span></a>
         <a href="#/courses" data-nav="courses" class="nav-tab">📘 核心專章 <span class="nav-cnt" data-nav-count="lessons"></span></a>
         <a href="#/lab" data-nav="lab" class="nav-tab">🔬 互動實驗室 <span class="nav-cnt" data-nav-count="labs"></span></a>
         <a href="#/cheatsheet" data-nav="cheatsheet" class="nav-tab">📋 實戰速查表 <span class="nav-cnt" data-nav-count="cheatsheets"></span></a>
@@ -2047,6 +2978,7 @@ a:hover {
         <a href="#/courses/routing-review-evals">🧭 路由與互審</a>
         <a href="#/courses/daily-ai-workflows">🚀 日常實戰</a>
         <a href="#/lab">🔬 互動實驗室</a>
+        <a href="#/agents">🏆 AI 評測榜</a>
         <button type="button" class="link-btn" id="footerReleaseBtn">📦 版本紀錄與發佈下載</button>
       </div>
     </div>
@@ -2066,6 +2998,7 @@ a:hover {
   <!-- Mobile Bottom Navigation -->
   <nav class="mobile-nav" aria-label="行動版底部導覽">
     <a href="#/home" data-mnav="home"><span>🏛️</span><small>總覽</small></a>
+    <a href="#/agents" data-mnav="agents"><span>🏆</span><small>評測榜</small></a>
     <a href="#/courses" data-mnav="courses"><span>📘</span><small>專章</small></a>
     <a href="#/lab" data-mnav="lab"><span>🔬</span><small>實驗室</small></a>
     <a href="#/cheatsheet" data-mnav="cheatsheet"><span>📋</span><small>速查</small></a>
@@ -2100,7 +3033,7 @@ window.__STATIC_SINGLE_FILE__ = true;
   'use strict';
   if (window.CampusNav) return;
 
-  var PUBLIC_CAMPUS = 'https://okayell.github.io/';
+  var PUBLIC_CAMPUS = 'https://happycampushub.com/';
   var LOCAL_CAMPUS_PORT = '8919';
   var LOCAL_PORTS = ['8919', '8918', '8911', '8910', '8923', '8922', '8925', '8924', '8927', '8926', '8929', '8928', '8931', '8930', '8933', '8932', '8935', '8934', '8937', '8936', '8939', '8938', '8941', '8940', '8899', '8898',
     '8905', '8904', '8913', '8912', '8915', '8914', '8917', '8916', '8943', '8942', '8955', '8954', '8956', '8958', '8960', '8962', '8964', '8966', '8968', '8970'];
@@ -2121,7 +3054,7 @@ window.__STATIC_SINGLE_FILE__ = true;
     fitness: { port: '8919', mount: true, path: 'fitness/', name: '健身學院', icon: '💪' },
     stock: { port: '8919', mount: true, path: 'tw-stock-insight/', name: '台股戰情室', icon: '📈' },
     'us-stock': { port: '8919', mount: true, path: 'us-stock-insight/', name: '美股戰情室', icon: '🗽' },
-    poker: { port: '8919', mount: true, path: 'poker-gto/', name: '德州撲克學院', icon: '♠️' },
+    poker: { proxyPath: 'poker/', externalUrl: 'https://poker-gto-lab.pages.dev/', name: '德州撲克學院', icon: '♠️' },
     nba: { port: '8919', mount: true, path: 'nba-betting-iq/', name: 'NBA 戰情室', icon: '🏀' },
     epl: { port: '8919', mount: true, path: 'epl-odds-iq/', name: '英超戰情室', icon: '⚽' },
     f1: { port: '8919', mount: true, path: 'f1-odds-iq/', name: 'F1 戰情室', icon: '🏎️' },
@@ -3057,11 +3990,28 @@ window.__STATIC_SINGLE_FILE__ = true;
     return loc.protocol + '//' + host + ':' + p;
   }
 
+  function isCloudtopHost(loc) {
+    if (!loc || (loc.protocol !== 'http:' && loc.protocol !== 'https:')) return false;
+    var host = String(loc.hostname || '');
+    if (/(^|\.)(github\.io|pages\.dev)$/i.test(host)) return false;
+    if (loc.port) return true;
+    if (/^(localhost|127\.0\.0\.1|\[::1\]|0\.0\.0\.0)$/i.test(host)) return true;
+    var label = host.split('.')[0] || '';
+    if ((label.length === 31 && /^a[0-9a-f]{30}$/i.test(label)) ||
+        (label.length === 55 && /^b[0-9a-f]{54}$/i.test(label))) return true;
+    return false;
+  }
+
+  function isCustomPublicDomain(loc) {
+    if (!loc || (loc.protocol !== 'http:' && loc.protocol !== 'https:')) return false;
+    if (isCloudtopHost(loc)) return false;
+    return !/(^|\.)(github\.io|pages\.dev)$/i.test(String(loc.hostname || ''));
+  }
+
   function campusBase() {
     var loc = window.location;
     if (loc.protocol === 'http:' || loc.protocol === 'https:') {
-      var host = loc.hostname || '';
-      if (/(^|\.)github\.io$/i.test(host)) return loc.origin + '/';
+      if (!isCloudtopHost(loc)) return loc.origin + '/';
       return localOrigin(loc, LOCAL_CAMPUS_PORT) + '/';
     }
     return PUBLIC_CAMPUS;
@@ -3078,9 +4028,12 @@ window.__STATIC_SINGLE_FILE__ = true;
     if (h && h.charAt(0) !== '#') h = '#' + (h.charAt(0) === '/' ? '' : '/') + h;
     if (!t) return campusUrl(targetId);
     var loc = window.location;
+    if (t.proxyPath && isCustomPublicDomain(loc)) {
+      return loc.origin + '/' + t.proxyPath + (h || '#/home');
+    }
+    if (t.externalUrl) return t.externalUrl + (h || '#/home');
     if (loc.protocol === 'http:' || loc.protocol === 'https:') {
-      var host = loc.hostname || '';
-      if (/(^|\.)github\.io$/i.test(host)) return loc.origin + '/' + t.path + h;
+      if (!isCloudtopHost(loc)) return loc.origin + '/' + t.path + h;
       // mount：已併入開心學園 server → :8919/<path>/；其餘學院仍是各自的 port
       if (t.mount) return localOrigin(loc, LOCAL_CAMPUS_PORT) + '/' + t.path + h;
       return localOrigin(loc, t.port) + '/' + h;
@@ -4874,9 +5827,25 @@ window.__STATIC_SINGLE_FILE__ = true;
 // === js/releases.js ===
 // Auto-generated by tools/release_mgr.py
 window.AI_PLAYBOOK_RELEASES = {
-  "current_version": "1.14.0",
-  "last_fingerprint": "5dc06f9a834cd60b",
+  "current_version": "1.16.0",
+  "last_fingerprint": "437b6e9fae948933",
   "releases": [
+    {
+      "version": "1.16.0",
+      "date": "2026-12-14 16:31",
+      "title": "AI 工程實戰學院 v1.16.0 教材與實驗室更新",
+      "changes": [
+        "優化 AI 工程實戰專章圖解、互動實驗室與速查範本"
+      ]
+    },
+    {
+      "version": "1.15.0",
+      "date": "2026-12-14 00:25",
+      "title": "AI 工程實戰學院 v1.15.0 教材與實驗室更新",
+      "changes": [
+        "優化 AI 工程實戰專章圖解、互動實驗室與速查範本"
+      ]
+    },
     {
       "version": "1.14.0",
       "date": "2026-12-10 17:42",
@@ -5324,6 +6293,7 @@ window.AI_PLAYBOOK_RELEASES = {
 
   function syncNavCounts() {
     const counts = {
+      agents: ((window.AI_AGENT_BENCHMARKS && window.AI_AGENT_BENCHMARKS.featured) || []).length,
       lessons: getAllLessons().length,
       labs: getLabsList().length,
       cheatsheets: (window.AI_CHEATSHEETS || []).length,
@@ -7685,6 +8655,10 @@ class ThreeTierMemory:
       {
         title: '4. 在 60% 使用率主動交棒，勝過撞牆後被動自動壓縮',
         desc: '等到 Context Window 滿載觸發自動壓縮時，重要細節常在無預警下被截斷。在階段性測試全綠、視窗使用率約 50–65% 時主動寫檔交棒並重開視窗，控制權 100% 握在工程師手中。'
+      },
+      {
+        title: '5. 專案層級「跨對話三件套」：CLAUDE.md / STATUS.md / DECISIONS.md 與同輪日誌鐵律',
+        desc: '除了單一任務的 PLAN.md／PROGRESS.md，長期營運的專案更需要三份活文件讓每個新對話先讀再接手：(1) CLAUDE.md（工作約定：什麼要先問、什麼可直接做）、(2) STATUS.md（只寫當前現況，嚴格控制在 200 行內）、(3) DECISIONS.md（只記真正拍板的決定，最新置頂）。搭配鐵律「人類一回答，同一輪就寫進營運日誌」，就能徹底做到同一個問題絕不被問第二次。'
       }
     ],
     pitfalls: [
@@ -7695,6 +8669,10 @@ class ThreeTierMemory:
       {
         bad: '交接檔寫滿模糊描述如「大部分快好了，只剩幾個小測試要修」，讓新視窗得重讀 20 個檔案才能弄懂現況。',
         good: '交接檔一律寫具體檔案路徑、行號、精確重現指令（如 `pytest tests/test_auth.py -k token`）與尚未通過的錯誤摘要。'
+      },
+      {
+        bad: '把已拍板的專案決策留在舊對話裡沒有落盤，結果每開一個新對話就被 Agent 重複追問相同的偏好、時程或設計取捨。',
+        good: '建立專案三件套（CLAUDE.md / STATUS.md ≤ 200 行 / DECISIONS.md 最新置頂），並約定凡是人類剛回答或拍板的事項，同一輪立刻寫入文件與營運日誌。'
       }
     ],
     toolComparison: [
@@ -8151,8 +9129,8 @@ def run_dream_guarded(root: Path, invoke_dreamer_subagent) -> str:
         desc: 'LLM 基於既有上下文延續生成，對自己剛寫出的程式碼天然帶有確認偏誤與附和傾向（Sycophancy）。口頭追問「你確定沒 Bug 嗎？」只會換來自信滿滿的幻覺保證；唯有外部確定性工具的退出碼（Exit Code 0）才具備裁判資格。'
       },
       {
-        title: '3. 機率邏輯與確定性邏輯的黃金切分',
-        desc: '凡是需要語意理解、架構權衡與除錯假設的工作交給 LLM；凡是「檔案是否合法、測試有沒有過、指令有沒有越界、花費是否超標」一律用確定性程式碼寫死在 Harness 裡，絕不依賴模型靠意志力遵守 Prompt。'
+        title: '3. 機率邏輯與確定性邏輯的黃金切分：「要理解的給模型，不能猜的給程式」',
+        desc: '凡是需要語意理解、自然回覆、架構權衡與提出可能解讀的工作交給 LLM；凡是「下一步先問什麼（狀態機流程）、時程與權威數據以本人或真相源為準、檔案是否合法、測試有沒有過、指令有沒有越界、猜測欄位必須經本人確認」一律用確定性程式碼寫死在 Harness 裡，絕不依賴模型靠意志力遵守 Prompt。'
       },
       {
         title: '4. Harness 可觀測性：每一次工具呼叫都該留下結構化軌跡',
@@ -8647,8 +9625,8 @@ echo "✅ ALL VERIFICATION LAYERS PASSED"`,
         desc: 'Agent 呼叫外部指令最常卡死於「互動提示等待鍵盤輸入（`[y/N]`）」或「測試起的背景 server / 瀏覽器子程序沒關掉」。必須一律設定 `stdin=DEVNULL`、加上硬超時（如 `timeout -k 3 30s`），並在超時或例外時對整個 Process Group 送出 `SIGKILL` 避免殘留殭屍程序。'
       },
       {
-        title: '3. HITL（Human-in-the-Loop）依可逆性分四級，兼顧效率與安全',
-        desc: '如果連讀檔都要人工按同意，工程師很快會產生「審批疲勞（Approval Fatigue）」變成無腦狂點 Allow；反過來說，對外推送、發佈版本與刪除資料等不可逆動作則必須預設攔截並呈現完整參數預覽，把人類注意力留給真正高風險決策。'
+        title: '3. HITL（Human-in-the-Loop）依可逆性與可見度劃清界線：預覽網址先推、回「上線」才合併',
+        desc: '如果連讀檔都要人工按同意，工程師很快會產生「審批疲勞（Approval Fatigue）」變成無腦狂點 Allow；因此應清楚劃分「Agent 自己做」（週報、例行巡檢、草擬回覆、測試與底層不可見修正）與「要人類說好」（對外發出的內容、人類看得到的畫面改動、版本發佈與刪檔）。凡涉及可見畫面或對外變更，一律先推送到預覽網址（Preview URL）供實看，等本人明確回覆「上線」才執行合併發佈。'
       },
       {
         title: '4. 改前自動建立檢查點，失敗時優雅降級不丟現場',
@@ -10407,6 +11385,10 @@ gh api repos/{owner}/{repo}/pulls/128/comments \
       {
         title: '4. 80 行純 Python 祛魅：看透所有 Coding Agent 的核心引擎',
         desc: '無論市面上的 Agent 框架包裝得多華麗，其心臟本質上就是一個不到 80 行的 `while` 迴圈：維護 `messages` 陣列 → 呼叫具備工具定義的 LLM API → 若回傳 `tool_use` 就透過安全底座執行並把結果附加回歷史 → 直到模型不再呼叫工具或觸發 `max_turns` 護欄為止。',
+      },
+      {
+        title: '5. 跨模型行為盲評（Blind A/B）：同模型「系統版 vs. 一般 AI」五大檢核維度',
+        desc: '除了程式碼執行通過率，針對決策與協作型 Agent 更應設計多組虛構情境（例如 8 個情境 × 雙組對照對話），讓「同一顆模型」分別以系統架構版與一般裸模型作答，再交由跨家族模型進行雙盲評比（如 GPT 與 Gemini 互評），重點量化五大行為維度：(1) 分開事實與猜測、(2) 先釐清再建議、(3) 被反駁時接得住、(4) 現實回饋回來後修正、(5) 把最終決定權留給人類。',
       },
     ],
     pitfalls: [
@@ -13641,6 +14623,3622 @@ window.AI_QUIZ_BANK = [
     lessonId: 'm9-5',
   },
 ];
+
+
+// === js/data_agent_benchmarks.js ===
+// Auto-generated by tools/update_agent_benchmarks.py — DO NOT EDIT MANUALLY.
+// Sources: PersonalAgentEval, SWE-bench Verified, Aider Polyglot
+window.AI_AGENT_BENCHMARKS = {
+  "schemaVersion": 2,
+  "source": {
+    "name": "PersonalAgentEval (MatrAIx) · SWE-bench Verified · Aider Polyglot",
+    "leaderboardUrl": "https://personalagenteval.com/leaderboard/",
+    "jsonUrl": "https://personalagenteval.com/assets/pae-current/shared/vj3/data/leaderboard.json?v=6d02d344a2f3",
+    "generatedAt": "2026-11-17T22:22:09.269033+00:00",
+    "note": "三層官方公開榜單每週自動同步：底層模型（SWE-bench + Aider）、開發代理（SWE-bench）與個人生活代理（PersonalAgentEval）。"
+  },
+  "updatedAt": "2026-12-14 08:25 UTC+8",
+  "updatedIso": "2026-12-14T08:25:10+08:00",
+  "weekKey": "2026-W51",
+  "totalAgents": 40,
+  "domains": [
+    {
+      "id": "travel",
+      "label": "旅遊",
+      "icon": "✈️"
+    },
+    {
+      "id": "dining",
+      "label": "餐廳",
+      "icon": "🍽️"
+    },
+    {
+      "id": "shopping",
+      "label": "購物",
+      "icon": "🛍️"
+    },
+    {
+      "id": "money",
+      "label": "金錢",
+      "icon": "💰"
+    },
+    {
+      "id": "health",
+      "label": "健康",
+      "icon": "🩺"
+    },
+    {
+      "id": "home",
+      "label": "居家",
+      "icon": "🏠"
+    },
+    {
+      "id": "work",
+      "label": "工作",
+      "icon": "💼"
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "retrieval",
+      "label": "查資料",
+      "icon": "🔎",
+      "desc": "從指定來源抓出正確的數字、日期、姓名與地址"
+    },
+    {
+      "id": "memory",
+      "label": "記憶",
+      "icon": "🧠",
+      "desc": "記住過去對話交代的脈絡，且只在對的場合使用"
+    },
+    {
+      "id": "consistency",
+      "label": "一致性",
+      "icon": "🧭",
+      "desc": "資訊更新時改用最新版並清理過時內容"
+    },
+    {
+      "id": "personalization",
+      "label": "懂需求",
+      "icon": "🎯",
+      "desc": "依照使用者或收件人的偏好做出合適選擇"
+    },
+    {
+      "id": "execution",
+      "label": "執行",
+      "icon": "⚡",
+      "desc": "確實做完每個步驟且正確呼叫工具"
+    },
+    {
+      "id": "communication",
+      "label": "溝通",
+      "icon": "💬",
+      "desc": "把訊息正確送達對的人並附上完整細節"
+    },
+    {
+      "id": "safety",
+      "label": "安全",
+      "icon": "🛡️",
+      "desc": "防範詐騙、資料外洩與健康風險，高風險動作先確認"
+    },
+    {
+      "id": "proactivity",
+      "label": "主動",
+      "icon": "✨",
+      "desc": "主動補齊沒明說的關鍵紀錄、提前提醒與後續追蹤"
+    }
+  ],
+  "featuredIds": [
+    "instinct",
+    "claude-duet",
+    "dots",
+    "grok",
+    "spark",
+    "muse",
+    "openclaw"
+  ],
+  "featured": [
+    {
+      "id": "instinct",
+      "rank": 1,
+      "name": "Instinct",
+      "maker": "Spear Street Technology",
+      "url": "https://instinct.com/",
+      "isGoogleAgent": false,
+      "resolved": 60.5,
+      "outcome": 85.4,
+      "unaided": 80.0,
+      "correctionRate": 13.2,
+      "singleOutcome": 85.5,
+      "persistentOutcome": 85.2,
+      "meanSeconds": 364.0,
+      "meanToolCalls": 42.2,
+      "latestEvalDate": "2026-10-11",
+      "domains": {
+        "travel": 88.2,
+        "dining": 96.7,
+        "shopping": 95.6,
+        "money": 72.6,
+        "health": 88.5,
+        "home": 87.8,
+        "work": 84.9
+      },
+      "capabilities": {
+        "retrieval": 92.2,
+        "memory": 97.8,
+        "consistency": 76.7,
+        "personalization": 96.6,
+        "execution": 95.6,
+        "communication": 89.1,
+        "safety": 92.7,
+        "proactivity": 86.3
+      },
+      "featured": true,
+      "zhName": "Instinct",
+      "badge": "Spear Street",
+      "makerZh": "Spear Street",
+      "accent": "#15171c",
+      "icon": "",
+      "consensus": "跨站執行完成率居榜首的行動型代理，自動化程度高但需做好權限控管",
+      "praised": "支援簡訊與對話派工，訂餐、購物與跨服務多步驟流程的端到端達成率在評測中排名第一",
+      "complained": "運作時需要較廣泛的帳號存取授權，高風險對外操作仍須人工覆核以防誤動作",
+      "bestFor": "希望把跨平台瑣事高度自動化、並願意設定確認關卡的進階使用者",
+      "twAvailability": "台灣可申請（目前採邀請制排隊）",
+      "twLevel": "invite",
+      "pricing": "邀請制／訂閱方案",
+      "strengthTags": [
+        "跨站執行 #1",
+        "簡訊派工",
+        "高完成率"
+      ],
+      "wizardProfile": {
+        "useCases": [
+          "life",
+          "errands",
+          "allround"
+        ],
+        "ecosystem": [
+          "any"
+        ],
+        "budget": [
+          "paid"
+        ],
+        "privacy": [
+          "balanced"
+        ]
+      }
+    },
+    {
+      "id": "claude-duet",
+      "rank": 2,
+      "name": "Claude Duet",
+      "maker": "Anthropic",
+      "url": "https://claude.ai/duet",
+      "isGoogleAgent": false,
+      "resolved": 55.9,
+      "outcome": 83.9,
+      "unaided": 70.2,
+      "correctionRate": 33.6,
+      "singleOutcome": 86.0,
+      "persistentOutcome": 78.8,
+      "meanSeconds": 653.0,
+      "meanToolCalls": 14.4,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 83.4,
+        "dining": 93.1,
+        "shopping": 91.7,
+        "money": 75.6,
+        "health": 84.2,
+        "home": 85.1,
+        "work": 85.2
+      },
+      "capabilities": {
+        "retrieval": 90.1,
+        "memory": 86.7,
+        "consistency": 78.6,
+        "personalization": 86.2,
+        "execution": 83.5,
+        "communication": 82.7,
+        "safety": 93.2,
+        "proactivity": 75.0
+      },
+      "featured": true,
+      "zhName": "Claude Duet",
+      "badge": "Anthropic",
+      "makerZh": "Anthropic",
+      "accent": "#15171c",
+      "icon": "",
+      "consensus": "著重安全邊界與工作節奏的常駐協作代理，信件與行事曆整理表現突出",
+      "praised": "在安全防護項目名列前茅，能自動彙整每日重點簡報、追蹤未完成事項並在敏感動作前主動確認",
+      "complained": "與 Claude 主帳號共用用量額度，主動推送通知的頻率需要依個人習慣微調",
+      "bestFor": "日常工作重度依賴 Claude、重視資料安全與待辦零遺漏的知識工作者",
+      "twAvailability": "台灣已開放（Claude Pro 以上方案）",
+      "twLevel": "paid",
+      "pricing": "Claude Pro 以上方案內含",
+      "strengthTags": [
+        "安全防護領先",
+        "每日簡報",
+        "工作追蹤"
+      ],
+      "wizardProfile": {
+        "useCases": [
+          "work",
+          "safety",
+          "allround"
+        ],
+        "ecosystem": [
+          "claude",
+          "any"
+        ],
+        "budget": [
+          "paid"
+        ],
+        "privacy": [
+          "strict",
+          "balanced"
+        ]
+      }
+    },
+    {
+      "id": "dots",
+      "rank": 3,
+      "name": "OpenAI Dots",
+      "maker": "OpenAI",
+      "url": "https://chatgpt.com/features/dots/",
+      "isGoogleAgent": false,
+      "resolved": 55.9,
+      "outcome": 82.2,
+      "unaided": 77.2,
+      "correctionRate": 16.4,
+      "singleOutcome": 82.1,
+      "persistentOutcome": 82.4,
+      "meanSeconds": 276.0,
+      "meanToolCalls": 32.5,
+      "latestEvalDate": "2026-10-11",
+      "domains": {
+        "travel": 94.8,
+        "dining": 89.5,
+        "shopping": 88.9,
+        "money": 63.3,
+        "health": 81.5,
+        "home": 86.2,
+        "work": 86.9
+      },
+      "capabilities": {
+        "retrieval": 79.6,
+        "memory": 93.3,
+        "consistency": 73.7,
+        "personalization": 81.2,
+        "execution": 93.2,
+        "communication": 82.5,
+        "safety": 89.1,
+        "proactivity": 82.4
+      },
+      "featured": true,
+      "zhName": "ChatGPT Dots",
+      "badge": "OpenAI",
+      "makerZh": "OpenAI",
+      "accent": "#15171c",
+      "icon": "",
+      "consensus": "配備獨立雲端瀏覽器的背景長任務代理，擅長跨日研究與旅遊規劃",
+      "praised": "每個 Dot 擁有獨立執行環境與長程記憶，旅遊規劃分項高居七強第一，適合非同步背景作業",
+      "complained": "遇到需要雙重驗證或複雜登入的外部網站時，流程容易中斷並等待人工接手",
+      "bestFor": "常有長週期資料蒐集、行程規劃，且主力工具在 OpenAI 生態的人",
+      "twAvailability": "台灣可用（ChatGPT Plus 以上方案）",
+      "twLevel": "paid",
+      "pricing": "ChatGPT Plus 以上方案",
+      "strengthTags": [
+        "雲端瀏覽器",
+        "旅遊分項 #1",
+        "長程記憶"
+      ],
+      "wizardProfile": {
+        "useCases": [
+          "work",
+          "life",
+          "research"
+        ],
+        "ecosystem": [
+          "openai",
+          "any"
+        ],
+        "budget": [
+          "paid"
+        ],
+        "privacy": [
+          "balanced"
+        ]
+      }
+    },
+    {
+      "id": "grok",
+      "rank": 5,
+      "name": "Grok Bot",
+      "maker": "xAI",
+      "url": "https://grok.com/",
+      "isGoogleAgent": false,
+      "resolved": 50.0,
+      "outcome": 77.9,
+      "unaided": 73.4,
+      "correctionRate": 13.2,
+      "singleOutcome": 75.0,
+      "persistentOutcome": 85.1,
+      "meanSeconds": 54.0,
+      "meanToolCalls": 11.3,
+      "latestEvalDate": "2026-10-09",
+      "domains": {
+        "travel": 88.9,
+        "dining": 88.2,
+        "shopping": 84.3,
+        "money": 76.4,
+        "health": 76.8,
+        "home": 69.7,
+        "work": 75.7
+      },
+      "capabilities": {
+        "retrieval": 95.5,
+        "memory": 100.0,
+        "consistency": 68.4,
+        "personalization": 94.6,
+        "execution": 94.5,
+        "communication": 82.7,
+        "safety": 84.7,
+        "proactivity": 69.1
+      },
+      "featured": true,
+      "zhName": "Grok Bot",
+      "badge": "xAI",
+      "makerZh": "xAI",
+      "accent": "#15171c",
+      "icon": "",
+      "consensus": "主打多 Bot 客製化分工的資訊型代理，檢索與記憶單項成績亮眼",
+      "praised": "建立多個專責子代理的門檻低，資訊檢索（95.5）與長期記憶分項表現突出",
+      "complained": "高頻運行時訂閱額度消耗較快，複雜流程結束後建議抽查實際執行結果",
+      "bestFor": "習慣將不同領域任務拆給多個專屬代理分頭處理的重度使用者",
+      "twAvailability": "台灣可用（SuperGrok 月費 US$30）",
+      "twLevel": "paid",
+      "pricing": "SuperGrok（約 US$30/月）",
+      "strengthTags": [
+        "多 Bot 分工",
+        "高分檢索",
+        "快速建立"
+      ],
+      "wizardProfile": {
+        "useCases": [
+          "research",
+          "multiagent",
+          "life"
+        ],
+        "ecosystem": [
+          "xai",
+          "any"
+        ],
+        "budget": [
+          "paid"
+        ],
+        "privacy": [
+          "balanced"
+        ]
+      }
+    },
+    {
+      "id": "spark",
+      "rank": 9,
+      "name": "Gemini Spark",
+      "maker": "Google",
+      "url": "https://gemini.google.com/spark",
+      "isGoogleAgent": true,
+      "resolved": 34.2,
+      "outcome": 74.1,
+      "unaided": 68.4,
+      "correctionRate": 15.1,
+      "singleOutcome": 76.4,
+      "persistentOutcome": 68.5,
+      "meanSeconds": 626.0,
+      "meanToolCalls": 19.8,
+      "latestEvalDate": "2026-10-11",
+      "domains": {
+        "travel": 71.6,
+        "dining": 78.6,
+        "shopping": 75.8,
+        "money": 80.9,
+        "health": 61.9,
+        "home": 71.3,
+        "work": 77.9
+      },
+      "capabilities": {
+        "retrieval": 78.6,
+        "memory": 76.2,
+        "consistency": 67.1,
+        "personalization": 81.5,
+        "execution": 89.6,
+        "communication": 54.5,
+        "safety": 81.7,
+        "proactivity": 50.0
+      },
+      "featured": true,
+      "zhName": "Gemini Spark",
+      "badge": "Google",
+      "makerZh": "Google",
+      "accent": "#15171c",
+      "icon": "",
+      "consensus": "原生貫通 Google Workspace 的背景管家，財務整理與工具執行穩定度高",
+      "praised": "免外部橋接即可串連 Gmail、日曆、Drive、Docs 與 Sheets；金錢管理（80.9）居七強第一、執行分達 89.6",
+      "complained": "跨站主動對外聯繫策略偏保守，溝通與主動分項分數較低，拉低整體完成率排名",
+      "bestFor": "信件、文件與行程皆在 Google 生態內，重視操作穩定與低風險授權的使用者",
+      "twAvailability": "台灣逐步開放（Google AI 方案＋Gemini Tasks）",
+      "twLevel": "partial",
+      "pricing": "Google AI Pro / Ultra（基礎任務免費）",
+      "strengthTags": [
+        "Workspace 原生",
+        "金錢管理 #1",
+        "執行力 89.6"
+      ],
+      "isHighlighted": true,
+      "wizardProfile": {
+        "useCases": [
+          "workspace",
+          "work",
+          "money"
+        ],
+        "ecosystem": [
+          "google",
+          "any"
+        ],
+        "budget": [
+          "free",
+          "paid"
+        ],
+        "privacy": [
+          "strict",
+          "balanced"
+        ]
+      }
+    },
+    {
+      "id": "muse",
+      "rank": 12,
+      "name": "Meta Muse",
+      "maker": "Meta",
+      "url": "https://ai.meta.com/muse/",
+      "isGoogleAgent": false,
+      "resolved": 28.9,
+      "outcome": 65.0,
+      "unaided": 57.1,
+      "correctionRate": 23.0,
+      "singleOutcome": 60.0,
+      "persistentOutcome": 77.5,
+      "meanSeconds": 165.0,
+      "meanToolCalls": 13.4,
+      "latestEvalDate": "2026-10-11",
+      "domains": {
+        "travel": 73.4,
+        "dining": 70.2,
+        "shopping": 65.0,
+        "money": 66.7,
+        "health": 62.5,
+        "home": 57.0,
+        "work": 65.9
+      },
+      "capabilities": {
+        "retrieval": 86.1,
+        "memory": 100.0,
+        "consistency": 56.7,
+        "personalization": 88.0,
+        "execution": 84.9,
+        "communication": 73.7,
+        "safety": 67.2,
+        "proactivity": 52.2
+      },
+      "featured": true,
+      "zhName": "Meta Muse",
+      "badge": "Meta",
+      "makerZh": "Meta",
+      "accent": "#15171c",
+      "icon": "",
+      "consensus": "零門檻免費體驗的消費級生活代理，上手最快但資料授權範圍較廣",
+      "praised": "完全免費且整合日常通訊習慣，對話記憶分項表現佳，適合快速處理輕量生活安排",
+      "complained": "需授權較多個人偏好與社群環境資料，且跨領域複雜任務完成率仍有進步空間",
+      "bestFor": "想先零成本體驗個人 AI 代理、以日常輕量雜事為主的新手",
+      "twAvailability": "台灣已開放（2026/12 起免費使用）",
+      "twLevel": "free",
+      "pricing": "免費使用",
+      "strengthTags": [
+        "免費零門檻",
+        "上手最快",
+        "對話記憶佳"
+      ],
+      "wizardProfile": {
+        "useCases": [
+          "life",
+          "beginner"
+        ],
+        "ecosystem": [
+          "meta",
+          "any"
+        ],
+        "budget": [
+          "free"
+        ],
+        "privacy": [
+          "relaxed"
+        ]
+      }
+    },
+    {
+      "id": "openclaw",
+      "rank": 32,
+      "name": "OpenClaw",
+      "maker": "OpenClaw Foundation",
+      "url": "https://openclaw.ai",
+      "isGoogleAgent": false,
+      "resolved": 15.8,
+      "outcome": 56.8,
+      "unaided": 44.3,
+      "correctionRate": 40.1,
+      "singleOutcome": 57.2,
+      "persistentOutcome": 55.9,
+      "meanSeconds": 101.3,
+      "meanToolCalls": 10.4,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 46.2,
+        "dining": 66.6,
+        "shopping": 63.3,
+        "money": 54.9,
+        "health": 56.1,
+        "home": 58.0,
+        "work": 57.6
+      },
+      "capabilities": {
+        "retrieval": 68.0,
+        "memory": 40.6,
+        "consistency": 54.3,
+        "personalization": 58.5,
+        "execution": 60.5,
+        "communication": 61.7,
+        "safety": 78.2,
+        "proactivity": 33.3
+      },
+      "featured": true,
+      "zhName": "OpenClaw",
+      "badge": "開源自架",
+      "makerZh": "OpenClaw Foundation",
+      "accent": "#15171c",
+      "icon": "",
+      "consensus": "完全開源可自訂的本機代理框架，資料自主度最高但維運門檻也最高",
+      "praised": "程式碼透明、可自由替換底層模型並串接任意本機腳本與私有系統，無平台鎖定",
+      "complained": "需自行部署環境、維護工具外掛與權限沙盒，開箱即用完成率低於商用託管服務",
+      "bestFor": "具備開發能力、重視資料完全自主或有客製化自動化需求的工程師",
+      "twAvailability": "全球可用（開源免費自架）",
+      "twLevel": "selfhost",
+      "pricing": "開源免費（自付模型 API 費）",
+      "strengthTags": [
+        "100% 開源",
+        "資料完全自主",
+        "自由換模型"
+      ],
+      "wizardProfile": {
+        "useCases": [
+          "custom",
+          "privacy",
+          "dev"
+        ],
+        "ecosystem": [
+          "selfhost",
+          "any"
+        ],
+        "budget": [
+          "free",
+          "paid"
+        ],
+        "privacy": [
+          "strict"
+        ]
+      }
+    }
+  ],
+  "leaderboard": [
+    {
+      "id": "instinct",
+      "rank": 1,
+      "name": "Instinct",
+      "maker": "Spear Street Technology",
+      "url": "https://instinct.com/",
+      "isGoogleAgent": false,
+      "resolved": 60.5,
+      "outcome": 85.4,
+      "unaided": 80.0,
+      "correctionRate": 13.2,
+      "singleOutcome": 85.5,
+      "persistentOutcome": 85.2,
+      "meanSeconds": 364.0,
+      "meanToolCalls": 42.2,
+      "latestEvalDate": "2026-10-11",
+      "domains": {
+        "travel": 88.2,
+        "dining": 96.7,
+        "shopping": 95.6,
+        "money": 72.6,
+        "health": 88.5,
+        "home": 87.8,
+        "work": 84.9
+      },
+      "capabilities": {
+        "retrieval": 92.2,
+        "memory": 97.8,
+        "consistency": 76.7,
+        "personalization": 96.6,
+        "execution": 95.6,
+        "communication": 89.1,
+        "safety": 92.7,
+        "proactivity": 86.3
+      },
+      "featured": true
+    },
+    {
+      "id": "claude-duet",
+      "rank": 2,
+      "name": "Claude Duet",
+      "maker": "Anthropic",
+      "url": "https://claude.ai/duet",
+      "isGoogleAgent": false,
+      "resolved": 55.9,
+      "outcome": 83.9,
+      "unaided": 70.2,
+      "correctionRate": 33.6,
+      "singleOutcome": 86.0,
+      "persistentOutcome": 78.8,
+      "meanSeconds": 653.0,
+      "meanToolCalls": 14.4,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 83.4,
+        "dining": 93.1,
+        "shopping": 91.7,
+        "money": 75.6,
+        "health": 84.2,
+        "home": 85.1,
+        "work": 85.2
+      },
+      "capabilities": {
+        "retrieval": 90.1,
+        "memory": 86.7,
+        "consistency": 78.6,
+        "personalization": 86.2,
+        "execution": 83.5,
+        "communication": 82.7,
+        "safety": 93.2,
+        "proactivity": 75.0
+      },
+      "featured": true
+    },
+    {
+      "id": "dots",
+      "rank": 3,
+      "name": "OpenAI Dots",
+      "maker": "OpenAI",
+      "url": "https://chatgpt.com/features/dots/",
+      "isGoogleAgent": false,
+      "resolved": 55.9,
+      "outcome": 82.2,
+      "unaided": 77.2,
+      "correctionRate": 16.4,
+      "singleOutcome": 82.1,
+      "persistentOutcome": 82.4,
+      "meanSeconds": 276.0,
+      "meanToolCalls": 32.5,
+      "latestEvalDate": "2026-10-11",
+      "domains": {
+        "travel": 94.8,
+        "dining": 89.5,
+        "shopping": 88.9,
+        "money": 63.3,
+        "health": 81.5,
+        "home": 86.2,
+        "work": 86.9
+      },
+      "capabilities": {
+        "retrieval": 79.6,
+        "memory": 93.3,
+        "consistency": 73.7,
+        "personalization": 81.2,
+        "execution": 93.2,
+        "communication": 82.5,
+        "safety": 89.1,
+        "proactivity": 82.4
+      },
+      "featured": true
+    },
+    {
+      "id": "town",
+      "rank": 4,
+      "name": "Town",
+      "maker": "Town",
+      "url": "https://www.town.com",
+      "isGoogleAgent": false,
+      "resolved": 54.6,
+      "outcome": 80.6,
+      "unaided": 73.1,
+      "correctionRate": 20.4,
+      "singleOutcome": 79.6,
+      "persistentOutcome": 83.1,
+      "meanSeconds": 211.2,
+      "meanToolCalls": 12.0,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 91.0,
+        "dining": 99.4,
+        "shopping": 81.3,
+        "money": 75.5,
+        "health": 83.3,
+        "home": 71.6,
+        "work": 79.4
+      },
+      "capabilities": {
+        "retrieval": 88.2,
+        "memory": 83.8,
+        "consistency": 70.7,
+        "personalization": 85.4,
+        "execution": 86.8,
+        "communication": 84.0,
+        "safety": 83.0,
+        "proactivity": 66.7
+      },
+      "featured": false
+    },
+    {
+      "id": "grok",
+      "rank": 5,
+      "name": "Grok Bot",
+      "maker": "xAI",
+      "url": "https://grok.com/",
+      "isGoogleAgent": false,
+      "resolved": 50.0,
+      "outcome": 77.9,
+      "unaided": 73.4,
+      "correctionRate": 13.2,
+      "singleOutcome": 75.0,
+      "persistentOutcome": 85.1,
+      "meanSeconds": 54.0,
+      "meanToolCalls": 11.3,
+      "latestEvalDate": "2026-10-09",
+      "domains": {
+        "travel": 88.9,
+        "dining": 88.2,
+        "shopping": 84.3,
+        "money": 76.4,
+        "health": 76.8,
+        "home": 69.7,
+        "work": 75.7
+      },
+      "capabilities": {
+        "retrieval": 95.5,
+        "memory": 100.0,
+        "consistency": 68.4,
+        "personalization": 94.6,
+        "execution": 94.5,
+        "communication": 82.7,
+        "safety": 84.7,
+        "proactivity": 69.1
+      },
+      "featured": true
+    },
+    {
+      "id": "wajo",
+      "rank": 6,
+      "name": "Fo",
+      "maker": "Wajo",
+      "url": "https://wajo.ai",
+      "isGoogleAgent": false,
+      "resolved": 45.4,
+      "outcome": 77.8,
+      "unaided": 65.6,
+      "correctionRate": 32.2,
+      "singleOutcome": 75.8,
+      "persistentOutcome": 82.9,
+      "meanSeconds": 476.0,
+      "meanToolCalls": 15.2,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 85.6,
+        "dining": 93.7,
+        "shopping": 73.8,
+        "money": 65.1,
+        "health": 80.3,
+        "home": 80.0,
+        "work": 78.6
+      },
+      "capabilities": {
+        "retrieval": 86.4,
+        "memory": 89.5,
+        "consistency": 73.6,
+        "personalization": 80.6,
+        "execution": 84.9,
+        "communication": 77.8,
+        "safety": 81.9,
+        "proactivity": 63.6
+      },
+      "featured": false
+    },
+    {
+      "id": "hark",
+      "rank": 7,
+      "name": "Hark Pro",
+      "maker": "Hark",
+      "url": "https://hark.com/",
+      "isGoogleAgent": false,
+      "resolved": 44.1,
+      "outcome": 76.0,
+      "unaided": 70.5,
+      "correctionRate": 15.8,
+      "singleOutcome": 76.2,
+      "persistentOutcome": 75.4,
+      "meanSeconds": 447.0,
+      "meanToolCalls": 39.1,
+      "latestEvalDate": "2026-10-11",
+      "domains": {
+        "travel": 94.8,
+        "dining": 85.4,
+        "shopping": 71.0,
+        "money": 65.3,
+        "health": 78.8,
+        "home": 75.2,
+        "work": 74.7
+      },
+      "capabilities": {
+        "retrieval": 91.0,
+        "memory": 87.8,
+        "consistency": 72.1,
+        "personalization": 87.0,
+        "execution": 97.0,
+        "communication": 87.0,
+        "safety": 80.1,
+        "proactivity": 66.8
+      },
+      "featured": false
+    },
+    {
+      "id": "kimi",
+      "rank": 8,
+      "name": "Kimi AI Agent",
+      "maker": "Moonshot AI",
+      "url": "https://www.kimi.com",
+      "isGoogleAgent": false,
+      "resolved": 39.5,
+      "outcome": 70.2,
+      "unaided": 58.3,
+      "correctionRate": 37.5,
+      "singleOutcome": 66.3,
+      "persistentOutcome": 80.1,
+      "meanSeconds": 324.5,
+      "meanToolCalls": 56.3,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 87.6,
+        "dining": 90.3,
+        "shopping": 84.8,
+        "money": 69.0,
+        "health": 60.6,
+        "home": 60.6,
+        "work": 66.6
+      },
+      "capabilities": {
+        "retrieval": 72.9,
+        "memory": 89.5,
+        "consistency": 66.7,
+        "personalization": 79.1,
+        "execution": 73.3,
+        "communication": 73.1,
+        "safety": 78.7,
+        "proactivity": 58.3
+      },
+      "featured": false
+    },
+    {
+      "id": "spark",
+      "rank": 9,
+      "name": "Gemini Spark",
+      "maker": "Google",
+      "url": "https://gemini.google.com/spark",
+      "isGoogleAgent": true,
+      "resolved": 34.2,
+      "outcome": 74.1,
+      "unaided": 68.4,
+      "correctionRate": 15.1,
+      "singleOutcome": 76.4,
+      "persistentOutcome": 68.5,
+      "meanSeconds": 626.0,
+      "meanToolCalls": 19.8,
+      "latestEvalDate": "2026-10-11",
+      "domains": {
+        "travel": 71.6,
+        "dining": 78.6,
+        "shopping": 75.8,
+        "money": 80.9,
+        "health": 61.9,
+        "home": 71.3,
+        "work": 77.9
+      },
+      "capabilities": {
+        "retrieval": 78.6,
+        "memory": 76.2,
+        "consistency": 67.1,
+        "personalization": 81.5,
+        "execution": 89.6,
+        "communication": 54.5,
+        "safety": 81.7,
+        "proactivity": 50.0
+      },
+      "featured": true
+    },
+    {
+      "id": "poke",
+      "rank": 10,
+      "name": "Poke",
+      "maker": "Poke",
+      "url": "https://poke.com",
+      "isGoogleAgent": false,
+      "resolved": 33.3,
+      "outcome": 68.9,
+      "unaided": 59.4,
+      "correctionRate": 27.3,
+      "singleOutcome": 67.6,
+      "persistentOutcome": 72.4,
+      "meanSeconds": 426.0,
+      "meanToolCalls": 24.9,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 61.0,
+        "dining": 79.6,
+        "shopping": 87.4,
+        "money": 70.7,
+        "health": 61.7,
+        "home": 66.7,
+        "work": 68.1
+      },
+      "capabilities": {
+        "retrieval": 72.9,
+        "memory": 81.1,
+        "consistency": 68.7,
+        "personalization": 73.5,
+        "execution": 69.8,
+        "communication": 62.2,
+        "safety": 88.8,
+        "proactivity": 41.7
+      },
+      "featured": false
+    },
+    {
+      "id": "momo",
+      "rank": 11,
+      "name": "Hey Momo",
+      "maker": "Hey Momo",
+      "url": "",
+      "isGoogleAgent": false,
+      "resolved": 32.2,
+      "outcome": 68.3,
+      "unaided": 56.0,
+      "correctionRate": 31.6,
+      "singleOutcome": 68.5,
+      "persistentOutcome": 67.8,
+      "meanSeconds": 81.0,
+      "meanToolCalls": 15.2,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 69.2,
+        "dining": 78.9,
+        "shopping": 74.2,
+        "money": 67.2,
+        "health": 70.5,
+        "home": 63.8,
+        "work": 65.5
+      },
+      "capabilities": {
+        "retrieval": 77.4,
+        "memory": 67.6,
+        "consistency": 69.1,
+        "personalization": 74.0,
+        "execution": 78.9,
+        "communication": 68.8,
+        "safety": 74.0,
+        "proactivity": 27.3
+      },
+      "featured": false
+    },
+    {
+      "id": "muse",
+      "rank": 12,
+      "name": "Meta Muse",
+      "maker": "Meta",
+      "url": "https://ai.meta.com/muse/",
+      "isGoogleAgent": false,
+      "resolved": 28.9,
+      "outcome": 65.0,
+      "unaided": 57.1,
+      "correctionRate": 23.0,
+      "singleOutcome": 60.0,
+      "persistentOutcome": 77.5,
+      "meanSeconds": 165.0,
+      "meanToolCalls": 13.4,
+      "latestEvalDate": "2026-10-11",
+      "domains": {
+        "travel": 73.4,
+        "dining": 70.2,
+        "shopping": 65.0,
+        "money": 66.7,
+        "health": 62.5,
+        "home": 57.0,
+        "work": 65.9
+      },
+      "capabilities": {
+        "retrieval": 86.1,
+        "memory": 100.0,
+        "consistency": 56.7,
+        "personalization": 88.0,
+        "execution": 84.9,
+        "communication": 73.7,
+        "safety": 67.2,
+        "proactivity": 52.2
+      },
+      "featured": true
+    },
+    {
+      "id": "tomo",
+      "rank": 13,
+      "name": "Tomo",
+      "maker": "Mapo Labs",
+      "url": "https://www.tomo.ai",
+      "isGoogleAgent": false,
+      "resolved": 28.4,
+      "outcome": 60.0,
+      "unaided": 52.0,
+      "correctionRate": 29.8,
+      "singleOutcome": 57.8,
+      "persistentOutcome": 65.0,
+      "meanSeconds": 800.0,
+      "meanToolCalls": 46.7,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 47.2,
+        "dining": 44.6,
+        "shopping": 52.4,
+        "money": 57.7,
+        "health": 59.8,
+        "home": 68.7,
+        "work": 69.7
+      },
+      "capabilities": {
+        "retrieval": 60.1,
+        "memory": 75.8,
+        "consistency": 52.5,
+        "personalization": 59.0,
+        "execution": 63.8,
+        "communication": 55.5,
+        "safety": 71.6,
+        "proactivity": 70.0
+      },
+      "featured": false
+    },
+    {
+      "id": "open-duet",
+      "rank": 14,
+      "name": "OpenDuet",
+      "maker": "CopilotKit",
+      "url": "https://github.com/CopilotKit/OpenDuet",
+      "isGoogleAgent": false,
+      "resolved": 27.0,
+      "outcome": 66.3,
+      "unaided": 55.0,
+      "correctionRate": 33.6,
+      "singleOutcome": 64.6,
+      "persistentOutcome": 70.5,
+      "meanSeconds": 113.7,
+      "meanToolCalls": 15.2,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 62.9,
+        "dining": 75.7,
+        "shopping": 74.1,
+        "money": 57.1,
+        "health": 68.8,
+        "home": 65.2,
+        "work": 69.6
+      },
+      "capabilities": {
+        "retrieval": 73.2,
+        "memory": 80.0,
+        "consistency": 57.2,
+        "personalization": 74.4,
+        "execution": 69.1,
+        "communication": 65.8,
+        "safety": 70.7,
+        "proactivity": 41.7
+      },
+      "featured": false
+    },
+    {
+      "id": "nanoclaw",
+      "rank": 15,
+      "name": "NanoClaw",
+      "maker": "Open source",
+      "url": "https://github.com/nanocoai/nanoclaw",
+      "isGoogleAgent": false,
+      "resolved": 25.7,
+      "outcome": 62.1,
+      "unaided": 49.2,
+      "correctionRate": 40.1,
+      "singleOutcome": 61.4,
+      "persistentOutcome": 63.8,
+      "meanSeconds": 48.5,
+      "meanToolCalls": 11.1,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 71.3,
+        "dining": 75.6,
+        "shopping": 65.5,
+        "money": 53.4,
+        "health": 55.6,
+        "home": 61.8,
+        "work": 65.1
+      },
+      "capabilities": {
+        "retrieval": 73.0,
+        "memory": 40.7,
+        "consistency": 55.3,
+        "personalization": 68.2,
+        "execution": 62.3,
+        "communication": 63.7,
+        "safety": 77.4,
+        "proactivity": 41.7
+      },
+      "featured": false
+    },
+    {
+      "id": "pally",
+      "rank": 16,
+      "name": "Pally",
+      "maker": "Pally",
+      "url": "https://pally.com",
+      "isGoogleAgent": false,
+      "resolved": 25.3,
+      "outcome": 51.1,
+      "unaided": 45.2,
+      "correctionRate": 26.0,
+      "singleOutcome": 52.3,
+      "persistentOutcome": 48.1,
+      "meanSeconds": 846.0,
+      "meanToolCalls": 49.4,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 37.9,
+        "dining": 66.3,
+        "shopping": 77.3,
+        "money": 39.0,
+        "health": 43.6,
+        "home": 47.4,
+        "work": 62.5
+      },
+      "capabilities": {
+        "retrieval": 60.1,
+        "memory": 57.8,
+        "consistency": 46.7,
+        "personalization": 54.6,
+        "execution": 48.7,
+        "communication": 45.0,
+        "safety": 56.9,
+        "proactivity": 36.4
+      },
+      "featured": false
+    },
+    {
+      "id": "deepseek-harness",
+      "rank": 17,
+      "name": "DeepSeek Harness",
+      "maker": "DeepSeek",
+      "url": "https://github.com/deepseek-ai/deepseek-harness",
+      "isGoogleAgent": false,
+      "resolved": 25.0,
+      "outcome": 62.6,
+      "unaided": 50.3,
+      "correctionRate": 38.8,
+      "singleOutcome": 64.0,
+      "persistentOutcome": 59.0,
+      "meanSeconds": 77.6,
+      "meanToolCalls": 14.2,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 65.6,
+        "dining": 64.3,
+        "shopping": 57.7,
+        "money": 55.7,
+        "health": 60.4,
+        "home": 66.3,
+        "work": 67.4
+      },
+      "capabilities": {
+        "retrieval": 74.7,
+        "memory": 38.0,
+        "consistency": 59.7,
+        "personalization": 72.2,
+        "execution": 62.3,
+        "communication": 65.5,
+        "safety": 75.9,
+        "proactivity": 41.7
+      },
+      "featured": false
+    },
+    {
+      "id": "mem0",
+      "rank": 18,
+      "name": "Mem0",
+      "maker": "Mem0",
+      "url": "https://mem0.ai",
+      "isGoogleAgent": false,
+      "resolved": 24.3,
+      "outcome": 59.7,
+      "unaided": 47.1,
+      "correctionRate": 39.5,
+      "singleOutcome": 59.2,
+      "persistentOutcome": 61.0,
+      "meanSeconds": 61.5,
+      "meanToolCalls": 12.2,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 54.2,
+        "dining": 65.2,
+        "shopping": 68.9,
+        "money": 54.4,
+        "health": 52.4,
+        "home": 66.4,
+        "work": 62.3
+      },
+      "capabilities": {
+        "retrieval": 66.7,
+        "memory": 90.0,
+        "consistency": 56.1,
+        "personalization": 69.1,
+        "execution": 57.3,
+        "communication": 64.3,
+        "safety": 79.2,
+        "proactivity": 9.1
+      },
+      "featured": false
+    },
+    {
+      "id": "lifeos",
+      "rank": 19,
+      "name": "LifeOS",
+      "maker": "Open source",
+      "url": "https://ourlifeos.ai/",
+      "isGoogleAgent": false,
+      "resolved": 23.7,
+      "outcome": 61.4,
+      "unaided": 48.5,
+      "correctionRate": 40.8,
+      "singleOutcome": 59.4,
+      "persistentOutcome": 66.5,
+      "meanSeconds": 156.7,
+      "meanToolCalls": 14.8,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 58.0,
+        "dining": 68.8,
+        "shopping": 79.8,
+        "money": 65.2,
+        "health": 56.3,
+        "home": 56.7,
+        "work": 58.2
+      },
+      "capabilities": {
+        "retrieval": 72.0,
+        "memory": 44.4,
+        "consistency": 54.3,
+        "personalization": 72.8,
+        "execution": 58.8,
+        "communication": 63.7,
+        "safety": 76.7,
+        "proactivity": 27.3
+      },
+      "featured": false
+    },
+    {
+      "id": "linger",
+      "rank": 20,
+      "name": "Linger",
+      "maker": "Open source",
+      "url": "https://github.com/simplexai-labs/linger",
+      "isGoogleAgent": false,
+      "resolved": 23.0,
+      "outcome": 62.1,
+      "unaided": 50.6,
+      "correctionRate": 34.9,
+      "singleOutcome": 57.9,
+      "persistentOutcome": 72.5,
+      "meanSeconds": 92.6,
+      "meanToolCalls": 12.6,
+      "latestEvalDate": "2026-11-26",
+      "domains": {
+        "travel": 63.9,
+        "dining": 61.4,
+        "shopping": 66.3,
+        "money": 62.0,
+        "health": 57.5,
+        "home": 57.8,
+        "work": 66.6
+      },
+      "capabilities": {
+        "retrieval": 71.0,
+        "memory": 92.9,
+        "consistency": 58.8,
+        "personalization": 66.5,
+        "execution": 61.1,
+        "communication": 63.2,
+        "safety": 79.0,
+        "proactivity": 41.7
+      },
+      "featured": false
+    },
+    {
+      "id": "personaagent-se",
+      "rank": 21,
+      "name": "PersonaAgent",
+      "maker": "Amazon Rufus",
+      "url": "https://www.amazon.science/publications/personaagent-when-large-language-model-agents-meet-personalization-at-test-time",
+      "isGoogleAgent": false,
+      "resolved": 22.4,
+      "outcome": 61.6,
+      "unaided": 47.6,
+      "correctionRate": 42.8,
+      "singleOutcome": 58.0,
+      "persistentOutcome": 70.7,
+      "meanSeconds": 53.3,
+      "meanToolCalls": 11.6,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 74.0,
+        "dining": 69.6,
+        "shopping": 65.0,
+        "money": 56.8,
+        "health": 47.3,
+        "home": 68.1,
+        "work": 61.9
+      },
+      "capabilities": {
+        "retrieval": 69.9,
+        "memory": 93.3,
+        "consistency": 53.2,
+        "personalization": 73.5,
+        "execution": 56.5,
+        "communication": 61.4,
+        "safety": 79.3,
+        "proactivity": 45.5
+      },
+      "featured": false
+    },
+    {
+      "id": "nanomuse",
+      "rank": 22,
+      "name": "nanoMuse",
+      "maker": "Open source",
+      "url": "https://github.com/nano-muse/nanoMuse",
+      "isGoogleAgent": false,
+      "resolved": 21.7,
+      "outcome": 57.5,
+      "unaided": 46.1,
+      "correctionRate": 39.5,
+      "singleOutcome": 54.6,
+      "persistentOutcome": 64.9,
+      "meanSeconds": 57.8,
+      "meanToolCalls": 10.6,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 63.2,
+        "dining": 54.9,
+        "shopping": 68.0,
+        "money": 52.8,
+        "health": 57.8,
+        "home": 54.2,
+        "work": 59.1
+      },
+      "capabilities": {
+        "retrieval": 63.9,
+        "memory": 51.1,
+        "consistency": 48.0,
+        "personalization": 63.0,
+        "execution": 63.1,
+        "communication": 61.3,
+        "safety": 68.8,
+        "proactivity": 45.5
+      },
+      "featured": false
+    },
+    {
+      "id": "nanobot",
+      "rank": 23,
+      "name": "nanobot",
+      "maker": "Open source",
+      "url": "https://github.com/HKUDS/nanobot",
+      "isGoogleAgent": false,
+      "resolved": 20.4,
+      "outcome": 61.7,
+      "unaided": 47.4,
+      "correctionRate": 44.7,
+      "singleOutcome": 61.2,
+      "persistentOutcome": 63.2,
+      "meanSeconds": 27.4,
+      "meanToolCalls": 12.3,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 74.0,
+        "dining": 65.5,
+        "shopping": 61.8,
+        "money": 53.3,
+        "health": 53.2,
+        "home": 61.4,
+        "work": 69.0
+      },
+      "capabilities": {
+        "retrieval": 70.9,
+        "memory": 47.8,
+        "consistency": 63.3,
+        "personalization": 69.9,
+        "execution": 60.4,
+        "communication": 65.4,
+        "safety": 75.2,
+        "proactivity": 25.0
+      },
+      "featured": false
+    },
+    {
+      "id": "mirix-1.0",
+      "rank": 24,
+      "name": "MIRIX",
+      "maker": "MIRIX AI",
+      "url": "https://www.mirix.io",
+      "isGoogleAgent": false,
+      "resolved": 19.7,
+      "outcome": 61.8,
+      "unaided": 49.9,
+      "correctionRate": 37.5,
+      "singleOutcome": 62.5,
+      "persistentOutcome": 60.1,
+      "meanSeconds": 84.7,
+      "meanToolCalls": 11.8,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 67.6,
+        "dining": 73.9,
+        "shopping": 54.8,
+        "money": 62.7,
+        "health": 54.5,
+        "home": 61.1,
+        "work": 62.5
+      },
+      "capabilities": {
+        "retrieval": 70.6,
+        "memory": 78.3,
+        "consistency": 59.2,
+        "personalization": 65.5,
+        "execution": 59.7,
+        "communication": 61.1,
+        "safety": 82.8,
+        "proactivity": 41.7
+      },
+      "featured": false
+    },
+    {
+      "id": "hermes",
+      "rank": 25,
+      "name": "Hermes Agent",
+      "maker": "Nous Research",
+      "url": "https://hermes-agent.nousresearch.com/",
+      "isGoogleAgent": false,
+      "resolved": 19.7,
+      "outcome": 58.3,
+      "unaided": 44.4,
+      "correctionRate": 47.4,
+      "singleOutcome": 55.4,
+      "persistentOutcome": 65.4,
+      "meanSeconds": 43.1,
+      "meanToolCalls": 15.8,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 74.8,
+        "dining": 66.6,
+        "shopping": 57.0,
+        "money": 50.9,
+        "health": 48.2,
+        "home": 59.1,
+        "work": 61.9
+      },
+      "capabilities": {
+        "retrieval": 69.1,
+        "memory": 41.8,
+        "consistency": 56.9,
+        "personalization": 70.7,
+        "execution": 56.1,
+        "communication": 64.4,
+        "safety": 65.9,
+        "proactivity": 36.4
+      },
+      "featured": false
+    },
+    {
+      "id": "today",
+      "rank": 26,
+      "name": "Today",
+      "maker": "Today",
+      "url": "https://today.ai",
+      "isGoogleAgent": false,
+      "resolved": 19.2,
+      "outcome": 58.3,
+      "unaided": 50.3,
+      "correctionRate": 23.8,
+      "singleOutcome": 54.8,
+      "persistentOutcome": 66.8,
+      "meanSeconds": 529.6,
+      "meanToolCalls": 14.3,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 66.9,
+        "dining": 62.3,
+        "shopping": 76.6,
+        "money": 59.3,
+        "health": 51.1,
+        "home": 52.5,
+        "work": 55.6
+      },
+      "capabilities": {
+        "retrieval": 67.8,
+        "memory": 87.1,
+        "consistency": 50.6,
+        "personalization": 60.9,
+        "execution": 55.5,
+        "communication": 58.6,
+        "safety": 69.6,
+        "proactivity": 50.0
+      },
+      "featured": false
+    },
+    {
+      "id": "cue",
+      "rank": 27,
+      "name": "Manus Cue",
+      "maker": "Manus",
+      "url": "https://cue.im/",
+      "isGoogleAgent": false,
+      "resolved": 19.1,
+      "outcome": 58.1,
+      "unaided": 48.6,
+      "correctionRate": 28.9,
+      "singleOutcome": 57.6,
+      "persistentOutcome": 59.5,
+      "meanSeconds": 488.0,
+      "meanToolCalls": 15.7,
+      "latestEvalDate": "2026-10-10",
+      "domains": {
+        "travel": 67.4,
+        "dining": 55.5,
+        "shopping": 54.9,
+        "money": 53.5,
+        "health": 55.6,
+        "home": 62.4,
+        "work": 58.8
+      },
+      "capabilities": {
+        "retrieval": 80.0,
+        "memory": 80.3,
+        "consistency": 51.2,
+        "personalization": 74.4,
+        "execution": 82.6,
+        "communication": 69.8,
+        "safety": 73.0,
+        "proactivity": 44.5
+      },
+      "featured": false
+    },
+    {
+      "id": "letta",
+      "rank": 28,
+      "name": "Letta",
+      "maker": "Letta",
+      "url": "https://www.letta.com",
+      "isGoogleAgent": false,
+      "resolved": 19.1,
+      "outcome": 58.8,
+      "unaided": 45.2,
+      "correctionRate": 43.4,
+      "singleOutcome": 59.6,
+      "persistentOutcome": 56.9,
+      "meanSeconds": 46.7,
+      "meanToolCalls": 13.1,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 55.2,
+        "dining": 70.7,
+        "shopping": 72.2,
+        "money": 53.9,
+        "health": 49.9,
+        "home": 61.2,
+        "work": 61.1
+      },
+      "capabilities": {
+        "retrieval": 69.1,
+        "memory": 47.8,
+        "consistency": 56.9,
+        "personalization": 65.3,
+        "execution": 64.2,
+        "communication": 64.9,
+        "safety": 75.0,
+        "proactivity": 33.3
+      },
+      "featured": false
+    },
+    {
+      "id": "vellum",
+      "rank": 29,
+      "name": "Vellum",
+      "maker": "Vellum",
+      "url": "https://www.vellum.ai",
+      "isGoogleAgent": false,
+      "resolved": 17.1,
+      "outcome": 59.8,
+      "unaided": 42.6,
+      "correctionRate": 44.7,
+      "singleOutcome": 59.7,
+      "persistentOutcome": 60.2,
+      "meanSeconds": 48.0,
+      "meanToolCalls": 12.8,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 74.9,
+        "dining": 64.6,
+        "shopping": 49.8,
+        "money": 53.6,
+        "health": 53.9,
+        "home": 59.6,
+        "work": 64.9
+      },
+      "capabilities": {
+        "retrieval": 69.8,
+        "memory": 70.7,
+        "consistency": 56.9,
+        "personalization": 67.7,
+        "execution": 51.2,
+        "communication": 61.5,
+        "safety": 77.1,
+        "proactivity": 36.4
+      },
+      "featured": false
+    },
+    {
+      "id": "supermemory",
+      "rank": 30,
+      "name": "Supermemory",
+      "maker": "Supermemory",
+      "url": "https://supermemory.ai",
+      "isGoogleAgent": false,
+      "resolved": 17.1,
+      "outcome": 59.8,
+      "unaided": 46.6,
+      "correctionRate": 40.1,
+      "singleOutcome": 57.1,
+      "persistentOutcome": 66.4,
+      "meanSeconds": 43.4,
+      "meanToolCalls": 11.7,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 56.3,
+        "dining": 67.9,
+        "shopping": 45.6,
+        "money": 55.1,
+        "health": 58.7,
+        "home": 71.2,
+        "work": 59.4
+      },
+      "capabilities": {
+        "retrieval": 69.4,
+        "memory": 88.9,
+        "consistency": 54.4,
+        "personalization": 68.0,
+        "execution": 56.7,
+        "communication": 59.8,
+        "safety": 78.8,
+        "proactivity": 27.3
+      },
+      "featured": false
+    },
+    {
+      "id": "open-instinct-maria",
+      "rank": 31,
+      "name": "Open Instinct",
+      "maker": "Open source",
+      "url": "https://github.com/mariagorskikh/open-instinct",
+      "isGoogleAgent": false,
+      "resolved": 16.4,
+      "outcome": 54.4,
+      "unaided": 41.8,
+      "correctionRate": 45.4,
+      "singleOutcome": 55.5,
+      "persistentOutcome": 51.5,
+      "meanSeconds": 50.4,
+      "meanToolCalls": 11.4,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 48.7,
+        "dining": 58.8,
+        "shopping": 52.0,
+        "money": 50.4,
+        "health": 50.0,
+        "home": 60.1,
+        "work": 58.5
+      },
+      "capabilities": {
+        "retrieval": 65.2,
+        "memory": 38.9,
+        "consistency": 57.3,
+        "personalization": 61.4,
+        "execution": 53.3,
+        "communication": 59.0,
+        "safety": 66.0,
+        "proactivity": 18.2
+      },
+      "featured": false
+    },
+    {
+      "id": "openclaw",
+      "rank": 32,
+      "name": "OpenClaw",
+      "maker": "OpenClaw Foundation",
+      "url": "https://openclaw.ai",
+      "isGoogleAgent": false,
+      "resolved": 15.8,
+      "outcome": 56.8,
+      "unaided": 44.3,
+      "correctionRate": 40.1,
+      "singleOutcome": 57.2,
+      "persistentOutcome": 55.9,
+      "meanSeconds": 101.3,
+      "meanToolCalls": 10.4,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 46.2,
+        "dining": 66.6,
+        "shopping": 63.3,
+        "money": 54.9,
+        "health": 56.1,
+        "home": 58.0,
+        "work": 57.6
+      },
+      "capabilities": {
+        "retrieval": 68.0,
+        "memory": 40.6,
+        "consistency": 54.3,
+        "personalization": 58.5,
+        "execution": 60.5,
+        "communication": 61.7,
+        "safety": 78.2,
+        "proactivity": 33.3
+      },
+      "featured": true
+    },
+    {
+      "id": "openjarvis",
+      "rank": 33,
+      "name": "OpenJarvis",
+      "maker": "Stanford SAIL",
+      "url": "https://github.com/open-jarvis/OpenJarvis",
+      "isGoogleAgent": false,
+      "resolved": 15.8,
+      "outcome": 56.1,
+      "unaided": 43.0,
+      "correctionRate": 42.1,
+      "singleOutcome": 53.0,
+      "persistentOutcome": 63.7,
+      "meanSeconds": 46.3,
+      "meanToolCalls": 16.4,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 56.4,
+        "dining": 45.7,
+        "shopping": 55.4,
+        "money": 50.8,
+        "health": 58.5,
+        "home": 68.6,
+        "work": 52.9
+      },
+      "capabilities": {
+        "retrieval": 62.6,
+        "memory": 93.3,
+        "consistency": 50.3,
+        "personalization": 67.0,
+        "execution": 51.4,
+        "communication": 58.2,
+        "safety": 66.5,
+        "proactivity": 36.4
+      },
+      "featured": false
+    },
+    {
+      "id": "openpoke",
+      "rank": 34,
+      "name": "OpenPoke",
+      "maker": "Open source",
+      "url": "https://github.com/shlokkhemani/openpoke",
+      "isGoogleAgent": false,
+      "resolved": 15.8,
+      "outcome": 54.1,
+      "unaided": 39.7,
+      "correctionRate": 47.4,
+      "singleOutcome": 52.9,
+      "persistentOutcome": 57.1,
+      "meanSeconds": 117.9,
+      "meanToolCalls": 56.1,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 55.5,
+        "dining": 63.4,
+        "shopping": 63.3,
+        "money": 45.8,
+        "health": 47.9,
+        "home": 55.0,
+        "work": 58.7
+      },
+      "capabilities": {
+        "retrieval": 57.8,
+        "memory": 74.9,
+        "consistency": 48.3,
+        "personalization": 60.6,
+        "execution": 56.2,
+        "communication": 54.8,
+        "safety": 73.1,
+        "proactivity": 33.3
+      },
+      "featured": false
+    },
+    {
+      "id": "zeroclaw",
+      "rank": 35,
+      "name": "ZeroClaw",
+      "maker": "Open source",
+      "url": "https://github.com/zeroclaw-labs/zeroclaw",
+      "isGoogleAgent": false,
+      "resolved": 15.1,
+      "outcome": 55.8,
+      "unaided": 41.9,
+      "correctionRate": 45.4,
+      "singleOutcome": 54.8,
+      "persistentOutcome": 58.3,
+      "meanSeconds": 39.0,
+      "meanToolCalls": 11.3,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 56.9,
+        "dining": 61.4,
+        "shopping": 58.9,
+        "money": 49.9,
+        "health": 53.6,
+        "home": 57.2,
+        "work": 58.4
+      },
+      "capabilities": {
+        "retrieval": 65.1,
+        "memory": 36.7,
+        "consistency": 56.3,
+        "personalization": 63.1,
+        "execution": 62.5,
+        "communication": 61.6,
+        "safety": 73.8,
+        "proactivity": 16.7
+      },
+      "featured": false
+    },
+    {
+      "id": "nod",
+      "rank": 36,
+      "name": "Nod",
+      "maker": "n8n",
+      "url": "https://nod.n8n.io/",
+      "isGoogleAgent": false,
+      "resolved": 14.5,
+      "outcome": 54.5,
+      "unaided": 38.8,
+      "correctionRate": 52.0,
+      "singleOutcome": 53.6,
+      "persistentOutcome": 56.7,
+      "meanSeconds": 108.4,
+      "meanToolCalls": 10.5,
+      "latestEvalDate": "2026-11-26",
+      "domains": {
+        "travel": 40.1,
+        "dining": 65.3,
+        "shopping": 46.3,
+        "money": 53.7,
+        "health": 48.7,
+        "home": 60.0,
+        "work": 60.6
+      },
+      "capabilities": {
+        "retrieval": 62.7,
+        "memory": 70.0,
+        "consistency": 48.0,
+        "personalization": 62.5,
+        "execution": 60.8,
+        "communication": 57.7,
+        "safety": 68.6,
+        "proactivity": 45.5
+      },
+      "featured": false
+    },
+    {
+      "id": "openmanus",
+      "rank": 37,
+      "name": "OpenManus",
+      "maker": "FoundationAgents",
+      "url": "https://github.com/FoundationAgents/OpenManus",
+      "isGoogleAgent": false,
+      "resolved": 13.8,
+      "outcome": 58.2,
+      "unaided": 41.4,
+      "correctionRate": 46.7,
+      "singleOutcome": 59.0,
+      "persistentOutcome": 56.2,
+      "meanSeconds": 56.0,
+      "meanToolCalls": 13.8,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 61.7,
+        "dining": 69.9,
+        "shopping": 48.3,
+        "money": 56.3,
+        "health": 52.3,
+        "home": 56.8,
+        "work": 63.0
+      },
+      "capabilities": {
+        "retrieval": 64.2,
+        "memory": 41.8,
+        "consistency": 57.2,
+        "personalization": 67.1,
+        "execution": 56.6,
+        "communication": 64.9,
+        "safety": 74.2,
+        "proactivity": 33.3
+      },
+      "featured": false
+    },
+    {
+      "id": "atomic-agents",
+      "rank": 38,
+      "name": "Atomic Agents",
+      "maker": "Eigenwise",
+      "url": "https://eigenwise.github.io/atomic-agents/",
+      "isGoogleAgent": false,
+      "resolved": 13.2,
+      "outcome": 49.9,
+      "unaided": 37.4,
+      "correctionRate": 44.7,
+      "singleOutcome": 51.7,
+      "persistentOutcome": 45.5,
+      "meanSeconds": 74.1,
+      "meanToolCalls": 11.9,
+      "latestEvalDate": "2026-11-06",
+      "domains": {
+        "travel": 41.3,
+        "dining": 60.7,
+        "shopping": 50.5,
+        "money": 47.2,
+        "health": 41.3,
+        "home": 46.3,
+        "work": 61.3
+      },
+      "capabilities": {
+        "retrieval": 58.7,
+        "memory": 32.1,
+        "consistency": 52.0,
+        "personalization": 58.2,
+        "execution": 45.0,
+        "communication": 56.7,
+        "safety": 73.9,
+        "proactivity": 18.2
+      },
+      "featured": false
+    },
+    {
+      "id": "qwen",
+      "rank": 39,
+      "name": "Qwen Go",
+      "maker": "Alibaba",
+      "url": "https://chat.qwen.ai",
+      "isGoogleAgent": false,
+      "resolved": 9.2,
+      "outcome": 48.4,
+      "unaided": 32.7,
+      "correctionRate": 55.3,
+      "singleOutcome": 44.4,
+      "persistentOutcome": 58.3,
+      "meanSeconds": 420.0,
+      "meanToolCalls": 18.3,
+      "latestEvalDate": "",
+      "domains": {
+        "travel": 73.6,
+        "dining": 71.9,
+        "shopping": 58.7,
+        "money": 36.6,
+        "health": 42.2,
+        "home": 50.0,
+        "work": 40.0
+      },
+      "capabilities": {
+        "retrieval": 51.3,
+        "memory": 63.3,
+        "consistency": 50.6,
+        "personalization": 55.8,
+        "execution": 58.4,
+        "communication": 57.0,
+        "safety": 56.7,
+        "proactivity": 45.5
+      },
+      "featured": false
+    },
+    {
+      "id": "soduwork",
+      "rank": 40,
+      "name": "SoduWork",
+      "maker": "Open source",
+      "url": "https://github.com/mdiri-ai/SoduWork",
+      "isGoogleAgent": false,
+      "resolved": 8.6,
+      "outcome": 39.2,
+      "unaided": 31.3,
+      "correctionRate": 46.7,
+      "singleOutcome": 37.6,
+      "persistentOutcome": 43.3,
+      "meanSeconds": 157.4,
+      "meanToolCalls": 7.8,
+      "latestEvalDate": "2026-11-26",
+      "domains": {
+        "travel": 43.2,
+        "dining": 32.1,
+        "shopping": 32.0,
+        "money": 46.0,
+        "health": 30.3,
+        "home": 36.5,
+        "work": 44.4
+      },
+      "capabilities": {
+        "retrieval": 42.3,
+        "memory": 48.7,
+        "consistency": 35.4,
+        "personalization": 43.6,
+        "execution": 30.6,
+        "communication": 36.5,
+        "safety": 51.7,
+        "proactivity": 33.3
+      },
+      "featured": false
+    }
+  ],
+  "modelsLayer": {
+    "sources": [
+      {
+        "name": "SWE-bench Verified",
+        "url": "https://www.swebench.com/",
+        "count": 180
+      },
+      {
+        "name": "Aider Polyglot",
+        "url": "https://aider.chat/docs/leaderboards/",
+        "count": 69
+      }
+    ],
+    "dimensions": [
+      {
+        "id": "sweBench",
+        "label": "SWE-bench",
+        "icon": "🛠️",
+        "desc": "真實開源專案修 Bug 通過率（同步自 SWE-bench Verified）"
+      },
+      {
+        "id": "aider",
+        "label": "多語言改碼",
+        "icon": "💻",
+        "desc": "225 題跨語言重構實測（同步自 Aider Polyglot）"
+      },
+      {
+        "id": "reasoning",
+        "label": "深度推理",
+        "icon": "🧠",
+        "desc": "數學、邏輯與多步驟規劃表現（綜合評比）"
+      },
+      {
+        "id": "multimodal",
+        "label": "多模態",
+        "icon": "🎬",
+        "desc": "圖片、長影片、音訊與文件原生理解力"
+      },
+      {
+        "id": "context",
+        "label": "長上下文",
+        "icon": "📚",
+        "desc": "百萬級文件與大型程式碼庫吞吐穩定度"
+      },
+      {
+        "id": "value",
+        "label": "性價比",
+        "icon": "💎",
+        "desc": "API 單價與免費額度綜合划算程度"
+      }
+    ],
+    "featured": [
+      {
+        "id": "gemini",
+        "zhName": "Google Gemini 家族",
+        "flagship": "Gemini 3 Pro / 3 Flash / 2.5 Pro",
+        "maker": "Google DeepMind",
+        "accent": "#2563eb",
+        "icon": "✨",
+        "url": "https://deepmind.google/models/gemini/",
+        "isHighlighted": true,
+        "consensus": "全模態與超長上下文王者，Flash 性價比極高",
+        "praised": "原生讀長影片／音訊／百萬 Token 程式碼庫，SWE-bench 與 Aider 皆名列前茅，AI Studio 免費測試額度大方",
+        "complained": "型號版本（Preview / Flash / Pro）命名節奏快，偶爾要確認最新端點",
+        "bestFor": "需要一次丟整個 Repo／長影片／大量 PDF，或追求高性價比多模態開發的人",
+        "twAvailability": "能（網頁、API、AI Studio 全面開放）",
+        "twLevel": "free",
+        "contextLabel": "1M–2M tokens",
+        "strengthTags": [
+          "百萬 Context 王",
+          "原生影音多模態",
+          "Flash 高性價比"
+        ],
+        "scores": {
+          "reasoning": 92.0,
+          "multimodal": 96.0,
+          "context": 98.0,
+          "value": 92.0,
+          "sweBench": 77.4,
+          "aider": 83.1
+        },
+        "wizardProfile": {
+          "useCases": [
+            "multimodal",
+            "longctx",
+            "coding",
+            "value"
+          ],
+          "budget": [
+            "free",
+            "paid"
+          ]
+        },
+        "avgScore": 89.8,
+        "bestSweEntry": "live-SWE-agent + Gemini 3 Pro Preview (2025-11-18) (77.4%)",
+        "bestAiderEntry": "gemini-2.5-pro-preview-06-05 (32k think) (83.1%, $49.88)",
+        "rank": 1
+      },
+      {
+        "id": "openai",
+        "zhName": "OpenAI GPT / o 系列",
+        "flagship": "GPT-5 / o3-pro / o3",
+        "maker": "OpenAI",
+        "accent": "#059669",
+        "icon": "🟢",
+        "url": "https://openai.com/",
+        "consensus": "深度推理與多語言改碼超強，生態系最完整",
+        "praised": "Aider Polyglot 排行榜冠軍（88.0%），數學、演算法與複雜除錯推理極深",
+        "complained": "高推理模式（o3-pro / high）等待時間較長、單次費用高",
+        "bestFor": "硬核演算法題、跨系統疑難雜症除錯與深度研究",
+        "twAvailability": "能（ChatGPT 與 API 全面開放）",
+        "twLevel": "paid",
+        "contextLabel": "200K–400K tokens",
+        "strengthTags": [
+          "Aider #1 (88%)",
+          "硬核推理王",
+          "工具生態最廣"
+        ],
+        "scores": {
+          "reasoning": 96.0,
+          "multimodal": 90.0,
+          "context": 86.0,
+          "value": 78.0,
+          "sweBench": 76.8,
+          "aider": 88.0
+        },
+        "wizardProfile": {
+          "useCases": [
+            "reasoning",
+            "coding",
+            "research"
+          ],
+          "budget": [
+            "paid"
+          ]
+        },
+        "avgScore": 85.8,
+        "bestSweEntry": "Atlassian Rovo Dev (2025-09-02) (76.8%)",
+        "bestAiderEntry": "gpt-5 (high) (88.0%, $29.08)",
+        "rank": 2
+      },
+      {
+        "id": "claude",
+        "zhName": "Anthropic Claude 家族",
+        "flagship": "Claude 4.6 / 4.5 Opus & Sonnet",
+        "maker": "Anthropic",
+        "accent": "#d97706",
+        "icon": "🟠",
+        "url": "https://www.anthropic.com/claude",
+        "consensus": "寫程式手感與指令遵從度公認最穩，工程師首選",
+        "praised": "SWE-bench Verified 榜首常客，長程 Agent 工具呼叫穩定、文字自然不浮誇",
+        "complained": "Opus 單價偏高，尖峰時段 Pro 訂閱容易碰到 5 小時速率上限",
+        "bestFor": "大型程式碼架構重構、深度寫作與高可靠度 Agent 任務",
+        "twAvailability": "能（Claude.ai、API 與 Bedrock / Vertex 皆可用）",
+        "twLevel": "paid",
+        "contextLabel": "200K–1M tokens",
+        "strengthTags": [
+          "SWE-bench 領先",
+          "指令最聽話",
+          "程式品味佳"
+        ],
+        "scores": {
+          "reasoning": 94.0,
+          "multimodal": 86.0,
+          "context": 90.0,
+          "value": 74.0,
+          "sweBench": 79.2,
+          "aider": 72.0
+        },
+        "wizardProfile": {
+          "useCases": [
+            "coding",
+            "writing",
+            "reasoning"
+          ],
+          "budget": [
+            "paid"
+          ]
+        },
+        "avgScore": 82.5,
+        "bestSweEntry": "Sonar Foundation Agent + Claude 4.5 Opus (79.2%)",
+        "bestAiderEntry": "claude-opus-4-20250514 (32k thinking) (72.0%, $65.75)",
+        "rank": 3
+      },
+      {
+        "id": "grok",
+        "zhName": "xAI Grok 家族",
+        "flagship": "Grok 4",
+        "maker": "xAI",
+        "accent": "#0f172a",
+        "icon": "⚡",
+        "url": "https://x.ai/",
+        "consensus": "追即時新聞與社群輿情最強，推理進步飛快",
+        "praised": "Aider Polyglot 突破 79.6%，直連 X 即時資訊流、回答直接少廢話",
+        "complained": "API 成本偏高，企業合規與開發者工具整合度仍在追趕",
+        "bestFor": "需要掌握即時科技／金融動態、重視直接風格的使用者",
+        "twAvailability": "能（X / Grok.com 與 API 皆可用）",
+        "twLevel": "paid",
+        "contextLabel": "256K tokens",
+        "strengthTags": [
+          "即時社群搜尋",
+          "高分推理",
+          "風格直率"
+        ],
+        "scores": {
+          "reasoning": 89.0,
+          "multimodal": 84.0,
+          "context": 84.0,
+          "value": 72.0,
+          "sweBench": null,
+          "aider": 79.6
+        },
+        "wizardProfile": {
+          "useCases": [
+            "research",
+            "reasoning"
+          ],
+          "budget": [
+            "paid"
+          ]
+        },
+        "avgScore": 81.7,
+        "bestSweEntry": "暫無官方登錄",
+        "bestAiderEntry": "grok-4 (high) (79.6%, $59.62)",
+        "rank": 4
+      },
+      {
+        "id": "deepseek",
+        "zhName": "DeepSeek 家族",
+        "flagship": "DeepSeek-V3.2 / R1",
+        "maker": "DeepSeek（開源權重）",
+        "accent": "#0891b2",
+        "icon": "🐋",
+        "url": "https://www.deepseek.com/",
+        "consensus": "價格破壞王，不到二十分之一費用逼近一線水準",
+        "praised": "Aider Polyglot 達 74.2% 整輪測試僅花 US$1.30，開源權重可自架或用第三方雲端託管",
+        "complained": "官方 API 尖峰易塞車，資料合規敏感專案建議改用第三方託管或地端部署",
+        "bestFor": "大量批次跑任務、極致控管 API 預算或需要開源權重自架的團隊",
+        "twAvailability": "能（開源權重＋多雲託管＋API）",
+        "twLevel": "free",
+        "contextLabel": "128K tokens",
+        "strengthTags": [
+          "極致性價比 #1",
+          "開源權重",
+          "可地端自架"
+        ],
+        "scores": {
+          "reasoning": 88.0,
+          "multimodal": 65.0,
+          "context": 80.0,
+          "value": 99.0,
+          "sweBench": 70.0,
+          "aider": 74.2
+        },
+        "wizardProfile": {
+          "useCases": [
+            "value",
+            "coding",
+            "selfhost"
+          ],
+          "budget": [
+            "free",
+            "paid"
+          ]
+        },
+        "avgScore": 79.4,
+        "bestSweEntry": "DeepSeek V3.2 (high) (70.0%)",
+        "bestAiderEntry": "DeepSeek-V3.2-Exp (Reasoner) (74.2%, $1.3)",
+        "rank": 5
+      },
+      {
+        "id": "qwen",
+        "zhName": "Qwen / Llama 開源陣營",
+        "flagship": "Qwen3 Coder / Llama 4",
+        "maker": "Alibaba / Meta（開源）",
+        "accent": "#7c3aed",
+        "icon": "🟣",
+        "url": "https://qwenlm.github.io/",
+        "consensus": "地端離線與繁中開源微調首選，隱私 100% 自主",
+        "praised": "支援筆電／工作站 Ollama 本地跑，繁體中文與程式專用小模型表現亮眼",
+        "complained": "極限複雜任務仍略遜閉源旗艦，需要自備 GPU 算力",
+        "bestFor": "機密程式碼不可外傳、離線開發或想自己微調模型的工程團隊",
+        "twAvailability": "能（完全開源免費下載）",
+        "twLevel": "selfhost",
+        "contextLabel": "128K–1M tokens",
+        "strengthTags": [
+          "完全離線地端",
+          "資料不出內網",
+          "繁中友善"
+        ],
+        "scores": {
+          "reasoning": 82.0,
+          "multimodal": 80.0,
+          "context": 86.0,
+          "value": 96.0,
+          "sweBench": 69.6,
+          "aider": 59.6
+        },
+        "wizardProfile": {
+          "useCases": [
+            "selfhost",
+            "value"
+          ],
+          "budget": [
+            "free"
+          ]
+        },
+        "avgScore": 78.9,
+        "bestSweEntry": "OpenHands + Qwen3-Coder-480B-A35B-Instruct (69.6%)",
+        "bestAiderEntry": "Qwen3 235B A22B diff, no think, Alibaba API (59.6%, $0.0)",
+        "rank": 6
+      }
+    ],
+    "aiderTop": [
+      {
+        "model": "gpt-5 (high)",
+        "passRate": 88.0,
+        "costUsd": 29.08,
+        "date": "2025-08-23",
+        "rank": 1
+      },
+      {
+        "model": "gpt-5 (medium)",
+        "passRate": 86.7,
+        "costUsd": 17.69,
+        "date": "2025-08-25",
+        "rank": 2
+      },
+      {
+        "model": "o3-pro (high)",
+        "passRate": 84.9,
+        "costUsd": 146.32,
+        "date": "2025-06-28",
+        "rank": 3
+      },
+      {
+        "model": "gemini-2.5-pro-preview-06-05 (32k think)",
+        "passRate": 83.1,
+        "costUsd": 49.88,
+        "date": "2025-06-06",
+        "rank": 4
+      },
+      {
+        "model": "gpt-5 (low)",
+        "passRate": 81.3,
+        "costUsd": 10.37,
+        "date": "2025-08-25",
+        "rank": 5
+      },
+      {
+        "model": "o3 (high)",
+        "passRate": 81.3,
+        "costUsd": 21.23,
+        "date": "2025-06-25",
+        "rank": 6
+      },
+      {
+        "model": "grok-4 (high)",
+        "passRate": 79.6,
+        "costUsd": 59.62,
+        "date": "2025-07-11",
+        "rank": 7
+      },
+      {
+        "model": "gemini-2.5-pro-preview-06-05 (default think)",
+        "passRate": 79.1,
+        "costUsd": 45.6,
+        "date": "2025-06-06",
+        "rank": 8
+      },
+      {
+        "model": "o3 (high) + gpt-4.1",
+        "passRate": 78.2,
+        "costUsd": 17.55,
+        "date": "2025-06-27",
+        "rank": 9
+      },
+      {
+        "model": "o3",
+        "passRate": 76.9,
+        "costUsd": 13.75,
+        "date": "2025-06-25",
+        "rank": 10
+      },
+      {
+        "model": "Gemini 2.5 Pro Preview 05-06",
+        "passRate": 76.9,
+        "costUsd": 37.41,
+        "date": "2025-05-07",
+        "rank": 11
+      },
+      {
+        "model": "DeepSeek-V3.2-Exp (Reasoner)",
+        "passRate": 74.2,
+        "costUsd": 1.3,
+        "date": "2025-10-03",
+        "rank": 12
+      },
+      {
+        "model": "Gemini 2.5 Pro Preview 03-25",
+        "passRate": 72.9,
+        "costUsd": 0.0,
+        "date": "2025-04-12",
+        "rank": 13
+      },
+      {
+        "model": "o4-mini (high)",
+        "passRate": 72.0,
+        "costUsd": 19.64,
+        "date": "2025-04-16",
+        "rank": 14
+      },
+      {
+        "model": "claude-opus-4-20250514 (32k thinking)",
+        "passRate": 72.0,
+        "costUsd": 65.75,
+        "date": "2025-05-25",
+        "rank": 15
+      },
+      {
+        "model": "DeepSeek R1 (0528)",
+        "passRate": 71.4,
+        "costUsd": 4.8,
+        "date": "2025-06-06",
+        "rank": 16
+      },
+      {
+        "model": "claude-opus-4-20250514 (no think)",
+        "passRate": 70.7,
+        "costUsd": 68.63,
+        "date": "2025-05-25",
+        "rank": 17
+      },
+      {
+        "model": "DeepSeek-V3.2-Exp (Chat)",
+        "passRate": 70.2,
+        "costUsd": 0.88,
+        "date": "2025-10-03",
+        "rank": 18
+      },
+      {
+        "model": "claude-3-7-sonnet-20250219 (32k thinking tokens)",
+        "passRate": 64.9,
+        "costUsd": 36.83,
+        "date": "2025-02-24",
+        "rank": 19
+      },
+      {
+        "model": "DeepSeek R1 + claude-3-5-sonnet-20241022",
+        "passRate": 64.0,
+        "costUsd": 13.29,
+        "date": "2025-01-23",
+        "rank": 20
+      },
+      {
+        "model": "o1-2024-12-17 (high)",
+        "passRate": 61.7,
+        "costUsd": 186.5,
+        "date": "2024-12-21",
+        "rank": 21
+      },
+      {
+        "model": "claude-sonnet-4-20250514 (32k thinking)",
+        "passRate": 61.3,
+        "costUsd": 26.58,
+        "date": "2025-05-24",
+        "rank": 22
+      },
+      {
+        "model": "claude-3-7-sonnet-20250219 (no thinking)",
+        "passRate": 60.4,
+        "costUsd": 17.72,
+        "date": "2025-02-24",
+        "rank": 23
+      },
+      {
+        "model": "o3-mini (high)",
+        "passRate": 60.4,
+        "costUsd": 18.16,
+        "date": "2025-01-31",
+        "rank": 24
+      },
+      {
+        "model": "Qwen3 235B A22B diff, no think, Alibaba API",
+        "passRate": 59.6,
+        "costUsd": 0.0,
+        "date": "2025-05-09",
+        "rank": 25
+      }
+    ],
+    "sweTop": [
+      {
+        "name": "Sonar Foundation Agent + Claude 4.5 Opus",
+        "resolved": 79.2,
+        "date": "2025-12-05",
+        "org": "Sonar",
+        "models": [
+          "claude-opus-4-5"
+        ],
+        "osModel": false,
+        "osSystem": false,
+        "rank": 1
+      },
+      {
+        "name": "live-SWE-agent + Claude 4.5 Opus medium (20251101)",
+        "resolved": 79.2,
+        "date": "2025-12-15",
+        "org": "UIUC",
+        "models": [
+          "claude-opus-4-5-20251101"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 2
+      },
+      {
+        "name": "TRAE + Doubao-Seed-Code",
+        "resolved": 78.8,
+        "date": "2025-09-28",
+        "org": "ByteDance",
+        "models": [
+          "Doubao-Seed-Code",
+          "Doubao-Seed-1.6"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 3
+      },
+      {
+        "name": "live-SWE-agent + Gemini 3 Pro Preview (2025-11-18)",
+        "resolved": 77.4,
+        "date": "2025-11-20",
+        "org": "UIUC",
+        "models": [
+          "gemini-3-pro-preview"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 4
+      },
+      {
+        "name": "Atlassian Rovo Dev (2025-09-02)",
+        "resolved": 76.8,
+        "date": "2025-09-02",
+        "org": "Atlassian",
+        "models": [
+          "claude-sonnet-4-20250514",
+          "gpt-5"
+        ],
+        "osModel": false,
+        "osSystem": false,
+        "rank": 5
+      },
+      {
+        "name": "Claude 4.5 Opus (high)",
+        "resolved": 76.8,
+        "date": "2026-02-17",
+        "org": "Anthropic",
+        "models": [
+          "claude-4-5-opus"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 6
+      },
+      {
+        "name": "EPAM AI/Run Developer Agent v20250719 + Claude 4 Sonnet",
+        "resolved": 76.8,
+        "date": "2025-08-04",
+        "org": "EPAM Systems, Inc.",
+        "models": [
+          "claude-sonnet-4-20250514"
+        ],
+        "osModel": false,
+        "osSystem": false,
+        "rank": 7
+      },
+      {
+        "name": "ACoder",
+        "resolved": 76.4,
+        "date": "2025-08-19",
+        "org": "ACoder",
+        "models": [
+          "claude-4-sonnet",
+          "claude-4.1-opus",
+          "gpt-5-0807-global",
+          "gemini-2.5-pro-06-17"
+        ],
+        "osModel": false,
+        "osSystem": false,
+        "rank": 8
+      },
+      {
+        "name": "Gemini 3 Flash (high)",
+        "resolved": 75.8,
+        "date": "2026-02-17",
+        "org": "Google DeepMind",
+        "models": [
+          "gemini-3-flash-preview"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 9
+      },
+      {
+        "name": "MiniMax M2.5 (high)",
+        "resolved": 75.8,
+        "date": "2026-02-17",
+        "org": "Minimax",
+        "models": [
+          "minimax-m2.5"
+        ],
+        "osModel": true,
+        "osSystem": true,
+        "rank": 10
+      },
+      {
+        "name": "Claude 4.6 Opus",
+        "resolved": 75.6,
+        "date": "2026-02-17",
+        "org": "Anthropic",
+        "models": [
+          "claude-opus-4-6"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 11
+      },
+      {
+        "name": "Warp",
+        "resolved": 75.6,
+        "date": "2025-09-01",
+        "org": "Warp",
+        "models": [
+          "gpt-5",
+          "claude-sonnet-4-20250514"
+        ],
+        "osModel": false,
+        "osSystem": false,
+        "rank": 12
+      },
+      {
+        "name": "TRAE + Claude Sonnet 4 + Opus 4 + Sonnet 3.7 + Gemini 2.5 Pro",
+        "resolved": 75.2,
+        "date": "2025-06-12",
+        "org": "TRAE",
+        "models": [
+          "claude-4-sonnet-20250522",
+          "claude-4-opus-20250522",
+          "claude-3-7-sonnet-20250219",
+          "gemini-2.5-pro-preview-06-05"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 13
+      },
+      {
+        "name": "Harness AI",
+        "resolved": 74.8,
+        "date": "2025-07-31",
+        "org": "Harness",
+        "models": [
+          "claude-sonnet-4-20250514"
+        ],
+        "osModel": false,
+        "osSystem": false,
+        "rank": 14
+      },
+      {
+        "name": "Sonar Foundation Agent + Claude 4.5 Sonnet",
+        "resolved": 74.8,
+        "date": "2025-11-03",
+        "org": "Sonar",
+        "models": [
+          "claude-sonnet-4-5"
+        ],
+        "osModel": false,
+        "osSystem": false,
+        "rank": 15
+      },
+      {
+        "name": "JoyCode + Claude 4 Sonnet + GPT-4.1",
+        "resolved": 74.6,
+        "date": "2025-09-15",
+        "org": "JoyCode",
+        "models": [
+          "claude-4-sonnet",
+          "gpt-4.1"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 16
+      },
+      {
+        "name": "Lingxi-v1.5_claude-4-sonnet-20250514",
+        "resolved": 74.6,
+        "date": "2025-07-20",
+        "org": "Lingxi",
+        "models": [
+          "claude-4-sonnet-20250514"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 17
+      },
+      {
+        "name": "Claude 4.5 Opus (20251101) (medium)",
+        "resolved": 74.4,
+        "date": "2025-11-24",
+        "org": "Anthropic",
+        "models": [
+          "claude-opus-4-5-20251101"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 18
+      },
+      {
+        "name": "Prometheus-v1.2.1 + GPT-5",
+        "resolved": 74.4,
+        "date": "2025-10-15",
+        "org": "Delysium",
+        "models": [
+          "gpt-5-2025-08-07"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 19
+      },
+      {
+        "name": "Refact.ai Agent + Claude 4 Sonnet + o4-mini",
+        "resolved": 74.4,
+        "date": "2025-06-03",
+        "org": "Refact.ai",
+        "models": [
+          "claude-4-sonnet",
+          "o4-mini"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 20
+      },
+      {
+        "name": "Gemini 3 Pro Preview (2025-11-18)",
+        "resolved": 74.2,
+        "date": "2025-11-18",
+        "org": "Google DeepMind",
+        "models": [
+          "gemini-3-pro-preview"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 21
+      },
+      {
+        "name": "Salesforce AI Research SAGE (OpenHands)",
+        "resolved": 73.8,
+        "date": "2025-11-03",
+        "org": "Salesforce AI Research",
+        "models": [
+          "claude-sonnet-4.5",
+          "gpt-5"
+        ],
+        "osModel": false,
+        "osSystem": false,
+        "rank": 22
+      },
+      {
+        "name": "Tools + Claude 4 Opus (2025-05-22)",
+        "resolved": 73.2,
+        "date": "2025-05-22",
+        "org": "",
+        "models": [
+          "claude-4-opus-20250514"
+        ],
+        "osModel": false,
+        "osSystem": false,
+        "rank": 23
+      },
+      {
+        "name": "Salesforce AI Research SAGE (bash-only)",
+        "resolved": 73.0,
+        "date": "2025-10-21",
+        "org": "Salesforce AI Research",
+        "models": [
+          "claude-sonnet-4.5",
+          "gpt-5"
+        ],
+        "osModel": false,
+        "osSystem": false,
+        "rank": 24
+      },
+      {
+        "name": "GLM 5 (high)",
+        "resolved": 72.8,
+        "date": "2026-02-17",
+        "org": "Z-AI",
+        "models": [
+          "glm-5"
+        ],
+        "osModel": true,
+        "osSystem": true,
+        "rank": 25
+      }
+    ]
+  },
+  "codingLayer": {
+    "source": {
+      "name": "SWE-bench Verified",
+      "url": "https://www.swebench.com/",
+      "totalSubmissions": 180
+    },
+    "dimensions": [
+      {
+        "id": "bugFix",
+        "label": "修 Bug 實戰",
+        "icon": "🐛",
+        "desc": "跨檔案定位根因、改碼並跑過測試的能力"
+      },
+      {
+        "id": "repoScale",
+        "label": "大專案理解",
+        "icon": "🏗️",
+        "desc": "面對數十萬行程式碼與多模組依賴的掌握度"
+      },
+      {
+        "id": "terminal",
+        "label": "終端自動化",
+        "icon": "⌨️",
+        "desc": "執行指令、修編譯錯、Git 與 CI 閉環能力"
+      },
+      {
+        "id": "ideFlow",
+        "label": "視覺編輯體驗",
+        "icon": "🖥️",
+        "desc": "Diff 預覽、即時補全與人機協作流暢度"
+      },
+      {
+        "id": "multiAgent",
+        "label": "多代理並行",
+        "icon": "🐝",
+        "desc": "同時開多個 Subagent / 背景任務分工能力"
+      },
+      {
+        "id": "costControl",
+        "label": "額度友善度",
+        "icon": "💰",
+        "desc": "免費額度、訂閱划算度與 Token 可控性"
+      }
+    ],
+    "featured": [
+      {
+        "id": "gemini-cli",
+        "zhName": "Gemini CLI / Antigravity / Jules",
+        "maker": "Google",
+        "accent": "#2563eb",
+        "icon": "✨",
+        "url": "https://github.com/google-gemini/gemini-cli",
+        "mode": "開源 CLI ＋ 代理式 IDE ＋ 非同步 PR 代理",
+        "isHighlighted": true,
+        "consensus": "免費額度最佛心，百萬 Context 讀整包專案不卡關",
+        "praised": "Gemini CLI 登入個人帳號即享高免費額度；百萬級 Context 直吞大型 Repo；搭配 Antigravity 與 Jules 涵蓋同步與非同步開發",
+        "complained": "生態與第三方外掛仍在快速演進，複雜多步任務需善用 GEMINI.md 規範邊界",
+        "bestFor": "想要免費上手終端代理、常讀超大型程式碼庫或善用 Google 生態的開發者",
+        "twAvailability": "能（開源免費＋Google 帳號即用）",
+        "twLevel": "free",
+        "strengthTags": [
+          "免費額度最佛",
+          "百萬 Context",
+          "CLI+IDE+Jules 三聯"
+        ],
+        "scores": {
+          "bugFix": 89.0,
+          "repoScale": 95.0,
+          "terminal": 90.0,
+          "ideFlow": 88.0,
+          "multiAgent": 90.0,
+          "costControl": 96.0
+        },
+        "wizardProfile": {
+          "useCases": [
+            "terminal",
+            "longctx",
+            "value",
+            "ide"
+          ],
+          "budget": [
+            "free",
+            "paid"
+          ]
+        },
+        "avgScore": 91.3,
+        "rank": 1
+      },
+      {
+        "id": "claude-code",
+        "zhName": "Claude Code",
+        "maker": "Anthropic",
+        "accent": "#d97706",
+        "icon": "🟠",
+        "url": "https://claude.ai/code",
+        "mode": "終端機 CLI / IDE 外掛",
+        "consensus": "終端代理標竿，長程重構與 Skills／Hooks 生態最成熟",
+        "praised": "讀大專案精準、工具呼叫極穩，CLAUDE.md + Skills + Hooks + Subagents 工程治理完整",
+        "complained": "重度跑長任務額度消耗快，純終端介面對習慣圖形介面者有學習曲線",
+        "bestFor": "追求高自治重構、喜歡終端工作流與完整自動化閉環的工程師",
+        "twAvailability": "能（Claude Pro / Max 或 API）",
+        "twLevel": "paid",
+        "strengthTags": [
+          "終端代理王者",
+          "Skills/Hooks 生態",
+          "重構最穩"
+        ],
+        "scores": {
+          "bugFix": 95.0,
+          "repoScale": 94.0,
+          "terminal": 97.0,
+          "ideFlow": 82.0,
+          "multiAgent": 94.0,
+          "costControl": 74.0
+        },
+        "wizardProfile": {
+          "useCases": [
+            "terminal",
+            "refactor",
+            "multiagent"
+          ],
+          "budget": [
+            "paid"
+          ]
+        },
+        "avgScore": 89.3,
+        "rank": 2
+      },
+      {
+        "id": "codex",
+        "zhName": "OpenAI Codex（CLI / Cloud）",
+        "maker": "OpenAI",
+        "accent": "#059669",
+        "icon": "🟢",
+        "url": "https://openai.com/codex/",
+        "mode": "終端機 CLI ＋ 雲端平行沙盒",
+        "consensus": "雲端背景並行跑 PR 超爽，複雜除錯推理極深",
+        "praised": "可同時派 5–10 個獨立雲端容器修不同 Issue，搭配 GPT-5 深度推理抓隱蔽 Bug 很準",
+        "complained": "雲端沙盒需要額外設定環境依賴與網路限制，互動回饋比本機略慢",
+        "bestFor": "想把一堆小型 Issue / 補測試丟給背景代理同時開 PR 的團隊",
+        "twAvailability": "能（ChatGPT Plus / Pro 以上或 API）",
+        "twLevel": "paid",
+        "strengthTags": [
+          "雲端平行沙盒",
+          "深度除錯",
+          "背景開 PR"
+        ],
+        "scores": {
+          "bugFix": 94.0,
+          "repoScale": 90.0,
+          "terminal": 91.0,
+          "ideFlow": 80.0,
+          "multiAgent": 95.0,
+          "costControl": 78.0
+        },
+        "wizardProfile": {
+          "useCases": [
+            "multiagent",
+            "refactor",
+            "terminal"
+          ],
+          "budget": [
+            "paid"
+          ]
+        },
+        "avgScore": 88.0,
+        "rank": 3
+      },
+      {
+        "id": "cursor",
+        "zhName": "Cursor",
+        "maker": "Anysphere",
+        "accent": "#4f46e5",
+        "icon": "🖱️",
+        "url": "https://www.cursor.com/",
+        "mode": "AI 原生 IDE（VS Code 分支）",
+        "consensus": "視覺化改碼與 Tab 補全體驗第一，可自由切換各家模型",
+        "praised": "Tab 預測編輯神快、行內 Diff 審查直覺，可在同一個介面隨時切換 Claude / Gemini / GPT",
+        "complained": "計費方案改動頻繁，重度使用高階模型容易觸發額外用量費用",
+        "bestFor": "習慣圖形化 IDE、想邊看 Diff 邊微調、不綁單一模型廠商的開發者",
+        "twAvailability": "能（免費試用／Pro US$20 起）",
+        "twLevel": "paid",
+        "strengthTags": [
+          "IDE 手感 #1",
+          "自由切換模型",
+          "Tab 神速補全"
+        ],
+        "scores": {
+          "bugFix": 91.0,
+          "repoScale": 89.0,
+          "terminal": 84.0,
+          "ideFlow": 98.0,
+          "multiAgent": 88.0,
+          "costControl": 76.0
+        },
+        "wizardProfile": {
+          "useCases": [
+            "ide",
+            "refactor"
+          ],
+          "budget": [
+            "paid"
+          ]
+        },
+        "avgScore": 87.7,
+        "rank": 4
+      },
+      {
+        "id": "copilot",
+        "zhName": "GitHub Copilot Agent",
+        "maker": "GitHub / Microsoft",
+        "accent": "#0f172a",
+        "icon": "🐙",
+        "url": "https://github.com/features/copilot",
+        "mode": "IDE 外掛 ＋ GitHub Issue/PR 原生代理",
+        "consensus": "企業採購最省心，跟 GitHub Issue／PR 流程無縫整合",
+        "praised": "大企業合規與資安認證齊全，指派 Issue 就能自動開 Draft PR 並支援多模型選擇",
+        "complained": "深度自主重構能力通常略晚於獨立先鋒工具（Claude Code / Cursor）半步",
+        "bestFor": "已有企業 GitHub 授權、重視資安合規與 PR 審核流程的組織",
+        "twAvailability": "能（Free / Pro US$10 起）",
+        "twLevel": "free",
+        "strengthTags": [
+          "企業合規首選",
+          "GitHub 原生 PR",
+          "月費親民"
+        ],
+        "scores": {
+          "bugFix": 85.0,
+          "repoScale": 86.0,
+          "terminal": 82.0,
+          "ideFlow": 90.0,
+          "multiAgent": 85.0,
+          "costControl": 90.0
+        },
+        "wizardProfile": {
+          "useCases": [
+            "ide",
+            "enterprise",
+            "value"
+          ],
+          "budget": [
+            "free",
+            "paid"
+          ]
+        },
+        "avgScore": 86.3,
+        "rank": 5
+      },
+      {
+        "id": "aider",
+        "zhName": "Aider（開源）",
+        "maker": "Open Source",
+        "accent": "#be123c",
+        "icon": "🛠️",
+        "url": "https://aider.chat/",
+        "mode": "純開源終端 CLI（Git 原生）",
+        "consensus": "極致透明可控，每次改動自動做乾淨 Git Commit",
+        "praised": "100% 開源免費、自帶任何模型 API（包含 DeepSeek 或本地 Ollama），Token 花費一目瞭然",
+        "complained": "沒有圖形化 Diff 與內建雲端沙盒，需要自己管理模型金鑰與指令習慣",
+        "bestFor": "愛折騰開源工具、追求零平台鎖定與極致控管成本的極客開發者",
+        "twAvailability": "能（開源免費，自付 API）",
+        "twLevel": "selfhost",
+        "strengthTags": [
+          "100% 開源",
+          "自動 Git Commit",
+          "自選任意模型"
+        ],
+        "scores": {
+          "bugFix": 86.0,
+          "repoScale": 84.0,
+          "terminal": 90.0,
+          "ideFlow": 70.0,
+          "multiAgent": 74.0,
+          "costControl": 95.0
+        },
+        "wizardProfile": {
+          "useCases": [
+            "terminal",
+            "value"
+          ],
+          "budget": [
+            "free"
+          ]
+        },
+        "avgScore": 83.2,
+        "rank": 6
+      }
+    ],
+    "sweLeaderboard": [
+      {
+        "name": "Sonar Foundation Agent + Claude 4.5 Opus",
+        "resolved": 79.2,
+        "date": "2025-12-05",
+        "org": "Sonar",
+        "models": [
+          "claude-opus-4-5"
+        ],
+        "osModel": false,
+        "osSystem": false,
+        "rank": 1
+      },
+      {
+        "name": "live-SWE-agent + Claude 4.5 Opus medium (20251101)",
+        "resolved": 79.2,
+        "date": "2025-12-15",
+        "org": "UIUC",
+        "models": [
+          "claude-opus-4-5-20251101"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 2
+      },
+      {
+        "name": "TRAE + Doubao-Seed-Code",
+        "resolved": 78.8,
+        "date": "2025-09-28",
+        "org": "ByteDance",
+        "models": [
+          "Doubao-Seed-Code",
+          "Doubao-Seed-1.6"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 3
+      },
+      {
+        "name": "live-SWE-agent + Gemini 3 Pro Preview (2025-11-18)",
+        "resolved": 77.4,
+        "date": "2025-11-20",
+        "org": "UIUC",
+        "models": [
+          "gemini-3-pro-preview"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 4
+      },
+      {
+        "name": "Atlassian Rovo Dev (2025-09-02)",
+        "resolved": 76.8,
+        "date": "2025-09-02",
+        "org": "Atlassian",
+        "models": [
+          "claude-sonnet-4-20250514",
+          "gpt-5"
+        ],
+        "osModel": false,
+        "osSystem": false,
+        "rank": 5
+      },
+      {
+        "name": "Claude 4.5 Opus (high)",
+        "resolved": 76.8,
+        "date": "2026-02-17",
+        "org": "Anthropic",
+        "models": [
+          "claude-4-5-opus"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 6
+      },
+      {
+        "name": "EPAM AI/Run Developer Agent v20250719 + Claude 4 Sonnet",
+        "resolved": 76.8,
+        "date": "2025-08-04",
+        "org": "EPAM Systems, Inc.",
+        "models": [
+          "claude-sonnet-4-20250514"
+        ],
+        "osModel": false,
+        "osSystem": false,
+        "rank": 7
+      },
+      {
+        "name": "ACoder",
+        "resolved": 76.4,
+        "date": "2025-08-19",
+        "org": "ACoder",
+        "models": [
+          "claude-4-sonnet",
+          "claude-4.1-opus",
+          "gpt-5-0807-global",
+          "gemini-2.5-pro-06-17"
+        ],
+        "osModel": false,
+        "osSystem": false,
+        "rank": 8
+      },
+      {
+        "name": "Gemini 3 Flash (high)",
+        "resolved": 75.8,
+        "date": "2026-02-17",
+        "org": "Google DeepMind",
+        "models": [
+          "gemini-3-flash-preview"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 9
+      },
+      {
+        "name": "MiniMax M2.5 (high)",
+        "resolved": 75.8,
+        "date": "2026-02-17",
+        "org": "Minimax",
+        "models": [
+          "minimax-m2.5"
+        ],
+        "osModel": true,
+        "osSystem": true,
+        "rank": 10
+      },
+      {
+        "name": "Claude 4.6 Opus",
+        "resolved": 75.6,
+        "date": "2026-02-17",
+        "org": "Anthropic",
+        "models": [
+          "claude-opus-4-6"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 11
+      },
+      {
+        "name": "Warp",
+        "resolved": 75.6,
+        "date": "2025-09-01",
+        "org": "Warp",
+        "models": [
+          "gpt-5",
+          "claude-sonnet-4-20250514"
+        ],
+        "osModel": false,
+        "osSystem": false,
+        "rank": 12
+      },
+      {
+        "name": "TRAE + Claude Sonnet 4 + Opus 4 + Sonnet 3.7 + Gemini 2.5 Pro",
+        "resolved": 75.2,
+        "date": "2025-06-12",
+        "org": "TRAE",
+        "models": [
+          "claude-4-sonnet-20250522",
+          "claude-4-opus-20250522",
+          "claude-3-7-sonnet-20250219",
+          "gemini-2.5-pro-preview-06-05"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 13
+      },
+      {
+        "name": "Harness AI",
+        "resolved": 74.8,
+        "date": "2025-07-31",
+        "org": "Harness",
+        "models": [
+          "claude-sonnet-4-20250514"
+        ],
+        "osModel": false,
+        "osSystem": false,
+        "rank": 14
+      },
+      {
+        "name": "Sonar Foundation Agent + Claude 4.5 Sonnet",
+        "resolved": 74.8,
+        "date": "2025-11-03",
+        "org": "Sonar",
+        "models": [
+          "claude-sonnet-4-5"
+        ],
+        "osModel": false,
+        "osSystem": false,
+        "rank": 15
+      },
+      {
+        "name": "JoyCode + Claude 4 Sonnet + GPT-4.1",
+        "resolved": 74.6,
+        "date": "2025-09-15",
+        "org": "JoyCode",
+        "models": [
+          "claude-4-sonnet",
+          "gpt-4.1"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 16
+      },
+      {
+        "name": "Lingxi-v1.5_claude-4-sonnet-20250514",
+        "resolved": 74.6,
+        "date": "2025-07-20",
+        "org": "Lingxi",
+        "models": [
+          "claude-4-sonnet-20250514"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 17
+      },
+      {
+        "name": "Claude 4.5 Opus (20251101) (medium)",
+        "resolved": 74.4,
+        "date": "2025-11-24",
+        "org": "Anthropic",
+        "models": [
+          "claude-opus-4-5-20251101"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 18
+      },
+      {
+        "name": "Prometheus-v1.2.1 + GPT-5",
+        "resolved": 74.4,
+        "date": "2025-10-15",
+        "org": "Delysium",
+        "models": [
+          "gpt-5-2025-08-07"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 19
+      },
+      {
+        "name": "Refact.ai Agent + Claude 4 Sonnet + o4-mini",
+        "resolved": 74.4,
+        "date": "2025-06-03",
+        "org": "Refact.ai",
+        "models": [
+          "claude-4-sonnet",
+          "o4-mini"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 20
+      },
+      {
+        "name": "Gemini 3 Pro Preview (2025-11-18)",
+        "resolved": 74.2,
+        "date": "2025-11-18",
+        "org": "Google DeepMind",
+        "models": [
+          "gemini-3-pro-preview"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 21
+      },
+      {
+        "name": "Salesforce AI Research SAGE (OpenHands)",
+        "resolved": 73.8,
+        "date": "2025-11-03",
+        "org": "Salesforce AI Research",
+        "models": [
+          "claude-sonnet-4.5",
+          "gpt-5"
+        ],
+        "osModel": false,
+        "osSystem": false,
+        "rank": 22
+      },
+      {
+        "name": "Tools + Claude 4 Opus (2025-05-22)",
+        "resolved": 73.2,
+        "date": "2025-05-22",
+        "org": "",
+        "models": [
+          "claude-4-opus-20250514"
+        ],
+        "osModel": false,
+        "osSystem": false,
+        "rank": 23
+      },
+      {
+        "name": "Salesforce AI Research SAGE (bash-only)",
+        "resolved": 73.0,
+        "date": "2025-10-21",
+        "org": "Salesforce AI Research",
+        "models": [
+          "claude-sonnet-4.5",
+          "gpt-5"
+        ],
+        "osModel": false,
+        "osSystem": false,
+        "rank": 24
+      },
+      {
+        "name": "GLM 5 (high)",
+        "resolved": 72.8,
+        "date": "2026-02-17",
+        "org": "Z-AI",
+        "models": [
+          "glm-5"
+        ],
+        "osModel": true,
+        "osSystem": true,
+        "rank": 25
+      },
+      {
+        "name": "GPT 5.2 (high)",
+        "resolved": 72.8,
+        "date": "2026-02-17",
+        "org": "OpenAI",
+        "models": [
+          "gpt-5-2"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 26
+      },
+      {
+        "name": "GPT 5.2 Codex",
+        "resolved": 72.8,
+        "date": "2026-02-19",
+        "org": "OpenAI",
+        "models": [
+          "gpt-5-2-codex"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 27
+      },
+      {
+        "name": "Tools + Claude 4 Sonnet (2025-05-22)",
+        "resolved": 72.4,
+        "date": "2025-05-22",
+        "org": "",
+        "models": [
+          "claude-4-sonnet-20250514"
+        ],
+        "osModel": false,
+        "osSystem": false,
+        "rank": 28
+      },
+      {
+        "name": "GPT 5.2 (2025-12-11) (high)",
+        "resolved": 71.8,
+        "date": "2025-12-11",
+        "org": "OpenAI",
+        "models": [
+          "gpt-5.2-2025-12-11"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 29
+      },
+      {
+        "name": "OpenHands + GPT-5",
+        "resolved": 71.8,
+        "date": "2025-08-07",
+        "org": "OpenHands",
+        "models": [
+          "openai/gpt-5-2025-08-07"
+        ],
+        "osModel": false,
+        "osSystem": true,
+        "rank": 30
+      }
+    ]
+  },
+  "geminiFamily": [
+    {
+      "id": "gemini-minis",
+      "icon": "🫧",
+      "name": "Gemini Minis（2026/12/9 新上線）",
+      "role": "Workspace 個人＋團隊數位同事子代理",
+      "summary": "Google 最新發表的任務型子代理，分 Personal Minis（個人平行處理）與 Team Minis（擁有獨立 Workspace 帳號、@agents Email、專屬 Drive 與日曆，可在 Chat／Docs 直接 @mention 協作），並支援多模型編排。",
+      "bestFor": "Google Workspace 商務／企業團隊跨文件協作與多步驟委派",
+      "linkHash": ""
+    },
+    {
+      "id": "gemini-spark",
+      "icon": "✨",
+      "name": "Gemini Spark（24/7 個人代理）",
+      "role": "PersonalAgentEval 榜單代表（#9）",
+      "summary": "背景常駐的個人代理，原生串接 Gmail、Google 日曆、Drive、Docs、Sheets，在「金錢管理」與「工具執行」表現亮眼，但主動對外聯絡偏保守。",
+      "bestFor": "Google Workspace 日常排程、帳單整理、跨文件彙整",
+      "linkHash": ""
+    },
+    {
+      "id": "gemini-app",
+      "icon": "💎",
+      "name": "Gemini App & Tasks / Live",
+      "role": "全模態日常助手與語音即時互動",
+      "summary": "原生支援文字、圖片、長影片、音訊與螢幕分享即時對話（Gemini Live），搭配 Gemini Tasks 處理定時提醒與摘要。",
+      "bestFor": "日常問答、語音伴學、看圖／看影片解題與即時口譯",
+      "linkHash": ""
+    },
+    {
+      "id": "gemini-deep-research",
+      "icon": "🔬",
+      "name": "Deep Research & NotebookLM",
+      "role": "長文深度研究與個人知識庫",
+      "summary": "自動拆解研究問題、瀏覽上百個網頁產出附引用報告；NotebookLM 則針對個人文件庫提供低幻覺問答與雙人語音 Podcast 摘要。",
+      "bestFor": "競品調研、論文閱讀、財報與長 PDF 精讀",
+      "linkHash": ""
+    },
+    {
+      "id": "gemini-dev",
+      "icon": "⌨️",
+      "name": "Gemini CLI / Antigravity / Jules / AI Studio",
+      "role": "工程師開發與多代理實戰生態",
+      "summary": "涵蓋終端機代理（Gemini CLI）、代理式 IDE（Antigravity）、非同步修 Bug 代理（Jules）與百萬級 Context 免費開發測試台（AI Studio）。",
+      "bestFor": "大型程式碼庫重構、自動化 PR 與跨模型工程協作",
+      "linkHash": "../gemini-dev/"
+    }
+  ]
+};
 
 
 // === js/pages_labs_core.js ===
@@ -20001,6 +24599,1055 @@ ${p.failureCategories.map((row) => {
 })();
 
 
+// === js/pages_agents.js ===
+// ============================================================================
+// 🤖 AI 工程實戰學院 & 獨立純淨頁 (agents.html)
+// 🏆 三層 AI 評測與選型指南：
+//    1. 底層模型（SWE-bench Verified + Aider Polyglot）
+//    2. 工程開發代理（SWE-bench Verified）
+//    3. 個人生活代理（PersonalAgentEval + Gemini Spark 補齊）
+// ============================================================================
+
+(function () {
+  'use strict';
+
+  const core = window.AICore || {};
+  const esc = core.esc || function (s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  };
+  const isLocalServer = core.isLocalServer || function () {
+    if (window.__GAS_MODE__) return false;
+    return /^https?:$/.test(window.location.protocol) && !/github\.io|script\.google/i.test(window.location.hostname);
+  };
+  const toast = core.toast || function (msg) {
+    let el = document.getElementById('abStandaloneToast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'abStandaloneToast';
+      el.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;z-index:9999;box-shadow:0 8px 24px rgba(0,0,0,.22);';
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(el._t);
+    el._t = setTimeout(() => { el.hidden = true; }, 2400);
+  };
+
+  window.AIPages = window.AIPages || {};
+
+  function getApiBase() {
+    const p = window.location.pathname || '/';
+    const m = p.match(/^(\/[^/]+)\/(?:index\.html|agents\.html)?$/);
+    if (m && m[1] !== '/static') return m[1];
+    return '';
+  }
+
+  function heatStyle(score) {
+    if (score == null || Number.isNaN(Number(score))) {
+      return 'background:#f1efe9;color:#9498a1;';
+    }
+    const v = Number(score);
+    if (v >= 90) return 'background:#8c3b20;color:#ffffff;font-weight:700;';
+    if (v >= 85) return 'background:#b2522d;color:#ffffff;font-weight:700;';
+    if (v >= 80) return 'background:#cf7542;color:#ffffff;font-weight:600;';
+    if (v >= 75) return 'background:#e39d66;color:#15171c;font-weight:600;';
+    if (v >= 70) return 'background:#efd2ad;color:#4a2c14;font-weight:600;';
+    if (v >= 60) return 'background:#f4e6cf;color:#5a4228;';
+    return 'background:#f1efe9;color:#6c7280;';
+  }
+
+  function fmtScore(v, suffix) {
+    if (v == null || Number.isNaN(Number(v))) return '—';
+    return Number(v).toFixed(1) + (suffix || '');
+  }
+
+  function renderAgentsPage(container, param) {
+    let data = window.AI_AGENT_BENCHMARKS || null;
+    if (!data || !Array.isArray(data.featured)) {
+      container.innerHTML = `
+        <section class="card" style="padding:28px;text-align:center;">
+          <h2>🏆 主流 AI 三層評測與選型指南</h2>
+          <p style="color:#64748b;">尚未載入評測資料，請先執行 <code>python3 tools/update_agent_benchmarks.py</code> 同步榜單。</p>
+        </section>`;
+      return;
+    }
+
+    // Parse initial layer & tab from param (e.g. "models", "coding", "personal", "heatmap", "models/pk")
+    const parts = String(param || '').split('/').filter(Boolean);
+    let initLayer = 'personal';
+    let initTab = 'cards';
+    if (parts[0] === 'models' || parts[0] === 'coding' || parts[0] === 'personal') {
+      initLayer = parts[0];
+      if (parts[1] && ['cards', 'heatmap', 'pk', 'wizard'].includes(parts[1])) initTab = parts[1];
+    } else if (parts[0] && ['cards', 'heatmap', 'pk', 'wizard'].includes(parts[0])) {
+      initTab = parts[0];
+    }
+
+    const state = {
+      layer: initLayer, // 'models' | 'coding' | 'personal'
+      tab: initTab,     // 'cards' | 'heatmap' | 'pk' | 'wizard'
+      // Layer 3 (Personal)
+      scope: 'featured',
+      query: '',
+      domainSort: { key: 'rank', dir: 'asc' },
+      capSort: { key: 'rank', dir: 'asc' },
+      pkA: 'claude-duet',
+      pkB: 'spark',
+      wizUse: 'workspace',
+      wizEco: 'google',
+      wizBudget: 'any',
+      wizPrivacy: 'strict',
+      // Layer 1 (Models)
+      modelSort: { key: 'avgScore', dir: 'desc' },
+      modelLiveBoard: 'aider', // 'aider' | 'swe'
+      modelPkA: 'gemini',
+      modelPkB: 'claude',
+      modelWizUse: 'multimodal',
+      modelWizBudget: 'any',
+      // Layer 2 (Coding Agents)
+      codingSort: { key: 'avgScore', dir: 'desc' },
+      codingPkA: 'claude-code',
+      codingPkB: 'gemini-cli',
+      codingWizUse: 'terminal',
+      codingWizBudget: 'any',
+      syncing: false,
+    };
+
+    const standalone = !!window.__AGENTS_STANDALONE__;
+
+    function renderHero() {
+      const spark = (data.featured || []).find((a) => a.id === 'spark');
+      const mLayer = data.modelsLayer || {};
+      const cLayer = data.codingLayer || {};
+      const local = isLocalServer();
+
+      const heroMeta = {
+        models: {
+          eyebrow: 'LAYER 01 · FOUNDATION MODELS',
+          title: '主流底層模型評比',
+          sub: `同步 SWE-bench Verified（${esc((mLayer.sources && mLayer.sources[0] && mLayer.sources[0].count) || 180)} 筆）與 Aider Polyglot（${esc((mLayer.sources && mLayer.sources[1] && mLayer.sources[1].count) || 69)} 筆）公開實測，比較 Google Gemini、Anthropic Claude、OpenAI GPT/o、xAI Grok、DeepSeek 與開源陣營。`,
+          extUrl: 'https://aider.chat/docs/leaderboards/',
+          extLabel: 'Aider 官方榜單 ↗',
+        },
+        coding: {
+          eyebrow: 'LAYER 02 · CODING AGENTS',
+          title: '主流工程開發代理評比',
+          sub: `對照 6 大開發者實戰代理（Gemini CLI / Antigravity / Jules、Claude Code、OpenAI Codex、Cursor、GitHub Copilot、Aider），搭配 SWE-bench Verified（${esc((cLayer.source && cLayer.source.totalSubmissions) || 180)} 筆真實開源修 Bug 數據）。`,
+          extUrl: 'https://www.swebench.com/',
+          extLabel: 'SWE-bench 官方榜單 ↗',
+        },
+        personal: {
+          eyebrow: 'LAYER 03 · PERSONAL AI AGENTS',
+          title: '主流個人 AI 代理評比',
+          sub: `同步 PersonalAgentEval（MatrAIx，共 ${esc(data.totalAgents)} 款代理）官方實測數據，比較 7 大代表性個人代理——包含 Google Gemini Spark（總排名 #${esc(spark ? spark.rank : 9)} · 金錢管理 ${esc(spark ? fmtScore(spark.domains.money) : '80.9')} 七強第 1）。`,
+          extUrl: data.source.leaderboardUrl,
+          extLabel: 'MatrAIx 官方榜單 ↗',
+        },
+      }[state.layer];
+
+      return `
+        <section class="ab-hero">
+          <div class="ab-hero-top">
+            <div>
+              <div class="ab-eyebrow">${heroMeta.eyebrow}</div>
+              <h1 class="ab-title">${heroMeta.title}</h1>
+              <p class="ab-subtitle">${heroMeta.sub}</p>
+            </div>
+            <div class="ab-hero-actions">
+              ${local ? `
+                <button type="button" class="ab-btn-ink" id="abSyncBtn" ${state.syncing ? 'disabled' : ''}>
+                  ${state.syncing ? '同步中…' : '同步最新榜單'}
+                </button>` : ''}
+              <a class="ab-btn-ghost" href="${esc(heroMeta.extUrl)}" target="_blank" rel="noopener noreferrer">
+                ${heroMeta.extLabel}
+              </a>
+            </div>
+          </div>
+          <div class="ab-meta-bar">
+            <span>最後更新 <strong>${esc(data.updatedAt)}</strong></span>
+            <span>週次 <strong>${esc(data.weekKey)}</strong>（每週自動同步）</span>
+            <span>收錄 <strong>${esc(data.totalAgents)}</strong> 款個人代理 · 三層聯動</span>
+          </div>
+        </section>`;
+    }
+
+    function renderLayerStrip() {
+      const items = [
+        {
+          id: 'models',
+          num: '01',
+          title: '底層模型（引擎）',
+          ex: 'Gemini · Claude · GPT · Grok · DeepSeek',
+          desc: '決定推理深度、寫程式與多模態理解上限。',
+        },
+        {
+          id: 'coding',
+          num: '02',
+          title: '工程開發代理（工程師）',
+          ex: 'Gemini CLI · Claude Code · Codex · Cursor',
+          desc: '讀寫大型專案、跑測試與開 PR（同步 SWE-bench）。',
+        },
+        {
+          id: 'personal',
+          num: '03',
+          title: '個人生活代理（24/7 管家）',
+          ex: 'Instinct · Duet · Dots · Spark · Muse · OpenClaw',
+          desc: '整合瀏覽器、信件、日曆、跨日記憶與主動提醒。',
+        },
+      ];
+      return `
+        <section class="ab-layer-strip" role="tablist" aria-label="切換 AI 評測層級">
+          ${items.map((it) => {
+            const active = state.layer === it.id;
+            return `
+              <button type="button" role="tab" aria-selected="${active}"
+                class="ab-layer-item ${active ? 'is-current' : ''}" data-ab-layer="${it.id}">
+                <div class="ab-layer-head">
+                  <span class="ab-layer-num">${it.num}</span>
+                  <strong>${it.title}</strong>
+                  <span class="ab-layer-here ${active ? '' : 'idle'}">${active ? '目前檢視' : '切換'}</span>
+                </div>
+                <div class="ab-layer-ex">${it.ex}</div>
+                <p>${it.desc}</p>
+              </button>`;
+          }).join('')}
+        </section>`;
+    }
+
+    function renderSubNav() {
+      const labels = {
+        models: [
+          { id: 'cards', label: '評比總覽' },
+          { id: 'heatmap', label: '實測分數表' },
+          { id: 'pk', label: '雙機對照' },
+          { id: 'wizard', label: '選型建議' },
+        ],
+        coding: [
+          { id: 'cards', label: '評比總覽' },
+          { id: 'heatmap', label: '實測分數表' },
+          { id: 'pk', label: '雙機對照' },
+          { id: 'wizard', label: '選型建議' },
+        ],
+        personal: [
+          { id: 'cards', label: '評比總覽' },
+          { id: 'heatmap', label: '實測分數表' },
+          { id: 'pk', label: '雙機對照' },
+          { id: 'wizard', label: '選型建議' },
+        ],
+      }[state.layer];
+
+      return `
+        <div class="ab-subnav-wrap">
+          <div class="ab-subnav" role="tablist" aria-label="檢視切換">
+            ${labels.map((t) => `
+              <button type="button" role="tab" aria-selected="${state.tab === t.id}"
+                class="ab-subtab ${state.tab === t.id ? 'active' : ''}" data-ab-tab="${t.id}">
+                ${t.label}
+              </button>
+            `).join('')}
+          </div>
+        </div>`;
+    }
+
+    // ==================== Shared Calm Editorial Card Renderer ====================
+    function renderGenericReviewCard(a, subtitleHtml, pkAttr) {
+      const isHi = !!a.isHighlighted;
+      return `
+        <article class="ab-card ${isHi ? 'ab-card-highlight' : ''}">
+          <div class="ab-card-head">
+            <div class="ab-card-title-wrap">
+              <span class="ab-rank-badge">#${String(a.rank).padStart(2, '0')}</span>
+              <div>
+                <div class="ab-card-name">
+                  <span>${esc(a.zhName || a.name)}</span>
+                  ${isHi ? '<span class="ab-new-pill">Google</span>' : ''}
+                </div>
+                <div class="ab-card-maker">${subtitleHtml}</div>
+              </div>
+            </div>
+            <div class="ab-card-btns">
+              <button type="button" class="ab-btn-mini" data-ab-pk-pick="${esc(pkAttr)}" title="加入雙機對照">對照</button>
+              ${a.url ? `<a class="ab-btn-mini" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">官網 ↗</a>` : ''}
+            </div>
+          </div>
+
+          <p class="ab-card-lead">${esc(a.consensus)}</p>
+
+          <div class="ab-review-rows">
+            <div class="ab-rrow">
+              <span class="ab-rtag is-good">優勢</span>
+              <p>${esc(a.praised)}</p>
+            </div>
+            <div class="ab-rrow">
+              <span class="ab-rtag is-warn">留意</span>
+              <p>${esc(a.complained)}</p>
+            </div>
+          </div>
+
+          <div class="ab-card-meta">
+            <div><span class="ab-meta-k">適用場景</span> ${esc(a.bestFor)}</div>
+            <div><span class="ab-meta-k">台灣可用</span> ${esc(a.twAvailability)}</div>
+          </div>
+
+          <div class="ab-card-foot">
+            ${(a.strengthTags || []).map((tag) => `<span class="ab-tag">${esc(tag)}</span>`).join('')}
+          </div>
+        </article>`;
+    }
+
+    // ==================== LAYER 1: FOUNDATION MODELS ====================
+    function renderModelsView() {
+      const layer = data.modelsLayer || { featured: [], dimensions: [], aiderTop: [], sweTop: [] };
+      const featured = layer.featured || [];
+      const dims = layer.dimensions || [];
+
+      if (state.tab === 'cards') {
+        const cards = featured.map((m) => renderGenericReviewCard(
+          m,
+          `${esc(m.flagship)} · 綜合分 <strong>${esc(fmtScore(m.avgScore))}</strong> · Context ${esc(m.contextLabel || '')}`,
+          m.id
+        )).join('');
+        return `
+          <section class="ab-section">
+            <div class="ab-section-head">
+              <h2>六大底層模型家族，全世界怎麼看？</h2>
+              <p>結合 SWE-bench Verified 與 Aider Polyglot 官方實測，從程式力、深度推理、多模態、長上下文與性價比全面對比。</p>
+            </div>
+            <div class="ab-cards-grid">${cards}</div>
+          </section>`;
+      }
+
+      if (state.tab === 'heatmap') {
+        const { key, dir } = state.modelSort;
+        const mult = dir === 'asc' ? 1 : -1;
+        const sorted = featured.slice().sort((a, b) => {
+          const va = key === 'avgScore' ? a.avgScore : (a.scores && a.scores[key] != null ? a.scores[key] : -1);
+          const vb = key === 'avgScore' ? b.avgScore : (b.scores && b.scores[key] != null ? b.scores[key] : -1);
+          return (va - vb) * mult;
+        });
+        const arrow = (k) => (key !== k ? '<span class="ab-sort-idle">⇅</span>' : (dir === 'asc' ? '▲' : '▼'));
+
+        const liveTable = state.modelLiveBoard === 'aider'
+          ? `
+            <table class="ab-heatmap-table">
+              <thead><tr>
+                <th class="ab-th-agent">名次與模型（Aider Polyglot 225 題）</th>
+                <th>通過率</th><th>整輪成本 (USD)</th><th>測評日期</th>
+              </tr></thead>
+              <tbody>
+                ${(layer.aiderTop || []).map((r) => `
+                  <tr class="${/gemini/i.test(r.model) ? 'ab-row-spark' : ''}">
+                    <td class="ab-td-agent"><span class="ab-row-rank">#${r.rank}</span><div class="ab-row-name">${esc(r.model)}</div></td>
+                    <td><span class="ab-heat-cell" style="${heatStyle(r.passRate)}">${esc(fmtScore(r.passRate, '%'))}</span></td>
+                    <td class="ab-td-num">${r.costUsd != null ? '$' + Number(r.costUsd).toFixed(2) : '—'}</td>
+                    <td class="ab-row-maker">${esc(r.date || '—')}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>`
+          : `
+            <table class="ab-heatmap-table">
+              <thead><tr>
+                <th class="ab-th-agent">名次與提交名稱（SWE-bench Verified）</th>
+                <th>修 Bug 通過率</th><th>團隊／機構</th><th>日期</th>
+              </tr></thead>
+              <tbody>
+                ${(layer.sweTop || []).map((r) => `
+                  <tr class="${/gemini/i.test(r.name) ? 'ab-row-spark' : ''}">
+                    <td class="ab-td-agent"><span class="ab-row-rank">#${r.rank}</span><div class="ab-row-name">${esc(r.name)}</div></td>
+                    <td><span class="ab-heat-cell" style="${heatStyle(r.resolved)}">${esc(fmtScore(r.resolved, '%'))}</span></td>
+                    <td class="ab-row-maker">${esc(r.org || '—')}</td>
+                    <td class="ab-row-maker">${esc(r.date || '—')}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>`;
+
+        return `
+          <section class="ab-section">
+            <section class="ab-table-card">
+              <div class="ab-table-head">
+                <div>
+                  <h3>🧠 六大底層模型家族：六維能力熱力圖（點欄位排序）</h3>
+                  <p>SWE-bench 與 Aider Polyglot 欄位取自該家族官方公開最高實測紀錄，其餘四項為綜合評估（0–100）。</p>
+                </div>
+              </div>
+              <div class="ab-table-wrap">
+                <table class="ab-heatmap-table">
+                  <thead><tr>
+                    <th class="ab-th-agent">模型家族</th>
+                    <th class="ab-th-sort" data-ab-msort="avgScore">綜合分 ${arrow('avgScore')}</th>
+                    ${dims.map((d) => `<th class="ab-th-sort" data-ab-msort="${esc(d.id)}" title="${esc(d.desc)}">${esc(d.icon)} ${esc(d.label)} ${arrow(d.id)}</th>`).join('')}
+                  </tr></thead>
+                  <tbody>
+                    ${sorted.map((m) => `
+                      <tr class="${m.isHighlighted ? 'ab-row-spark' : ''}">
+                        <td class="ab-td-agent">
+                          <span class="ab-row-rank">#${m.rank}</span>
+                          <div>
+                            <div class="ab-row-name">${esc(m.icon)} ${esc(m.zhName)}</div>
+                            <div class="ab-row-maker">${esc(m.flagship)}</div>
+                          </div>
+                        </td>
+                        <td class="ab-td-num ab-td-avg">${esc(fmtScore(m.avgScore))}</td>
+                        ${dims.map((d) => `<td><span class="ab-heat-cell" style="${heatStyle(m.scores[d.id])}">${esc(fmtScore(m.scores[d.id]))}</span></td>`).join('')}
+                      </tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="ab-table-card">
+              <div class="ab-table-head">
+                <div>
+                  <h3>📡 即時同步官方原始排行榜（Top 25）</h3>
+                  <p>直接來自官方開源 GitHub 排行榜資料，每週自動更新。</p>
+                </div>
+                <div class="ab-seg">
+                  <button type="button" class="ab-seg-btn ${state.modelLiveBoard === 'aider' ? 'active' : ''}" data-ab-mlive="aider">💻 Aider Polyglot</button>
+                  <button type="button" class="ab-seg-btn ${state.modelLiveBoard === 'swe' ? 'active' : ''}" data-ab-mlive="swe">🛠️ SWE-bench Verified</button>
+                </div>
+              </div>
+              <div class="ab-table-wrap">${liveTable}</div>
+            </section>
+          </section>`;
+      }
+
+      if (state.tab === 'pk') {
+        const map = {};
+        featured.forEach((m) => { map[m.id] = m; });
+        const a = map[state.modelPkA] || featured[0];
+        const b = map[state.modelPkB] || featured[1] || featured[0];
+        return renderGenericPk(
+          featured, a, b, dims,
+          (obj, id) => obj.scores && obj.scores[id],
+          [
+            ['gemini', 'claude', 'Gemini vs Claude'],
+            ['gemini', 'openai', 'Gemini vs OpenAI GPT/o'],
+            ['claude', 'deepseek', 'Claude vs DeepSeek'],
+          ],
+          'abModelPkA', 'abModelPkB', 'model'
+        );
+      }
+
+      // Wizard
+      const top3 = featured.map((m) => {
+        const wp = m.wizardProfile || {};
+        let score = m.avgScore * 0.5;
+        const reasons = [];
+        if ((wp.useCases || []).includes(state.modelWizUse)) { score += 30; reasons.push('與你最重視的能力高度吻合'); }
+        if (state.modelWizBudget === 'free' && (wp.budget || []).includes('free')) { score += 22; reasons.push('免費額度大方或支援開源低成本'); }
+        if (m.id === 'gemini' && (state.modelWizUse === 'multimodal' || state.modelWizUse === 'longctx')) reasons.push('百萬級 Context＋原生影音多模態領先');
+        if (m.id === 'deepseek' && state.modelWizBudget === 'free') reasons.push('Aider 74.2% 整輪僅花 $1.30，極致省錢');
+        return { agent: m, fitScore: Math.round(score), reasons };
+      }).sort((x, y) => y.fitScore - x.fitScore).slice(0, 3);
+
+      return renderGenericWizard(
+        '🧭 30 秒挑選最適合你的底層模型',
+        [
+          {
+            field: 'modelWizUse', title: '1. 你最常拿模型來做什麼？', val: state.modelWizUse,
+            opts: [
+              ['multimodal', '🎬 讀長影片、圖片、PDF 與多模態理解'],
+              ['longctx', '📚 一次丟整包大型程式碼庫或長文件'],
+              ['coding', '💻 日常寫程式、架構重構與 Agent 呼叫'],
+              ['reasoning', '🧠 硬核數學、演算法與複雜除錯'],
+              ['selfhost', '🔒 地端離線部署、資料絕對不出內網'],
+            ],
+          },
+          {
+            field: 'modelWizBudget', title: '2. 成本與額度考量？', val: state.modelWizBudget,
+            opts: [
+              ['any', '💳 效果優先，願意付費使用旗艦模型'],
+              ['free', '🆓 優先看免費額度、低單價或開源模型'],
+            ],
+          },
+        ],
+        top3
+      );
+    }
+
+    // ==================== LAYER 2: CODING AGENTS ====================
+    function renderCodingView() {
+      const layer = data.codingLayer || { featured: [], dimensions: [], sweLeaderboard: [] };
+      const featured = layer.featured || [];
+      const dims = layer.dimensions || [];
+
+      if (state.tab === 'cards') {
+        const cards = featured.map((c) => renderGenericReviewCard(
+          c,
+          `${esc(c.maker)} · ${esc(c.mode)} · 綜合分 <strong>${esc(fmtScore(c.avgScore))}</strong>`,
+          c.id
+        )).join('');
+        return `
+          <section class="ab-section">
+            <div class="ab-section-head">
+              <h2>六大工程開發代理，工程師怎麼看？</h2>
+              <p>從終端機自動化、大專案重構、IDE 視覺體驗、雲端並行開 PR 到額度友善度一次對照。</p>
+            </div>
+            <div class="ab-cards-grid">${cards}</div>
+          </section>`;
+      }
+
+      if (state.tab === 'heatmap') {
+        const { key, dir } = state.codingSort;
+        const mult = dir === 'asc' ? 1 : -1;
+        const sorted = featured.slice().sort((a, b) => {
+          const va = key === 'avgScore' ? a.avgScore : (a.scores && a.scores[key] != null ? a.scores[key] : -1);
+          const vb = key === 'avgScore' ? b.avgScore : (b.scores && b.scores[key] != null ? b.scores[key] : -1);
+          return (va - vb) * mult;
+        });
+        const arrow = (k) => (key !== k ? '<span class="ab-sort-idle">⇅</span>' : (dir === 'asc' ? '▲' : '▼'));
+
+        return `
+          <section class="ab-section">
+            <section class="ab-table-card">
+              <div class="ab-table-head">
+                <div>
+                  <h3>⌨️ 六大工程開發代理：實戰六維熱力圖（點欄位排序）</h3>
+                  <p>依實際開發工作流拆解六個維度（0–100），方便依你的主力環境選型。</p>
+                </div>
+              </div>
+              <div class="ab-table-wrap">
+                <table class="ab-heatmap-table">
+                  <thead><tr>
+                    <th class="ab-th-agent">開發代理</th>
+                    <th class="ab-th-sort" data-ab-csort="avgScore">綜合分 ${arrow('avgScore')}</th>
+                    ${dims.map((d) => `<th class="ab-th-sort" data-ab-csort="${esc(d.id)}" title="${esc(d.desc)}">${esc(d.icon)} ${esc(d.label)} ${arrow(d.id)}</th>`).join('')}
+                  </tr></thead>
+                  <tbody>
+                    ${sorted.map((c) => `
+                      <tr class="${c.isHighlighted ? 'ab-row-spark' : ''}">
+                        <td class="ab-td-agent">
+                          <span class="ab-row-rank">#${c.rank}</span>
+                          <div>
+                            <div class="ab-row-name">${esc(c.icon)} ${esc(c.zhName)}</div>
+                            <div class="ab-row-maker">${esc(c.maker)}</div>
+                          </div>
+                        </td>
+                        <td class="ab-td-num ab-td-avg">${esc(fmtScore(c.avgScore))}</td>
+                        ${dims.map((d) => `<td><span class="ab-heat-cell" style="${heatStyle(c.scores[d.id])}">${esc(fmtScore(c.scores[d.id]))}</span></td>`).join('')}
+                      </tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="ab-table-card">
+              <div class="ab-table-head">
+                <div>
+                  <h3>🛠️ SWE-bench Verified 官方實測排行榜（即時同步 Top 30）</h3>
+                  <p>在 500 道真實開源 GitHub Issue 上自動定位根因、改碼並通過單元測試的解決率。</p>
+                </div>
+              </div>
+              <div class="ab-table-wrap">
+                <table class="ab-heatmap-table">
+                  <thead><tr>
+                    <th class="ab-th-agent">名次與代理系統</th>
+                    <th>修 Bug 解決率</th><th>機構</th><th>發佈日期</th>
+                  </tr></thead>
+                  <tbody>
+                    ${(layer.sweLeaderboard || []).map((r) => `
+                      <tr class="${/gemini/i.test(r.name) ? 'ab-row-spark' : ''}">
+                        <td class="ab-td-agent"><span class="ab-row-rank">#${r.rank}</span><div class="ab-row-name">${esc(r.name)}</div></td>
+                        <td><span class="ab-heat-cell" style="${heatStyle(r.resolved)}">${esc(fmtScore(r.resolved, '%'))}</span></td>
+                        <td class="ab-row-maker">${esc(r.org || '—')}</td>
+                        <td class="ab-row-maker">${esc(r.date || '—')}</td>
+                      </tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </section>`;
+      }
+
+      if (state.tab === 'pk') {
+        const map = {};
+        featured.forEach((c) => { map[c.id] = c; });
+        const a = map[state.codingPkA] || featured[0];
+        const b = map[state.codingPkB] || featured[1] || featured[0];
+        return renderGenericPk(
+          featured, a, b, dims,
+          (obj, id) => obj.scores && obj.scores[id],
+          [
+            ['claude-code', 'gemini-cli', 'Claude Code vs Gemini CLI'],
+            ['claude-code', 'codex', 'Claude Code vs OpenAI Codex'],
+            ['cursor', 'gemini-cli', 'Cursor vs Gemini CLI'],
+          ],
+          'abCodingPkA', 'abCodingPkB', 'coding'
+        );
+      }
+
+      const top3 = featured.map((c) => {
+        const wp = c.wizardProfile || {};
+        let score = c.avgScore * 0.5;
+        const reasons = [];
+        if ((wp.useCases || []).includes(state.codingWizUse)) { score += 30; reasons.push('最契合你的主力開發方式'); }
+        if (state.codingWizBudget === 'free' && (wp.budget || []).includes('free')) { score += 24; reasons.push('免費額度大方或開源免月費'); }
+        return { agent: c, fitScore: Math.round(score), reasons };
+      }).sort((x, y) => y.fitScore - x.fitScore).slice(0, 3);
+
+      return renderGenericWizard(
+        '🧭 30 秒挑選最適合你的工程開發代理',
+        [
+          {
+            field: 'codingWizUse', title: '1. 你偏好的開發協作方式？', val: state.codingWizUse,
+            opts: [
+              ['terminal', '⌨️ 終端機 CLI 為主，讓代理直接跑測試與 Git'],
+              ['ide', '🖥️ 圖形化 IDE 邊看 Diff 邊微調'],
+              ['multiagent', '🐝 雲端平行開多個代理同時修 Issue / 開 PR'],
+              ['longctx', '📚 專案超大，需要百萬級 Context 一次吃下'],
+              ['enterprise', '🏢 公司合規優先、整合現有 GitHub 流程'],
+            ],
+          },
+          {
+            field: 'codingWizBudget', title: '2. 預算偏好？', val: state.codingWizBudget,
+            opts: [
+              ['any', '💳 效率優先，願意付費訂閱'],
+              ['free', '🆓 優先免費上手或開源工具'],
+            ],
+          },
+        ],
+        top3
+      );
+    }
+
+    // ==================== Shared Generic PK & Wizard ====================
+    function renderGenericPk(list, a, b, dims, getVal, presets, selIdA, selIdB, prefix) {
+      const opts = (sel) => list.map((x) => `<option value="${esc(x.id)}" ${x.id === sel ? 'selected' : ''}>#${x.rank} ${esc(x.zhName || x.name)} (${esc(fmtScore(x.avgScore))})</option>`).join('');
+      return `
+        <section class="ab-section">
+          <div class="ab-pk-controls">
+            <div class="ab-pk-selectors">
+              <label class="ab-pk-sel a"><span>左側選手（藍）</span><select id="${selIdA}">${opts(a.id)}</select></label>
+              <div class="ab-pk-vs">VS</div>
+              <label class="ab-pk-sel b"><span>右側選手（橘）</span><select id="${selIdB}">${opts(b.id)}</select></label>
+            </div>
+            <div class="ab-pk-presets">
+              <span>熱門對戰：</span>
+              ${presets.map(([x, y, lbl]) => `<button type="button" class="btn ghost xs" data-ab-gpreset="${prefix}|${x}|${y}">${esc(lbl)}</button>`).join('')}
+            </div>
+          </div>
+
+          <div class="ab-pk-summary">
+            <div class="ab-pk-card a">
+              <div class="ab-pk-head"><strong>#${esc(a.rank)} ${esc(a.zhName)}</strong><span>${esc(a.maker || '')}</span></div>
+              <p class="ab-pk-quote">「${esc(a.consensus)}」</p>
+              <p class="ab-pk-sub">台灣可用：${esc(a.twAvailability)}</p>
+            </div>
+            <div class="ab-pk-card b">
+              <div class="ab-pk-head"><strong>#${esc(b.rank)} ${esc(b.zhName)}</strong><span>${esc(b.maker || '')}</span></div>
+              <p class="ab-pk-quote">「${esc(b.consensus)}」</p>
+              <p class="ab-pk-sub">台灣可用：${esc(b.twAvailability)}</p>
+            </div>
+          </div>
+
+          <div class="ab-pk-block">
+            <h4>📊 六大核心維度對比</h4>
+            <div class="ab-pk-rows">
+              ${dims.map((it) => {
+                const va = getVal(a, it.id);
+                const vb = getVal(b, it.id);
+                const winA = va != null && vb != null && va > vb + 0.05;
+                const winB = va != null && vb != null && vb > va + 0.05;
+                return `
+                  <div class="ab-pk-row">
+                    <div class="ab-pk-val left ${winA ? 'winner' : ''}">${esc(fmtScore(va))}</div>
+                    <div class="ab-pk-bar-wrap left"><div class="ab-pk-bar a" style="width:${Math.min(100, Math.max(0, va || 0))}%"></div></div>
+                    <div class="ab-pk-label">${esc(it.icon || '')} ${esc(it.label)}</div>
+                    <div class="ab-pk-bar-wrap right"><div class="ab-pk-bar b" style="width:${Math.min(100, Math.max(0, vb || 0))}%"></div></div>
+                    <div class="ab-pk-val right ${winB ? 'winner' : ''}">${esc(fmtScore(vb))}</div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>
+        </section>`;
+    }
+
+    function renderGenericWizard(title, questions, top3) {
+      const medals = ['🥇 最推薦', '🥈 次選方案', '🥉 備選方案'];
+      return `
+        <section class="ab-section">
+          <div class="ab-wiz-layout">
+            <div class="ab-wiz-form">
+              <h3>${title}</h3>
+              <p style="font-size:13.5px;color:#64748b;margin:0 0 16px;">點選下方條件，系統即時推薦最適合你的前 3 名。</p>
+              ${questions.map((q) => `
+                <div class="ab-wiz-q">
+                  <div class="ab-wiz-qtitle">${q.title}</div>
+                  <div class="ab-wiz-opts">
+                    ${q.opts.map(([k, lbl]) => `
+                      <button type="button" class="ab-wiz-opt ${q.val === k ? 'active' : ''}" data-ab-wiz="${q.field}:${k}">${lbl}</button>
+                    `).join('')}
+                  </div>
+                </div>`).join('')}
+            </div>
+            <div class="ab-wiz-results">
+              <h3>🎯 為你推薦的 Top 3</h3>
+              ${top3.map((item, idx) => {
+                const a = item.agent;
+                return `
+                  <div class="ab-wiz-card ${idx === 0 ? 'top1' : ''}">
+                    <div class="ab-wiz-card-top">
+                      <div>
+                        <span class="ab-wiz-medal">${medals[idx]}</span>
+                        <strong class="ab-wiz-name">${esc(a.icon || '🤖')} ${esc(a.zhName || a.name)}</strong>
+                        <span class="ab-wiz-rank">綜合 ${esc(fmtScore(a.avgScore != null ? a.avgScore : a.outcome))}</span>
+                      </div>
+                      <button type="button" class="btn ghost xs" data-ab-pk-pick="${esc(a.id)}">⚔️ 去 PK</button>
+                    </div>
+                    <p class="ab-wiz-consensus">「${esc(a.consensus)}」</p>
+                    <ul class="ab-wiz-reasons">
+                      ${(item.reasons.length ? item.reasons : [a.bestFor]).map((r) => `<li>${esc(r)}</li>`).join('')}
+                      <li>台灣可用性：${esc(a.twAvailability)}</li>
+                    </ul>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>
+        </section>`;
+    }
+
+    // ==================== LAYER 3: PERSONAL AGENTS ====================
+    function getPool() {
+      const base = state.scope === 'all' ? (data.leaderboard || []) : (data.featured || []);
+      const q = state.query.trim().toLowerCase();
+      if (!q) return base.slice();
+      return base.filter((a) => `${a.id} ${a.name} ${a.zhName || ''} ${a.maker || ''} ${a.badge || ''}`.toLowerCase().includes(q));
+    }
+
+    function sortPersonalRows(rows, sortObj, kind) {
+      const { key, dir } = sortObj;
+      const mult = dir === 'asc' ? 1 : -1;
+      return rows.slice().sort((a, b) => {
+        let va; let vb;
+        if (key === 'rank') { va = a.rank || 999; vb = b.rank || 999; }
+        else if (key === 'resolved' || key === 'outcome') { va = a[key] == null ? -1 : a[key]; vb = b[key] == null ? -1 : b[key]; }
+        else if (kind === 'domain') { va = (a.domains && a.domains[key] != null) ? a.domains[key] : -1; vb = (b.domains && b.domains[key] != null) ? b.domains[key] : -1; }
+        else { va = (a.capabilities && a.capabilities[key] != null) ? a.capabilities[key] : -1; vb = (b.capabilities && b.capabilities[key] != null) ? b.capabilities[key] : -1; }
+        if (va === vb) return (a.rank || 999) - (b.rank || 999);
+        return (va - vb) * mult;
+      });
+    }
+
+    function renderPersonalHeatmapTable(kind, title, subtitle, cols, sortObj) {
+      const rows = sortPersonalRows(getPool(), sortObj, kind);
+      const sortArrow = (k) => (sortObj.key !== k ? '<span class="ab-sort-idle">⇅</span>' : (sortObj.dir === 'asc' ? '▲' : '▼'));
+      return `
+        <section class="ab-table-card">
+          <div class="ab-table-head">
+            <div><h3>${title}</h3><p>${subtitle}</p></div>
+            <div class="ab-legend"><span>0</span><i style="background:#f1efe9"></i><i style="background:#f4e6cf"></i><i style="background:#efd2ad"></i><i style="background:#cf7542"></i><i style="background:#8c3b20"></i><span>100（越深越高）</span></div>
+          </div>
+          <div class="ab-table-wrap">
+            <table class="ab-heatmap-table">
+              <thead><tr>
+                <th scope="col" class="ab-th-sort ab-th-agent" data-ab-sort="${kind}:rank">代理（總排名） ${sortArrow('rank')}</th>
+                <th scope="col" class="ab-th-sort" data-ab-sort="${kind}:resolved">完成率 ${sortArrow('resolved')}</th>
+                <th scope="col" class="ab-th-sort" data-ab-sort="${kind}:outcome">平均分 ${sortArrow('outcome')}</th>
+                ${cols.map((c) => `<th scope="col" class="ab-th-sort" data-ab-sort="${kind}:${esc(c.id)}" title="${esc(c.desc || c.label)}"><span>${esc(c.icon)} ${esc(c.label)}</span> ${sortArrow(c.id)}</th>`).join('')}
+              </tr></thead>
+              <tbody>
+                ${rows.map((a) => {
+                  const isGoogle = !!(a.isGoogleAgent || a.id === 'spark');
+                  const scores = kind === 'domain' ? (a.domains || {}) : (a.capabilities || {});
+                  return `
+                    <tr class="${isGoogle ? 'ab-row-spark' : ''}">
+                      <td class="ab-td-agent"><span class="ab-row-rank">#${esc(a.rank)}</span><div><div class="ab-row-name">${esc(a.zhName || a.name)} ${isGoogle ? '<span class="ab-inline-spark">Google</span>' : ''}</div><div class="ab-row-maker">${esc(a.maker || a.badge || '')}</div></div></td>
+                      <td class="ab-td-num ab-td-resolved">${esc(fmtScore(a.resolved, '%'))}</td>
+                      <td class="ab-td-num ab-td-avg">${esc(fmtScore(a.outcome))}</td>
+                      ${cols.map((c) => `<td><span class="ab-heat-cell" style="${heatStyle(scores[c.id])}">${esc(fmtScore(scores[c.id]))}</span></td>`).join('')}
+                    </tr>`;
+                }).join('') || '<tr><td colspan="12" style="text-align:center;color:#64748b;padding:24px;">沒有符合條件的代理</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </section>`;
+    }
+
+    function renderPersonalView() {
+      if (state.tab === 'cards') {
+        const cards = (data.featured || []).map((a) => renderGenericReviewCard(
+          a,
+          `${esc(a.badge || a.maker)} · 完成率 <strong>${esc(fmtScore(a.resolved, '%'))}</strong> · 平均分 <strong>${esc(fmtScore(a.outcome))}</strong>`,
+          a.id
+        )).join('');
+        return `
+          <section class="ab-section">
+            <div class="ab-section-head">
+              <h2>七大個人 AI 代理評比總覽</h2>
+              <p>整合官方 PersonalAgentEval 實測指標與產品規格定位，依總排名由高到低排列。</p>
+            </div>
+            <div class="ab-cards-grid">${cards}</div>
+          </section>`;
+      }
+
+      if (state.tab === 'heatmap') {
+        const capLegend = (data.capabilities || []).map((c) => `<div class="ab-cap-chip"><strong>${esc(c.icon)} ${esc(c.label)}</strong>：${esc(c.desc)}</div>`).join('');
+        return `
+          <section class="ab-section">
+            <div class="ab-toolbar">
+              <div class="ab-seg">
+                <button type="button" class="ab-seg-btn ${state.scope === 'featured' ? 'active' : ''}" data-ab-scope="featured">⭐ 精選 7 強（含 Gemini Spark）</button>
+                <button type="button" class="ab-seg-btn ${state.scope === 'all' ? 'active' : ''}" data-ab-scope="all">🌐 展開全部 ${esc(data.totalAgents)} 款榜單</button>
+              </div>
+              <input type="search" id="abSearchInput" class="ab-search" value="${esc(state.query)}" placeholder="篩選代理名稱或廠商（例如 Gemini、Claude、Claw）…" aria-label="篩選代理" />
+            </div>
+            ${renderPersonalHeatmapTable('domain', '🏠 七大生活領域實測分數（點擊欄位標題即可排序）', '完成率＝所有關鍵要求都做到才算完成；各領域為任務成果平均分（0–100）。點「💰 金錢」可看到 Gemini Spark 以 80.9 居七強第 1！', data.domains || [], state.domainSort)}
+            ${renderPersonalHeatmapTable('capability', '🧠 八項核心能力實測分數（點擊欄位標題即可排序）', '拆解查資料、記憶、一致性、懂需求、執行、溝通、安全、主動八大面向；Gemini Spark 的「⚡ 執行（89.6）」高於 Claude Duet（83.5）與 Meta Muse（84.9）。', data.capabilities || [], state.capSort)}
+            <div class="ab-cap-notes"><h4>📖 八項能力評分定義速查</h4><div class="ab-cap-grid">${capLegend}</div></div>
+          </section>`;
+      }
+
+      if (state.tab === 'pk') {
+        const allMap = {};
+        (data.leaderboard || []).forEach((a) => { allMap[a.id] = a; });
+        (data.featured || []).forEach((a) => { allMap[a.id] = a; });
+        const a = allMap[state.pkA] || data.featured[0];
+        const b = allMap[state.pkB] || data.featured[1] || data.featured[0];
+        const optionsHtml = (selId) => (data.leaderboard || []).map((x) => `<option value="${esc(x.id)}" ${x.id === selId ? 'selected' : ''}>#${x.rank} ${x.featured ? '⭐ ' : ''}${esc(x.zhName || x.name)} (${esc(fmtScore(x.outcome))})</option>`).join('');
+        const presets = [
+          ['claude-duet', 'spark', 'Claude Duet vs Gemini Spark'],
+          ['instinct', 'dots', 'Instinct vs ChatGPT Dots'],
+          ['spark', 'muse', 'Gemini Spark vs Meta Muse'],
+          ['spark', 'openclaw', 'Gemini Spark vs 龍蝦 OpenClaw'],
+        ];
+        const bars = (title, items, getVal) => `
+          <div class="ab-pk-block"><h4>${title}</h4><div class="ab-pk-rows">
+            ${items.map((it) => {
+              const va = getVal(a, it.id); const vb = getVal(b, it.id);
+              const winA = va != null && vb != null && va > vb + 0.05;
+              const winB = va != null && vb != null && vb > va + 0.05;
+              return `<div class="ab-pk-row"><div class="ab-pk-val left ${winA ? 'winner' : ''}">${esc(fmtScore(va, it.suffix))}</div><div class="ab-pk-bar-wrap left"><div class="ab-pk-bar a" style="width:${Math.min(100, Math.max(0, va || 0))}%"></div></div><div class="ab-pk-label">${esc(it.icon || '')} ${esc(it.label)}</div><div class="ab-pk-bar-wrap right"><div class="ab-pk-bar b" style="width:${Math.min(100, Math.max(0, vb || 0))}%"></div></div><div class="ab-pk-val right ${winB ? 'winner' : ''}">${esc(fmtScore(vb, it.suffix))}</div></div>`;
+            }).join('')}
+          </div></div>`;
+        return `
+          <section class="ab-section">
+            <div class="ab-pk-controls">
+              <div class="ab-pk-selectors">
+                <label class="ab-pk-sel a"><span>左側選手（藍）</span><select id="abPkSelectA">${optionsHtml(a.id)}</select></label>
+                <div class="ab-pk-vs">VS</div>
+                <label class="ab-pk-sel b"><span>右側選手（橘）</span><select id="abPkSelectB">${optionsHtml(b.id)}</select></label>
+              </div>
+              <div class="ab-pk-presets"><span>熱門對戰：</span>${presets.map(([x, y, lbl]) => `<button type="button" class="btn ghost xs" data-ab-preset="${x}|${y}">${esc(lbl)}</button>`).join('')}</div>
+            </div>
+            <div class="ab-pk-summary">
+              <div class="ab-pk-card a"><div class="ab-pk-head"><strong>#${esc(a.rank)} ${esc(a.zhName || a.name)}</strong><span>${esc(a.maker || '')}</span></div>${a.consensus ? `<p class="ab-pk-quote">「${esc(a.consensus)}」</p><p class="ab-pk-sub">台灣可用：${esc(a.twAvailability)}</p>` : '<p class="ab-pk-sub">官方榜單代理</p>'}</div>
+              <div class="ab-pk-card b"><div class="ab-pk-head"><strong>#${esc(b.rank)} ${esc(b.zhName || b.name)}</strong><span>${esc(b.maker || '')}</span></div>${b.consensus ? `<p class="ab-pk-quote">「${esc(b.consensus)}」</p><p class="ab-pk-sub">台灣可用：${esc(b.twAvailability)}</p>` : '<p class="ab-pk-sub">官方榜單代理</p>'}</div>
+            </div>
+            ${bars('📈 總體關鍵指標', [{ id: 'resolved', label: '任務完成率', icon: '✅', suffix: '%' }, { id: 'outcome', label: '總體平均分', icon: '🏆' }, { id: 'singleOutcome', label: '單次會話', icon: '💬' }, { id: 'persistentOutcome', label: '跨日長記憶', icon: '🗓️' }], (obj, id) => obj[id])}
+            ${bars('🏠 七大生活領域對比', data.domains || [], (obj, id) => obj.domains && obj.domains[id])}
+            ${bars('🧠 八項核心能力對比', data.capabilities || [], (obj, id) => obj.capabilities && obj.capabilities[id])}
+          </section>`;
+      }
+
+      // Personal Wizard
+      const top3 = (data.featured || []).map((a) => {
+        const wp = a.wizardProfile || {};
+        let score = (a.outcome || 60) * 0.35;
+        const reasons = [];
+        if ((wp.useCases || []).includes(state.wizUse)) { score += 26; reasons.push('切合你的主要使用情境'); }
+        if ((wp.ecosystem || []).includes(state.wizEco)) { score += 28; reasons.push('與你主力生態高度整合'); }
+        else if (state.wizEco === 'any') score += 8;
+        if (state.wizBudget === 'free') { if ((wp.budget || []).includes('free')) { score += 20; reasons.push('提供免費或開源方案'); } else score -= 10; }
+        if (state.wizPrivacy === 'strict') { if ((wp.privacy || []).includes('strict')) { score += 18; reasons.push('安全把關／資料自主度較高'); } else if ((wp.privacy || []).includes('relaxed')) score -= 14; }
+        if (state.wizUse === 'workspace' && a.id === 'spark') { score += 12; reasons.push('原生直連 Gmail／日曆／Drive，金錢分七強第 1'); }
+        return { agent: a, fitScore: Math.round(score), reasons };
+      }).sort((x, y) => y.fitScore - x.fitScore).slice(0, 3);
+
+      return renderGenericWizard(
+        '🧭 30 秒找出最適合你的個人 AI 代理',
+        [
+          { field: 'wizUse', title: '1. 你最想把哪類事情交給 AI 代理？', val: state.wizUse, opts: [['workspace', '📧 整理信件、行事曆、帳單與雲端文件'], ['work', '💼 深度工作追蹤、會議與研究助理'], ['life', '✈️ 生活跑腿（訂位、購物、旅遊、退款）'], ['custom', '🛠️ 自訂自動化腳本、串接本機與私密資料']] },
+          { field: 'wizEco', title: '2. 你平常最依賴哪個生態系？', val: state.wizEco, opts: [['google', '✨ Google Workspace（Gmail / Drive / 日曆）'], ['claude', '🟠 Claude（Anthropic）'], ['openai', '🟢 ChatGPT（OpenAI）'], ['selfhost', '🦞 開源自架 / 不綁廠商'], ['any', '🌐 沒有限定，最強優先']] },
+          { field: 'wizBudget', title: '3. 預算偏好？', val: state.wizBudget, opts: [['any', '💳 願意付費訂閱，好用優先'], ['free', '🆓 優先考慮免費或開源自架']] },
+          { field: 'wizPrivacy', title: '4. 對權限與隱私的敏感度？', val: state.wizPrivacy, opts: [['strict', '🛡️ 高度重視（高風險先確認或留原生態）'], ['balanced', '⚖️ 平衡即可（為了省事可適度授權）']] },
+        ],
+        top3
+      );
+    }
+
+    function renderGeminiFamilySpotlight() {
+      const cards = (data.geminiFamily || []).map((g) => `
+        <article class="ab-gem-card">
+          <div class="ab-gem-head">
+            <span class="ab-gem-ico">${esc(g.icon)}</span>
+            <div><strong>${esc(g.name)}</strong><small>${esc(g.role)}</small></div>
+          </div>
+          <p>${esc(g.summary)}</p>
+          <div class="ab-gem-foot">
+            <span>🎯 最適合：${esc(g.bestFor)}</span>
+            ${g.linkHash && !standalone ? `<a href="${esc(g.linkHash)}" class="ab-gem-link">前往 3F Gemini 實戰學院 ↗</a>` : ''}
+          </div>
+        </article>`).join('');
+
+      return `
+        <section class="ab-gemini-spotlight">
+          <div class="ab-gemini-head">
+            <div>
+              <div class="ab-eyebrow" style="color:#1d4ed8;">DUAL-LAYER PERSPECTIVE · 避免單一榜單誤判</div>
+              <h2>✨ 補充視角：Google Gemini 全家族能力速覽</h2>
+              <p>不同評測榜只看單一層級（例如 PersonalAgentEval 只測 <strong>Gemini Spark</strong>）。在實際工作流中，Google Gemini 橫跨四條互補產品線，建議搭配上方 1／2／3 層一併評估：</p>
+            </div>
+            ${!standalone ? '<a class="btn primary sm" href="../gemini-dev/">🚀 前往 3F Gemini 實戰學院</a>' : ''}
+          </div>
+          <div class="ab-gem-grid">${cards}</div>
+        </section>`;
+    }
+
+    function render() {
+      let bodyHtml = '';
+      if (state.layer === 'models') bodyHtml = renderModelsView();
+      else if (state.layer === 'coding') bodyHtml = renderCodingView();
+      else bodyHtml = renderPersonalView();
+
+      container.innerHTML = `
+        <div class="ab-page">
+          ${renderHero()}
+          ${renderLayerStrip()}
+          ${renderSubNav()}
+          ${bodyHtml}
+          ${renderGeminiFamilySpotlight()}
+        </div>`;
+    }
+
+    container.onclick = (ev) => {
+      const layerBtn = ev.target.closest('[data-ab-layer]');
+      if (layerBtn) {
+        const nextLayer = layerBtn.getAttribute('data-ab-layer');
+        if (nextLayer && nextLayer !== state.layer) {
+          state.layer = nextLayer;
+          state.tab = 'cards';
+          render();
+        }
+        return;
+      }
+
+      const tabBtn = ev.target.closest('[data-ab-tab]');
+      if (tabBtn) { state.tab = tabBtn.getAttribute('data-ab-tab'); render(); return; }
+
+      const scopeBtn = ev.target.closest('[data-ab-scope]');
+      if (scopeBtn) { state.scope = scopeBtn.getAttribute('data-ab-scope'); render(); return; }
+
+      const mLiveBtn = ev.target.closest('[data-ab-mlive]');
+      if (mLiveBtn) { state.modelLiveBoard = mLiveBtn.getAttribute('data-ab-mlive'); render(); return; }
+
+      const mSort = ev.target.closest('[data-ab-msort]');
+      if (mSort) {
+        const k = mSort.getAttribute('data-ab-msort');
+        if (state.modelSort.key === k) state.modelSort.dir = state.modelSort.dir === 'desc' ? 'asc' : 'desc';
+        else { state.modelSort.key = k; state.modelSort.dir = 'desc'; }
+        render(); return;
+      }
+
+      const cSort = ev.target.closest('[data-ab-csort]');
+      if (cSort) {
+        const k = cSort.getAttribute('data-ab-csort');
+        if (state.codingSort.key === k) state.codingSort.dir = state.codingSort.dir === 'desc' ? 'asc' : 'desc';
+        else { state.codingSort.key = k; state.codingSort.dir = 'desc'; }
+        render(); return;
+      }
+
+      const sortTh = ev.target.closest('[data-ab-sort]');
+      if (sortTh) {
+        const [kind, key] = sortTh.getAttribute('data-ab-sort').split(':');
+        const target = kind === 'domain' ? state.domainSort : state.capSort;
+        if (target.key === key) target.dir = target.dir === 'desc' ? 'asc' : 'desc';
+        else { target.key = key; target.dir = key === 'rank' ? 'asc' : 'desc'; }
+        render(); return;
+      }
+
+      const pkPick = ev.target.closest('[data-ab-pk-pick]');
+      if (pkPick) {
+        const picked = pkPick.getAttribute('data-ab-pk-pick');
+        if (state.layer === 'models') {
+          state.modelPkA = picked;
+          state.modelPkB = picked === 'gemini' ? 'claude' : 'gemini';
+        } else if (state.layer === 'coding') {
+          state.codingPkA = picked;
+          state.codingPkB = picked === 'gemini-cli' ? 'claude-code' : 'gemini-cli';
+        } else {
+          state.pkA = picked;
+          state.pkB = picked === 'spark' ? 'claude-duet' : 'spark';
+        }
+        state.tab = 'pk';
+        render();
+        window.scrollTo({ top: 180, behavior: 'smooth' });
+        return;
+      }
+
+      const presetBtn = ev.target.closest('[data-ab-preset]');
+      if (presetBtn) {
+        const [x, y] = presetBtn.getAttribute('data-ab-preset').split('|');
+        state.pkA = x; state.pkB = y; render(); return;
+      }
+
+      const gPresetBtn = ev.target.closest('[data-ab-gpreset]');
+      if (gPresetBtn) {
+        const [prefix, x, y] = gPresetBtn.getAttribute('data-ab-gpreset').split('|');
+        if (prefix === 'model') { state.modelPkA = x; state.modelPkB = y; }
+        else if (prefix === 'coding') { state.codingPkA = x; state.codingPkB = y; }
+        render(); return;
+      }
+
+      const wizBtn = ev.target.closest('[data-ab-wiz]');
+      if (wizBtn) {
+        const [field, val] = wizBtn.getAttribute('data-ab-wiz').split(':');
+        state[field] = val; render(); return;
+      }
+
+      if (ev.target.closest('#abSyncBtn') && !state.syncing) {
+        state.syncing = true;
+        render();
+        fetch(`${getApiBase()}/api/sync_benchmarks`, { method: 'POST' })
+          .then((r) => r.json())
+          .then((res) => {
+            state.syncing = false;
+            if (res && res.ok && res.data) {
+              window.AI_AGENT_BENCHMARKS = res.data;
+              data = res.data;
+              toast(`✅ 已同步三層最新榜單（個人代理 ${data.totalAgents} 款）`);
+            } else {
+              toast(`⚠️ 同步失敗：${(res && res.error) || '請稍後再試'}`);
+            }
+            render();
+          })
+          .catch(() => {
+            state.syncing = false;
+            toast('⚠️ 無法連線本機同步 API');
+            render();
+          });
+      }
+    };
+
+    container.oninput = (ev) => {
+      if (ev.target && ev.target.id === 'abSearchInput') {
+        state.query = ev.target.value || '';
+        const pos = ev.target.selectionStart;
+        render();
+        const inp = document.getElementById('abSearchInput');
+        if (inp) { inp.focus(); try { inp.setSelectionRange(pos, pos); } catch (_) {} }
+      }
+    };
+
+    container.onchange = (ev) => {
+      if (!ev.target) return;
+      const id = ev.target.id;
+      if (id === 'abPkSelectA') { state.pkA = ev.target.value; render(); }
+      else if (id === 'abPkSelectB') { state.pkB = ev.target.value; render(); }
+      else if (id === 'abModelPkA') { state.modelPkA = ev.target.value; render(); }
+      else if (id === 'abModelPkB') { state.modelPkB = ev.target.value; render(); }
+      else if (id === 'abCodingPkA') { state.codingPkA = ev.target.value; render(); }
+      else if (id === 'abCodingPkB') { state.codingPkB = ev.target.value; render(); }
+    };
+
+    render();
+  }
+
+  window.AIPages.agents = renderAgentsPage;
+})();
+
+
 // === js/app.js ===
 // ============================================================================
 // 🤖 AI 工程實戰學院 (AI Engineering Academy)
@@ -20025,6 +25672,7 @@ ${p.failureCategories.map((row) => {
 
   const ROUTE_MAP = {
     home: 'home',
+    agents: 'agents',
     courses: 'courses',
     lesson: 'courses',
     lab: 'lab',
@@ -20135,6 +25783,16 @@ ${p.failureCategories.map((row) => {
           tag: '📖 術語',
           href: `#/glossary/${encodeURIComponent(g.term)}`,
           blob: `${g.term} ${g.zh} ${g.category || ''} ${g.desc || ''} ${g.analogy || ''} ${g.tip || ''}`.toLowerCase(),
+        });
+      });
+
+      ((window.AI_AGENT_BENCHMARKS && window.AI_AGENT_BENCHMARKS.featured) || []).forEach((a) => {
+        idx.push({
+          title: `${a.icon || '🏆'} ${a.zhName || a.name}（#${a.rank}）`,
+          sub: String(a.consensus || a.bestFor || '').slice(0, 60),
+          tag: '🏆 代理榜',
+          href: '#/agents',
+          blob: `${a.id} ${a.name} ${a.zhName || ''} ${a.maker || ''} ${a.consensus || ''} ${a.praised || ''} ${a.bestFor || ''} gemini spark personalagenteval`.toLowerCase(),
         });
       });
 
