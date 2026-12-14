@@ -170,6 +170,7 @@
   var TABS_KEY = 'okayell.campus.tabs.v1';
   var NAV_TS_KEY = 'okayell.campus.nav_ts.v1';
   var TAB_LEASE_MS = 28000;
+  var MAX_AWAY_SEC = 1800; // 閒置超過 30 分鐘自動下線，停止背景心跳與點名回覆
   var TAB_ID = 't_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
   var TEST_UID_RE = /^(u-verify|stu_test|test_|bot_|e2e_|headless_)/i;
   var TEST_NAMES = { '學員': 1, '開心學員': 1, '測試學員': 1, 'TestUser': 1 };
@@ -1051,6 +1052,7 @@
   var _clockOffsetSec = 0;
   var _internalNav = false;
   var _leftSent = false;
+  var _idleOfflineSent = false;
   var _presenceLoopBound = false;
 
   /* ------------------------------------------------------------ 輕量級原生 MQTT 3.1.1 over WebSocket 編解碼 */
@@ -1143,6 +1145,18 @@
   function mqttPingReqPkt() {
     return new Uint8Array([0xc0, 0x00]);
   }
+  function isAnyNavMqttConnected() {
+    for (var i = 0; i < _navMqttClients.length; i++) {
+      var c = _navMqttClients[i];
+      if (c && c.ready && c.ws && c.ws.readyState === 1) return true;
+    }
+    return false;
+  }
+  function isNavIdleExpired() {
+    if (_anyOtherTabActive) return false;
+    var idleSec = Math.max(0, Math.floor((Date.now() - _lastActMs) / 1000));
+    return idleSec >= MAX_AWAY_SEC;
+  }
   function navMqttPublish(topic, payloadStr, retain) {
     var sent = 0;
     var pkt = null;
@@ -1187,7 +1201,7 @@
       var u = new URL(href, window.location.href);
       if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
       if (u.hostname === window.location.hostname) return true;
-      if (/(^|\.)okayell\.github\.io$/i.test(u.hostname)) return true;
+      if (/(^|\.)(okayell\.github\.io|happycampushub\.com)$/i.test(u.hostname)) return true;
     } catch (e) { /* ignore */ }
     return false;
   }
@@ -1305,7 +1319,18 @@
       var idleSec = Math.max(0, Math.floor((Date.now() - _lastActMs) / 1000));
       var actSec = Math.max(0, navNowSec() - idleSec);
       var prevActSec = Math.max(+lsStu.activeTs || 0, +ckStu.activeTs || 0);
-      if (prevActSec > actSec && prevActSec <= navNowSec()) actSec = prevActSec;
+      if (prevActSec > actSec && prevActSec <= navNowSec()) {
+        actSec = prevActSec;
+        idleSec = Math.max(0, navNowSec() - actSec);
+      }
+      if (!isLeave && !_anyOtherTabActive && idleSec >= MAX_AWAY_SEC) {
+        if (!_idleOfflineSent) {
+          _idleOfflineSent = true;
+          sendPresenceHeartbeat(toolId, { leave: true });
+        }
+        return;
+      }
+      if (!isLeave) _idleOfflineSent = false;
       var curState = isLeave ? 'offline' : (((!document.hidden && idleSec < 90) || _anyOtherTabActive) ? 'active' : 'away');
       stu.state = curState;
       stu.ts = navNowSec();
@@ -1350,20 +1375,19 @@
 
       var loc = window.location;
       if (loc.protocol !== 'http:' && loc.protocol !== 'https:') return;
-      var host = loc.hostname || '';
-      var isGhPages = /(^|\.)github\.io$/i.test(host);
+      var isCloudtop = isCloudtopHost(loc);
       var bodyStr = JSON.stringify(wireMsg);
       var nowMs = Date.now();
 
       if (isLeave) {
-        navMqttPublish(MQTT_LIVE_TOPIC, bodyStr, false);
+        var leaveMqttSent = navMqttPublish(MQTT_LIVE_TOPIC, bodyStr, false);
         navMqttPublish(MQTT_PEER_PREFIX + stu.uid, bodyStr, true);
-        if (!isGhPages) sendBeaconSafe(campusBase() + 'api/presence', bodyStr, true);
-        sendBeaconSafe('https://ntfy.sh/' + NTFY_TOPIC, bodyStr, false);
+        if (isCloudtop) sendBeaconSafe(campusBase() + 'api/presence', bodyStr, true);
+        if (leaveMqttSent === 0) sendBeaconSafe('https://ntfy.sh/' + NTFY_TOPIC, bodyStr, false);
         return;
       }
 
-      var mqttGap = document.hidden ? 28000 : 18000;
+      var mqttGap = document.hidden ? 45000 : 18000;
       var mqttSent = 0;
       if (opts.forceRemote || nowMs - _lastMqttSendMs >= mqttGap) {
         _lastMqttSendMs = nowMs;
@@ -1371,7 +1395,8 @@
         navMqttPublish(MQTT_PEER_PREFIX + stu.uid, bodyStr, true);
       }
 
-      if (!isGhPages && (opts.forceRemote || nowMs - _lastApiSendMs >= 14000)) {
+      var apiGap = document.hidden ? 45000 : 14000;
+      if (isCloudtop && (opts.forceRemote || nowMs - _lastApiSendMs >= apiGap)) {
         _lastApiSendMs = nowMs;
         fetch(campusBase() + 'api/presence', {
           method: 'POST',
@@ -1383,9 +1408,8 @@
         }).catch(function () {});
       }
 
-      // ntfy.sh 每日每 IP 僅 250 則配額：當 MQTT 已連線時由 MQTT 負責即時同步，僅在 MQTT 未就緒或每 180 秒低頻備援
-      var ntfyGap = mqttSent > 0 ? 180000 : (document.hidden ? 60000 : 35000);
-      if ((opts.forceRemote && mqttSent === 0) || nowMs - _lastNtfySendMs >= ntfyGap) {
+      // 僅在 MQTT WebSocket 尚未連線時才啟用 ntfy.sh 備援，避免觸發 ntfy.sh 250 則/日 IP 限制 (HTTP 429)
+      if (!isAnyNavMqttConnected() && mqttSent === 0 && (opts.forceRemote || nowMs - _lastNtfySendMs >= 180000)) {
         _lastNtfySendMs = nowMs;
         fetch('https://ntfy.sh/' + NTFY_TOPIC, { method: 'POST', body: bodyStr, keepalive: true }).catch(function () {});
       }
@@ -1457,8 +1481,9 @@
               try { ws.send(mqttPingReqPkt()); } catch (e) { /* ignore */ }
             }
           }, 25000);
-          // 連上後立即廣播一次目前在該學院的狀態
-          if (!_leftSent) {
+          // 連上後立即廣播一次目前在該學院的狀態（閒置逾時則不主動復活）
+          touchTabLease(toolId);
+          if (!_leftSent && !_idleOfflineSent && !isNavIdleExpired()) {
             sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'join' });
           }
         } else if (pktType === 3 && body.length >= 2) { // PUBLISH
@@ -1473,11 +1498,16 @@
               try {
                 var d = JSON.parse(payloadStr);
                 if (d && (d.event === 'ping' || d.action === 'ping')) {
-                  if (Date.now() - _lastPongSentMs >= 3500) {
-                    _lastPongSentMs = Date.now();
-                    setTimeout(function () {
-                      if (!_leftSent) sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'pong' });
-                    }, 80 + Math.floor(Math.random() * 280));
+                  var myUid = '';
+                  try { myUid = (JSON.parse(window.localStorage.getItem(STU_KEY) || '{}') || {}).uid || ''; } catch (e2) { /* ignore */ }
+                  if (!(myUid && d.uid === myUid)) {
+                    touchTabLease(toolId);
+                    if (!_idleOfflineSent && !isNavIdleExpired() && Date.now() - _lastPongSentMs >= 3500) {
+                      _lastPongSentMs = Date.now();
+                      setTimeout(function () {
+                        if (!_leftSent && !_idleOfflineSent && !isNavIdleExpired()) sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'pong' });
+                      }, 80 + Math.floor(Math.random() * 280));
+                    }
                   }
                 }
               } catch (e) { /* ignore */ }
@@ -1529,10 +1559,11 @@
           if (!m || m.event !== 'message' || !m.message) return;
           var d = JSON.parse(m.message);
           if (d && (d.event === 'ping' || d.action === 'ping')) {
-            if (Date.now() - _lastPongSentMs >= 3500) {
+            touchTabLease(toolId);
+            if (!_idleOfflineSent && !isNavIdleExpired() && Date.now() - _lastPongSentMs >= 3500) {
               _lastPongSentMs = Date.now();
               setTimeout(function () {
-                if (!_leftSent) sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'pong' });
+                if (!_leftSent && !_idleOfflineSent && !isNavIdleExpired()) sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'pong' });
               }, 100 + Math.floor(Math.random() * 350));
             }
           }
@@ -1572,7 +1603,7 @@
           if (!d) return;
           if (d.event === 'tab_closed' && d.tabId !== TAB_ID && !document.hidden) {
             sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'join' });
-          } else if (d.event === 'ping' && Date.now() - _lastPongSentMs >= 3000) {
+          } else if (d.event === 'ping' && !_idleOfflineSent && !isNavIdleExpired() && Date.now() - _lastPongSentMs >= 3000) {
             _lastPongSentMs = Date.now();
             sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'pong' });
           }
@@ -1581,9 +1612,10 @@
     }
 
     var onUserAct = function () {
-      var wasAway = (Date.now() - _lastActMs) >= 90000;
+      var wasAway = (Date.now() - _lastActMs) >= 90000 || _idleOfflineSent;
       _lastActMs = Date.now();
       _leftSent = false;
+      _idleOfflineSent = false;
       if (wasAway && !document.hidden) {
         sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'active' });
       }
@@ -1601,22 +1633,25 @@
       touchTabLease(toolId);
       if (!document.hidden) {
         _leftSent = false;
+        _idleOfflineSent = false;
         _lastActMs = Date.now();
         connectAcademyMqtt(toolId);
         if (!_navEs) connectAcademyRollCall(toolId);
         sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'active' });
-      } else {
+      } else if (!_idleOfflineSent && !isNavIdleExpired()) {
         sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'away' });
       }
     });
     window.addEventListener('online', function () {
       _leftSent = false;
       connectAcademyRollCall(toolId);
-      sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'join' });
+      if (!isNavIdleExpired()) sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'join' });
     });
     window.addEventListener('pageshow', function () {
       _leftSent = false;
+      _idleOfflineSent = false;
       _internalNav = false;
+      _lastActMs = Date.now();
       touchTabLease(toolId);
       connectAcademyRollCall(toolId);
       sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'join' });

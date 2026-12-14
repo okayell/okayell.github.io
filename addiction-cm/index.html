@@ -2921,6 +2921,7 @@ a.term:hover {
   var TABS_KEY = 'okayell.campus.tabs.v1';
   var NAV_TS_KEY = 'okayell.campus.nav_ts.v1';
   var TAB_LEASE_MS = 28000;
+  var MAX_AWAY_SEC = 1800; // 閒置超過 30 分鐘自動下線，停止背景心跳與點名回覆
   var TAB_ID = 't_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
   var TEST_UID_RE = /^(u-verify|stu_test|test_|bot_|e2e_|headless_)/i;
   var TEST_NAMES = { '學員': 1, '開心學員': 1, '測試學員': 1, 'TestUser': 1 };
@@ -3802,6 +3803,7 @@ a.term:hover {
   var _clockOffsetSec = 0;
   var _internalNav = false;
   var _leftSent = false;
+  var _idleOfflineSent = false;
   var _presenceLoopBound = false;
 
   /* ------------------------------------------------------------ 輕量級原生 MQTT 3.1.1 over WebSocket 編解碼 */
@@ -3894,6 +3896,18 @@ a.term:hover {
   function mqttPingReqPkt() {
     return new Uint8Array([0xc0, 0x00]);
   }
+  function isAnyNavMqttConnected() {
+    for (var i = 0; i < _navMqttClients.length; i++) {
+      var c = _navMqttClients[i];
+      if (c && c.ready && c.ws && c.ws.readyState === 1) return true;
+    }
+    return false;
+  }
+  function isNavIdleExpired() {
+    if (_anyOtherTabActive) return false;
+    var idleSec = Math.max(0, Math.floor((Date.now() - _lastActMs) / 1000));
+    return idleSec >= MAX_AWAY_SEC;
+  }
   function navMqttPublish(topic, payloadStr, retain) {
     var sent = 0;
     var pkt = null;
@@ -3938,7 +3952,7 @@ a.term:hover {
       var u = new URL(href, window.location.href);
       if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
       if (u.hostname === window.location.hostname) return true;
-      if (/(^|\.)okayell\.github\.io$/i.test(u.hostname)) return true;
+      if (/(^|\.)(okayell\.github\.io|happycampushub\.com)$/i.test(u.hostname)) return true;
     } catch (e) { /* ignore */ }
     return false;
   }
@@ -4056,7 +4070,18 @@ a.term:hover {
       var idleSec = Math.max(0, Math.floor((Date.now() - _lastActMs) / 1000));
       var actSec = Math.max(0, navNowSec() - idleSec);
       var prevActSec = Math.max(+lsStu.activeTs || 0, +ckStu.activeTs || 0);
-      if (prevActSec > actSec && prevActSec <= navNowSec()) actSec = prevActSec;
+      if (prevActSec > actSec && prevActSec <= navNowSec()) {
+        actSec = prevActSec;
+        idleSec = Math.max(0, navNowSec() - actSec);
+      }
+      if (!isLeave && !_anyOtherTabActive && idleSec >= MAX_AWAY_SEC) {
+        if (!_idleOfflineSent) {
+          _idleOfflineSent = true;
+          sendPresenceHeartbeat(toolId, { leave: true });
+        }
+        return;
+      }
+      if (!isLeave) _idleOfflineSent = false;
       var curState = isLeave ? 'offline' : (((!document.hidden && idleSec < 90) || _anyOtherTabActive) ? 'active' : 'away');
       stu.state = curState;
       stu.ts = navNowSec();
@@ -4101,20 +4126,19 @@ a.term:hover {
 
       var loc = window.location;
       if (loc.protocol !== 'http:' && loc.protocol !== 'https:') return;
-      var host = loc.hostname || '';
-      var isGhPages = /(^|\.)github\.io$/i.test(host);
+      var isCloudtop = isCloudtopHost(loc);
       var bodyStr = JSON.stringify(wireMsg);
       var nowMs = Date.now();
 
       if (isLeave) {
-        navMqttPublish(MQTT_LIVE_TOPIC, bodyStr, false);
+        var leaveMqttSent = navMqttPublish(MQTT_LIVE_TOPIC, bodyStr, false);
         navMqttPublish(MQTT_PEER_PREFIX + stu.uid, bodyStr, true);
-        if (!isGhPages) sendBeaconSafe(campusBase() + 'api/presence', bodyStr, true);
-        sendBeaconSafe('https://ntfy.sh/' + NTFY_TOPIC, bodyStr, false);
+        if (isCloudtop) sendBeaconSafe(campusBase() + 'api/presence', bodyStr, true);
+        if (leaveMqttSent === 0) sendBeaconSafe('https://ntfy.sh/' + NTFY_TOPIC, bodyStr, false);
         return;
       }
 
-      var mqttGap = document.hidden ? 28000 : 18000;
+      var mqttGap = document.hidden ? 45000 : 18000;
       var mqttSent = 0;
       if (opts.forceRemote || nowMs - _lastMqttSendMs >= mqttGap) {
         _lastMqttSendMs = nowMs;
@@ -4122,7 +4146,8 @@ a.term:hover {
         navMqttPublish(MQTT_PEER_PREFIX + stu.uid, bodyStr, true);
       }
 
-      if (!isGhPages && (opts.forceRemote || nowMs - _lastApiSendMs >= 14000)) {
+      var apiGap = document.hidden ? 45000 : 14000;
+      if (isCloudtop && (opts.forceRemote || nowMs - _lastApiSendMs >= apiGap)) {
         _lastApiSendMs = nowMs;
         fetch(campusBase() + 'api/presence', {
           method: 'POST',
@@ -4134,9 +4159,8 @@ a.term:hover {
         }).catch(function () {});
       }
 
-      // ntfy.sh 每日每 IP 僅 250 則配額：當 MQTT 已連線時由 MQTT 負責即時同步，僅在 MQTT 未就緒或每 180 秒低頻備援
-      var ntfyGap = mqttSent > 0 ? 180000 : (document.hidden ? 60000 : 35000);
-      if ((opts.forceRemote && mqttSent === 0) || nowMs - _lastNtfySendMs >= ntfyGap) {
+      // 僅在 MQTT WebSocket 尚未連線時才啟用 ntfy.sh 備援，避免觸發 ntfy.sh 250 則/日 IP 限制 (HTTP 429)
+      if (!isAnyNavMqttConnected() && mqttSent === 0 && (opts.forceRemote || nowMs - _lastNtfySendMs >= 180000)) {
         _lastNtfySendMs = nowMs;
         fetch('https://ntfy.sh/' + NTFY_TOPIC, { method: 'POST', body: bodyStr, keepalive: true }).catch(function () {});
       }
@@ -4208,8 +4232,9 @@ a.term:hover {
               try { ws.send(mqttPingReqPkt()); } catch (e) { /* ignore */ }
             }
           }, 25000);
-          // 連上後立即廣播一次目前在該學院的狀態
-          if (!_leftSent) {
+          // 連上後立即廣播一次目前在該學院的狀態（閒置逾時則不主動復活）
+          touchTabLease(toolId);
+          if (!_leftSent && !_idleOfflineSent && !isNavIdleExpired()) {
             sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'join' });
           }
         } else if (pktType === 3 && body.length >= 2) { // PUBLISH
@@ -4224,11 +4249,16 @@ a.term:hover {
               try {
                 var d = JSON.parse(payloadStr);
                 if (d && (d.event === 'ping' || d.action === 'ping')) {
-                  if (Date.now() - _lastPongSentMs >= 3500) {
-                    _lastPongSentMs = Date.now();
-                    setTimeout(function () {
-                      if (!_leftSent) sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'pong' });
-                    }, 80 + Math.floor(Math.random() * 280));
+                  var myUid = '';
+                  try { myUid = (JSON.parse(window.localStorage.getItem(STU_KEY) || '{}') || {}).uid || ''; } catch (e2) { /* ignore */ }
+                  if (!(myUid && d.uid === myUid)) {
+                    touchTabLease(toolId);
+                    if (!_idleOfflineSent && !isNavIdleExpired() && Date.now() - _lastPongSentMs >= 3500) {
+                      _lastPongSentMs = Date.now();
+                      setTimeout(function () {
+                        if (!_leftSent && !_idleOfflineSent && !isNavIdleExpired()) sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'pong' });
+                      }, 80 + Math.floor(Math.random() * 280));
+                    }
                   }
                 }
               } catch (e) { /* ignore */ }
@@ -4280,10 +4310,11 @@ a.term:hover {
           if (!m || m.event !== 'message' || !m.message) return;
           var d = JSON.parse(m.message);
           if (d && (d.event === 'ping' || d.action === 'ping')) {
-            if (Date.now() - _lastPongSentMs >= 3500) {
+            touchTabLease(toolId);
+            if (!_idleOfflineSent && !isNavIdleExpired() && Date.now() - _lastPongSentMs >= 3500) {
               _lastPongSentMs = Date.now();
               setTimeout(function () {
-                if (!_leftSent) sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'pong' });
+                if (!_leftSent && !_idleOfflineSent && !isNavIdleExpired()) sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'pong' });
               }, 100 + Math.floor(Math.random() * 350));
             }
           }
@@ -4323,7 +4354,7 @@ a.term:hover {
           if (!d) return;
           if (d.event === 'tab_closed' && d.tabId !== TAB_ID && !document.hidden) {
             sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'join' });
-          } else if (d.event === 'ping' && Date.now() - _lastPongSentMs >= 3000) {
+          } else if (d.event === 'ping' && !_idleOfflineSent && !isNavIdleExpired() && Date.now() - _lastPongSentMs >= 3000) {
             _lastPongSentMs = Date.now();
             sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'pong' });
           }
@@ -4332,9 +4363,10 @@ a.term:hover {
     }
 
     var onUserAct = function () {
-      var wasAway = (Date.now() - _lastActMs) >= 90000;
+      var wasAway = (Date.now() - _lastActMs) >= 90000 || _idleOfflineSent;
       _lastActMs = Date.now();
       _leftSent = false;
+      _idleOfflineSent = false;
       if (wasAway && !document.hidden) {
         sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'active' });
       }
@@ -4352,22 +4384,25 @@ a.term:hover {
       touchTabLease(toolId);
       if (!document.hidden) {
         _leftSent = false;
+        _idleOfflineSent = false;
         _lastActMs = Date.now();
         connectAcademyMqtt(toolId);
         if (!_navEs) connectAcademyRollCall(toolId);
         sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'active' });
-      } else {
+      } else if (!_idleOfflineSent && !isNavIdleExpired()) {
         sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'away' });
       }
     });
     window.addEventListener('online', function () {
       _leftSent = false;
       connectAcademyRollCall(toolId);
-      sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'join' });
+      if (!isNavIdleExpired()) sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'join' });
     });
     window.addEventListener('pageshow', function () {
       _leftSent = false;
+      _idleOfflineSent = false;
       _internalNav = false;
+      _lastActMs = Date.now();
       touchTabLease(toolId);
       connectAcademyRollCall(toolId);
       sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'join' });
@@ -12421,7 +12456,7 @@ a.term:hover {
 (function () {
   'use strict';
   var ACM = (window.ACM = window.ACM || {});
-  ACM.RELEASES_DATA = {"current_version":"2.11.1","releases":[{"version":"2.11.1","date":"2026-12-14","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+38 / -6 行）"],"files_count":1},{"version":"2.11.0","date":"2026-12-04","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+395 / -4 行）"],"files_count":1},{"version":"2.10.0","date":"2026-11-26","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+134 / -9 行）"],"files_count":1},{"version":"2.9.0","date":"2026-11-19","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+348 / -117 行）"],"files_count":1},{"version":"2.8.0","date":"2026-11-17","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+10 / -1 行）"],"files_count":1},{"version":"2.7.1","date":"2026-11-16","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+9 / -0 行）"],"files_count":1},{"version":"2.7.0","date":"2026-11-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -2 行）"],"files_count":1},{"version":"2.6.0","date":"2026-11-12","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1 / -1 行）"],"files_count":1},{"version":"2.5.0","date":"2026-11-12","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -2 行）"],"files_count":1},{"version":"2.4.0","date":"2026-11-09","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1 / -1 行）"],"files_count":1},{"version":"2.3.0","date":"2026-11-08","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+10 / -1 行）"],"files_count":1},{"version":"2.2.1","date":"2026-11-08","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+29 / -5 行）"],"files_count":1},{"version":"2.2.0","date":"2026-11-08","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+89 / -2 行）"],"files_count":1},{"version":"2.1.0","date":"2026-11-07","bump":"minor","title":"更新學院頁面、實戰練功房、後端服務（共 12 個檔案）","highlights":["[後端服務] 更新 server.py：本機 HTTP 伺服器、健康檢查、版本發布與單檔下載端點（+9 / -14 行）","[視覺樣式] 更新 static/css/app.css：藥癮個管師學院溫潤翠綠學術樣式、四大分院主題色與零水平捲軸響應式版面（+11 / -14 行）","[應用啟動] 更新 static/js/app.js：全站搜尋、三層專業倫理聲明視窗與路由分發（+3 / -3 行）","[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+32 / -7 行）","[核心引擎] 更新 static/js/core.js：路由、進度與 XP 儲存（acm.* 前綴）、IME 安全快捷鍵與彈窗系統（+9 / -9 行）","[意見回饋] 更新 static/js/feedback.js：三欄位意見回饋表單與歷史紀錄（+4 / -2 行）"],"files_count":12},{"version":"2.0.0","date":"2026-11-06","bump":"major","title":"更新意見信件、意見回饋、校園導覽（共 4 個檔案）","highlights":["[頁面骨架] 更新 static/index.html：藥癮個管師學院頁面結構、頂部與行動導覽列、專業聲明與腳本載入清單（+3 / -1 行）","[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1679 / -21 行）","[意見回饋] 更新 static/js/feedback.js：三欄位意見回饋表單與歷史紀錄（+25 / -9 行）","[意見信件] 更新 tools/feedback_mailer.py：意見回饋儲存與寄送 okayell@hotmail.com（+4 / -2 行）"],"files_count":4},{"version":"1.0.0","date":"2026-10-30","bump":"major","title":"藥癮個管師學院 v1.0.0 初版發布（甄試衝刺 · 毒防實務雙軌）","highlights":["四大分院共 16 堂台灣毒防實務圖解課程（制度與法規、追蹤與減害晤談、資源媒合與紀錄、甄試筆試與口試），內嵌純 SVG 流程圖與對照表","四大互動實戰練功房：報考與任用資格檢核器、5 大情境 MI 動機式晤談對話模擬器、跨網絡資源媒合配對器、SOAP 個管紀錄去標籤化品質檢核器","雙模式甄試題庫：64+ 題高頻筆試選擇題（含錯題本複習）＋ 12 道口試情境抽題閃卡（附評分重點、STAR/MI 擬答與自評追蹤）","48 則台灣藥癮個管專業百科（課文首次出現自動標註懸浮卡片），完整涵蓋緩起訴戒癮治療、美沙冬／丁基原啡因、依托咪酯二級毒品、BSRS-5 與 0800-770-885 專線"],"files_count":22}]};
+  ACM.RELEASES_DATA = {"current_version":"2.12.0","releases":[{"version":"2.12.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+60 / -25 行）"],"files_count":1},{"version":"2.11.1","date":"2026-12-14","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+38 / -6 行）"],"files_count":1},{"version":"2.11.0","date":"2026-12-04","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+395 / -4 行）"],"files_count":1},{"version":"2.10.0","date":"2026-11-26","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+134 / -9 行）"],"files_count":1},{"version":"2.9.0","date":"2026-11-19","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+348 / -117 行）"],"files_count":1},{"version":"2.8.0","date":"2026-11-17","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+10 / -1 行）"],"files_count":1},{"version":"2.7.1","date":"2026-11-16","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+9 / -0 行）"],"files_count":1},{"version":"2.7.0","date":"2026-11-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -2 行）"],"files_count":1},{"version":"2.6.0","date":"2026-11-12","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1 / -1 行）"],"files_count":1},{"version":"2.5.0","date":"2026-11-12","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -2 行）"],"files_count":1},{"version":"2.4.0","date":"2026-11-09","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1 / -1 行）"],"files_count":1},{"version":"2.3.0","date":"2026-11-08","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+10 / -1 行）"],"files_count":1},{"version":"2.2.1","date":"2026-11-08","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+29 / -5 行）"],"files_count":1},{"version":"2.2.0","date":"2026-11-08","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+89 / -2 行）"],"files_count":1},{"version":"2.1.0","date":"2026-11-07","bump":"minor","title":"更新學院頁面、實戰練功房、後端服務（共 12 個檔案）","highlights":["[後端服務] 更新 server.py：本機 HTTP 伺服器、健康檢查、版本發布與單檔下載端點（+9 / -14 行）","[視覺樣式] 更新 static/css/app.css：藥癮個管師學院溫潤翠綠學術樣式、四大分院主題色與零水平捲軸響應式版面（+11 / -14 行）","[應用啟動] 更新 static/js/app.js：全站搜尋、三層專業倫理聲明視窗與路由分發（+3 / -3 行）","[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+32 / -7 行）","[核心引擎] 更新 static/js/core.js：路由、進度與 XP 儲存（acm.* 前綴）、IME 安全快捷鍵與彈窗系統（+9 / -9 行）","[意見回饋] 更新 static/js/feedback.js：三欄位意見回饋表單與歷史紀錄（+4 / -2 行）"],"files_count":12},{"version":"2.0.0","date":"2026-11-06","bump":"major","title":"更新意見信件、意見回饋、校園導覽（共 4 個檔案）","highlights":["[頁面骨架] 更新 static/index.html：藥癮個管師學院頁面結構、頂部與行動導覽列、專業聲明與腳本載入清單（+3 / -1 行）","[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1679 / -21 行）","[意見回饋] 更新 static/js/feedback.js：三欄位意見回饋表單與歷史紀錄（+25 / -9 行）","[意見信件] 更新 tools/feedback_mailer.py：意見回饋儲存與寄送 okayell@hotmail.com（+4 / -2 行）"],"files_count":4},{"version":"1.0.0","date":"2026-10-30","bump":"major","title":"藥癮個管師學院 v1.0.0 初版發布（甄試衝刺 · 毒防實務雙軌）","highlights":["四大分院共 16 堂台灣毒防實務圖解課程（制度與法規、追蹤與減害晤談、資源媒合與紀錄、甄試筆試與口試），內嵌純 SVG 流程圖與對照表","四大互動實戰練功房：報考與任用資格檢核器、5 大情境 MI 動機式晤談對話模擬器、跨網絡資源媒合配對器、SOAP 個管紀錄去標籤化品質檢核器","雙模式甄試題庫：64+ 題高頻筆試選擇題（含錯題本複習）＋ 12 道口試情境抽題閃卡（附評分重點、STAR/MI 擬答與自評追蹤）","48 則台灣藥癮個管專業百科（課文首次出現自動標註懸浮卡片），完整涵蓋緩起訴戒癮治療、美沙冬／丁基原啡因、依托咪酯二級毒品、BSRS-5 與 0800-770-885 專線"],"files_count":22}]};
 
   var BUMP = {
     major: { badge: 'Major 大改版', cls: 'bad', desc: '進第 1 位數（X.0.0）：整體架構大改版、跨模組大規模升級' },
