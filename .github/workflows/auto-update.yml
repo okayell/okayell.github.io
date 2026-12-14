@@ -115,11 +115,6 @@ jobs:
           path: .arena_cache
           key: campus-arenas-v1-${{ github.run_id }}-${{ github.run_attempt }}
 
-      - uses: actions/upload-pages-artifact@v3
-        if: steps.run.outputs.deploy == 'true'
-        with:
-          path: _site
-
       - name: Check Cloudflare Pages secrets & prepare _cf_site
         id: cf_check
         if: steps.run.outputs.deploy == 'true'
@@ -132,7 +127,7 @@ jobs:
             python3 - << 'PY'
           import os, shutil
           for name in os.listdir('_site'):
-            if name == 'bundles':
+            if name in ('bundles', '_legacy_redirect'):
               continue
             src = os.path.join('_site', name)
             dst = os.path.join('_cf_site', name)
@@ -156,12 +151,32 @@ jobs:
         continue-on-error: true
 
       - name: Deploy _cf_site to Cloudflare Pages (happy-campus-hub)
+        id: cf_deploy
         if: steps.cf_check.outputs.enabled == 'true'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy _cf_site --project-name=happy-campus-hub --branch=main --commit-dirty=true
+
+      - name: Select GitHub Pages publish directory (legacy redirect vs full site)
+        id: gh_pages
+        if: steps.run.outputs.deploy == 'true'
+        run: |
+          if [ "${{ steps.cf_check.outputs.enabled }}" = "true" ] && [ -f _site/_legacy_redirect/index.html ]; then
+            touch _site/_legacy_redirect/.nojekyll
+            echo "path=_site/_legacy_redirect" >> "$GITHUB_OUTPUT"
+            echo "mode=legacy_redirect" >> "$GITHUB_OUTPUT"
+            echo "GitHub Pages (okayell.github.io) -> legacy redirect to happycampushub.com"
+          else
+            echo "path=_site" >> "$GITHUB_OUTPUT"
+            echo "mode=full_site" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.run.outputs.deploy == 'true'
+        with:
+          path: ${{ steps.gh_pages.outputs.path }}
 
   deploy:
     needs: build
