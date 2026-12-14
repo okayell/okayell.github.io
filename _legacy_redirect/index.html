@@ -42,62 +42,235 @@
   <script>
     (function () {
       var TARGET_ORIGIN = 'https://happycampushub.com';
+      var params = null;
+      try { params = new URLSearchParams(window.location.search || ''); } catch (e) { params = null; }
+      var isForce = !!(params && params.get('migrate_force') === '1');
+      var explicitNext = (params && params.get('next')) ? String(params.get('next')) : '';
+      if (explicitNext && (explicitNext.charAt(0) !== '/' || explicitNext.charAt(1) === '/')) {
+        explicitNext = '';
+      }
+
       var p = window.location.pathname || '/';
       if (/^\/poker-gto(\/|$)/i.test(p)) {
         p = p.replace(/^\/poker-gto/i, '/poker');
       } else if (/^\/(index|404)\.html$/i.test(p)) {
         p = '/';
       }
-      var baseTarget = TARGET_ORIGIN + p + (window.location.search || '');
+      var cleanSearch = '';
+      if (params) {
+        var sp = new URLSearchParams(params.toString());
+        sp.delete('migrate_force');
+        sp.delete('next');
+        var sStr = sp.toString();
+        cleanSearch = sStr ? ('?' + sStr) : '';
+      } else {
+        cleanSearch = window.location.search || '';
+      }
       var origHash = window.location.hash || '';
+      var intendedNext = explicitNext || (p + cleanSearch + origHash);
+      if (!intendedNext || intendedNext.charAt(0) !== '/' || intendedNext.charAt(1) === '/') {
+        intendedNext = '/';
+      }
+      var baseTarget = TARGET_ORIGIN + intendedNext;
 
-      // 偵測舊網域是否留有開心學園存檔（點數、成就、學生證、愛車等），有的話打包一次帶去新網域
-      var kv = {};
-      var keyCount = 0;
+      // 略過暫存快取／跨分頁鎖定鍵，只搬運真正有價值的校園與 36 間學院進度紀錄
+      var SKIP_KEYS = {
+        'okayell.campus.roster.v1': 1,
+        'okayell.campus.tabs.v1': 1,
+        'okayell.campus.nav_ts.v1': 1,
+        'okayell.campus.stu_session.v1': 1,
+        'okayell.campus.presence.v1': 1,
+        'okayell.campus.fbqueue.v1': 1,
+        'okayell.campus.dorm.pub.v1': 1,
+        'okayell.campus.404guard.v1': 1,
+        'okayell.campus.hint.v1': 1,
+        'okayell.campus.migrated_v2': 1
+      };
+      var CORE_ORDER = [
+        'okayell.campus.student.v1',
+        'okayell.campus.fun.v1',
+        'okayell.campus.dorm.v1',
+        'okayell.campus.pets.v1',
+        'okayell.campus.visits.v1',
+        'okayell.campus.fishlv.v1',
+        'okayell.campus.gameboard.mine.v1',
+        'okayell.campus.prefs.v1',
+        'okayell.campus.theme.v1',
+        'okayell.campus.seasonal.v1',
+        'okayell.campus.audio.v1',
+        'okayell.campus.roam.v1',
+        'okayell.campus.town3d.v1',
+        'okayell.campus.seenAnnouncements.v1',
+        'campus_student_v1'
+      ];
+      var CORE_SET = {};
+      for (var ci = 0; ci < CORE_ORDER.length; ci++) CORE_SET[CORE_ORDER[ci]] = 1;
+
+      function readCookieJson(name) {
+        try {
+          var m = document.cookie.match(new RegExp('(?:^|;\\s*)' + name + '=([^;]*)'));
+          if (!m || !m[1]) return null;
+          var o = JSON.parse(decodeURIComponent(m[1]));
+          return (o && typeof o === 'object') ? o : null;
+        } catch (e) { return null; }
+      }
+
+      var rawMap = {};
       try {
         for (var i = 0; i < window.localStorage.length; i++) {
           var k = window.localStorage.key(i);
-          if (k && k.indexOf('okayell.campus.') === 0) {
-            var v = window.localStorage.getItem(k);
-            if (typeof v === 'string' && v.length > 0 && v.length < 60000) {
-              kv[k] = v;
-              keyCount++;
-            }
+          if (!k || SKIP_KEYS[k] || k.length > 128) continue;
+          var v = window.localStorage.getItem(k);
+          if (typeof v !== 'string' || v.length === 0) continue;
+          if (CORE_SET[k] ? v.length <= 120000 : v.length <= 45000) {
+            rawMap[k] = v;
           }
         }
       } catch (e) {}
 
-      var finalUrl = baseTarget + origHash;
-      var hasMigration = false;
-      if (keyCount > 0 && (p === '/' || p === '')) {
+      // 若舊站 localStorage 缺學生證或未確認，補檢查舊站 Cookie（okayell_campus_stu_v1）
+      try {
+        var lsStu = rawMap['okayell.campus.student.v1'] ? JSON.parse(rawMap['okayell.campus.student.v1']) : null;
+        var ckStu = readCookieJson('okayell_campus_stu_v1');
+        if (ckStu && ckStu.confirmed && ckStu.name && (!lsStu || !lsStu.confirmed || !lsStu.name)) {
+          rawMap['okayell.campus.student.v1'] = JSON.stringify(Object.assign({}, lsStu || {}, ckStu));
+        }
+      } catch (e) {}
+
+      var coreEntries = [];
+      var campusExtraEntries = [];
+      var academyEntries = [];
+      for (var ci2 = 0; ci2 < CORE_ORDER.length; ci2++) {
+        var ck = CORE_ORDER[ci2];
+        if (Object.prototype.hasOwnProperty.call(rawMap, ck)) {
+          coreEntries.push([ck, rawMap[ck]]);
+        }
+      }
+      var allKeys = Object.keys(rawMap);
+      for (var ai = 0; ai < allKeys.length; ai++) {
+        var ak = allKeys[ai];
+        if (CORE_SET[ak]) continue;
+        if (ak.indexOf('okayell.campus.') === 0) campusExtraEntries.push([ak, rawMap[ak]]);
+        else academyEntries.push([ak, rawMap[ak]]);
+      }
+      campusExtraEntries.sort(function (a, b) { return a[1].length - b[1].length; });
+      academyEntries.sort(function (a, b) { return a[1].length - b[1].length; });
+
+      var orderedEntries = coreEntries.concat(campusExtraEntries, academyEntries);
+      var keyCount = orderedEntries.length;
+
+      function bytesToB64Url(bytes) {
+        var chunks = [];
+        for (var j = 0; j < bytes.length; j += 8192) {
+          chunks.push(String.fromCharCode.apply(null, bytes.subarray(j, j + 8192)));
+        }
+        return btoa(chunks.join('')).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+      function strToB64Url(str) {
+        if (typeof TextEncoder !== 'undefined') {
+          return bytesToB64Url(new TextEncoder().encode(str));
+        }
+        return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+      function gzipToB64Url(str) {
+        if (typeof CompressionStream !== 'function' || typeof TextEncoder === 'undefined') {
+          return Promise.resolve(null);
+        }
         try {
-          var jsonStr = JSON.stringify({ v: 1, kv: kv });
-          var bytes = (typeof TextEncoder !== 'undefined')
-            ? new TextEncoder().encode(jsonStr)
-            : null;
-          var bin = '';
-          if (bytes) {
-            for (var j = 0; j < bytes.length; j++) bin += String.fromCharCode(bytes[j]);
-          } else {
-            bin = unescape(encodeURIComponent(jsonStr));
-          }
-          var b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-          if (b64.length <= 140000) {
-            finalUrl = TARGET_ORIGIN + '/#campus_migrate=' + b64;
-            hasMigration = true;
-          }
-        } catch (e) {}
+          var cs = new CompressionStream('gzip');
+          var w = cs.writable.getWriter();
+          w.write(new TextEncoder().encode(str));
+          w.close();
+          return new Response(cs.readable).arrayBuffer().then(function (buf) {
+            return bytesToB64Url(new Uint8Array(buf));
+          }).catch(function () { return null; });
+        } catch (e) {
+          return Promise.resolve(null);
+        }
       }
 
-      document.getElementById('destText').textContent = baseTarget;
-      document.getElementById('goBtn').setAttribute('href', finalUrl);
-      if (hasMigration) {
-        document.getElementById('msg').textContent = '偵測到您在本站留有校園存檔（點數、成就與學生證），將於 1.5 秒後自動打包搬移至新網域！';
-        document.getElementById('saveNote').textContent = '共打包 ' + keyCount + ' 筆校園紀錄，搬移過程完全在您的瀏覽器本機完成。';
-        setTimeout(function () { window.location.replace(finalUrl); }, 1500);
-      } else {
-        window.location.replace(finalUrl);
+      function buildKv(limitCount) {
+        var out = {};
+        for (var n = 0; n < limitCount; n++) {
+          out[orderedEntries[n][0]] = orderedEntries[n][1];
+        }
+        return out;
       }
+
+      function finishRedirect(finalUrl, packedCount, usedMigration) {
+        document.getElementById('destText').textContent = baseTarget;
+        document.getElementById('goBtn').setAttribute('href', finalUrl);
+        if (usedMigration) {
+          var alreadyDone = false;
+          try { alreadyDone = !isForce && window.localStorage.getItem('okayell.campus.migrated_v2') === '1'; } catch (e) {}
+          try { window.localStorage.setItem('okayell.campus.migrated_v2', '1'); } catch (e) {}
+          document.getElementById('msg').textContent = '偵測到您在本站留有校園存檔（名字、點數、成就、愛車與學院進度），正在自動打包搬移至新網域！';
+          document.getElementById('saveNote').textContent = '共打包 ' + packedCount + ' 筆紀錄，搬移過程完全在您的瀏覽器本機完成。';
+          setTimeout(function () { window.location.replace(finalUrl); }, alreadyDone ? 250 : 1200);
+        } else {
+          window.location.replace(finalUrl);
+        }
+      }
+
+      if (keyCount === 0) {
+        if (isForce) {
+          var hIdx = intendedNext.indexOf('#');
+          var beforeHash = hIdx >= 0 ? intendedNext.slice(0, hIdx) : intendedNext;
+          var emptySep = beforeHash.indexOf('?') >= 0 ? '&' : '?';
+          var emptyUrl = hIdx >= 0
+            ? (TARGET_ORIGIN + beforeHash + emptySep + 'migrate_empty=1' + intendedNext.slice(hIdx))
+            : (TARGET_ORIGIN + intendedNext + emptySep + 'migrate_empty=1');
+          finishRedirect(emptyUrl, 0, false);
+        } else {
+          finishRedirect(baseTarget, 0, false);
+        }
+        return;
+      }
+
+      var basePayload = {
+        v: 2,
+        force: isForce ? 1 : 0,
+        next: intendedNext,
+        kv: buildKv(keyCount)
+      };
+      var fullJson = JSON.stringify(basePayload);
+      var syncB64 = strToB64Url(fullJson);
+
+      // 優先走同步未壓縮（<= 60 KB 時零重整秒載入）；超過 60 KB 改走 gzip 壓縮以完整保留所有學院進度
+      if (syncB64.length <= 60000) {
+        finishRedirect(TARGET_ORIGIN + '/#campus_migrate=' + syncB64, keyCount, true);
+        return;
+      }
+
+      gzipToB64Url(fullJson).then(function (gzB64) {
+        if (gzB64 && gzB64.length <= 120000) {
+          finishRedirect(TARGET_ORIGIN + '/#campus_migrate_gz=' + gzB64, keyCount, true);
+          return;
+        }
+        // 極端大檔備援：優先保留核心身分與進度鍵，從末端較大的次要鍵逐步精簡至安全長度
+        var count = keyCount;
+        while (count > 1) {
+          count--;
+          var trimmed = JSON.stringify({
+            v: 2,
+            force: isForce ? 1 : 0,
+            next: intendedNext,
+            kv: buildKv(count)
+          });
+          var b = strToB64Url(trimmed);
+          if (b.length <= 95000) {
+            finishRedirect(TARGET_ORIGIN + '/#campus_migrate=' + b, count, true);
+            return;
+          }
+        }
+        var minJson = JSON.stringify({
+          v: 2,
+          force: isForce ? 1 : 0,
+          next: intendedNext,
+          kv: buildKv(1)
+        });
+        finishRedirect(TARGET_ORIGIN + '/#campus_migrate=' + strToB64Url(minJson), 1, true);
+      });
     })();
   </script>
 </body>
