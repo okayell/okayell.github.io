@@ -1008,7 +1008,7 @@ textarea.fb-input { min-height: 130px; resize: vertical; }
           <span class="brand-logo">あ</span>
           <span class="brand-txt"><b>日語學院</b><small>五十音 → A1–C2・聽力與閱讀</small></span>
         </a>
-        <button type="button" class="ver-badge" id="verBadgeBtn" title="點擊查看 Release Notes">v2.17.0</button>
+        <button type="button" class="ver-badge" id="verBadgeBtn" title="點擊查看 Release Notes">v2.17.1</button>
       </div>
       <nav class="main-nav" id="mainNav" aria-label="主要導覽"></nav>
       <div class="header-right" id="headerStats"></div>
@@ -3755,10 +3755,30 @@ textarea.fb-input { min-height: 130px; resize: vertical; }
     var text = opts.text || ((info.icon || '🏫') + ' ' + info.name + '｜' + (meta.tag || '免費互動學習與生活工具'));
     var full = text + '\n' + url;
     var lineHref = 'https://social-plugins.line.me/lineit/share?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text);
+    var isMob = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
     try {
-      var w = window.open(lineHref, '_blank', 'noopener,noreferrer');
+      var w;
+      if (isMob) {
+        w = window.open(lineHref, '_blank');
+      } else {
+        var pw = 520, ph = 660;
+        var sx = typeof window.screenX === 'number' ? window.screenX : (window.screenLeft || 0);
+        var sy = typeof window.screenY === 'number' ? window.screenY : (window.screenTop || 0);
+        var ow = window.outerWidth || (screen && screen.availWidth) || 1280;
+        var oh = window.outerHeight || (screen && screen.availHeight) || 800;
+        var left = Math.max(0, Math.round(sx + (ow - pw) / 2));
+        var top = Math.max(0, Math.round(sy + (oh - ph) / 2));
+        w = window.open(
+          lineHref,
+          'happyCampusLineShare',
+          'width=' + pw + ',height=' + ph + ',left=' + left + ',top=' + top + ',resizable=yes,scrollbars=yes'
+        );
+      }
       if (w) {
-        showNavToast('已開啟 LINE 分享視窗，可直接傳送給親友！');
+        try { w.opener = null; w.focus(); } catch (e0) { /* ignore */ }
+        showNavToast(isMob
+          ? '已開啟 LINE 分享，請挑選好友或群組傳送！'
+          : '已開啟 LINE 分享視窗！點下方「Chat」即可挑選好友或群組傳送');
         return Promise.resolve({ ok: true, channel: 'line' });
       }
     } catch (e) { /* ignore */ }
@@ -19677,8 +19697,18 @@ JA.CUSTOM_LESSONS.forEach(function (l) { l.custom = true; JA.LESSONS.push(l); })
   'use strict';
   const JA = (window.JA = window.JA || {});
   JA.RELEASES_DATA = {
-  "current_version": "2.17.0",
+  "current_version": "2.17.1",
   "releases": [
+    {
+      "version": "2.17.1",
+      "date": "2026-12-15",
+      "bump": "patch",
+      "title": "更新校園導覽（共 1 個檔案）",
+      "highlights": [
+        "[校園導覽] 更新 static/js/campus_nav.js：🏫 校園按鈕：回到開心學園校園地圖（共用片段）（+22 / -2 行）"
+      ],
+      "files_count": 1
+    },
     {
       "version": "2.17.0",
       "date": "2026-12-15",
