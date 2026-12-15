@@ -3924,6 +3924,7 @@ window.IOT_ASSETS = {"img/iot_cat_climate.webp":"data:image/webp;base64,UklGRkQc
     var TELEM_URL = 'https://iquqalutsrdguuzafupk.supabase.co/rest/v1/rpc/record_academy_usage';
     var TELEM_KEY = 'sb_publishable_Az6mJt8DTdjxkZOOckdkTw_lFs-Cj59';
     var TELEM_AUTH_LS = 'sb-iquqalutsrdguuzafupk-auth-token';
+    var TELEM_ACTOR_LS = 'okayell.campus.telem_actor.v1';
     var telemHost = String((window.location && window.location.hostname) || '').toLowerCase();
     var telemEnabled = !!(
       window.location &&
@@ -3936,13 +3937,74 @@ window.IOT_ASSETS = {"img/iot_cat_climate.webp":"data:image/webp;base64,UklGRkQc
       typeof fetch === 'function'
     );
     var tVisits = 1, tSec = 0, tActs = 0;
+    var fallbackActorId = '';
+    function isJwtFresh(token, expiresAtSec) {
+      if (!token || typeof token !== 'string') return false;
+      var nowMs = Date.now();
+      if (typeof expiresAtSec === 'number' && expiresAtSec > 0) {
+        return (expiresAtSec * 1000) > (nowMs + 30000);
+      }
+      try {
+        var parts = token.split('.');
+        if (parts.length !== 3) return false;
+        var b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        var claims = JSON.parse(window.atob(b64));
+        if (claims && typeof claims.exp === 'number') {
+          return (claims.exp * 1000) > (nowMs + 30000);
+        }
+      } catch (e) { return false; }
+      return true;
+    }
     function readSbJwt() {
       try {
         var raw = window.localStorage.getItem(TELEM_AUTH_LS);
         if (!raw) return '';
         var parsed = JSON.parse(raw);
-        return (parsed && typeof parsed.access_token === 'string') ? parsed.access_token : '';
+        var tok = (parsed && typeof parsed.access_token === 'string') ? parsed.access_token : '';
+        if (!isJwtFresh(tok, parsed && parsed.expires_at)) return '';
+        return tok;
       } catch (e) { return ''; }
+    }
+    function getStableAnonActorId() {
+      if (fallbackActorId) return fallbackActorId;
+      try {
+        var saved = String(window.localStorage.getItem(TELEM_ACTOR_LS) || '').trim();
+        if (saved && saved.length >= 8) {
+          fallbackActorId = saved;
+          return fallbackActorId;
+        }
+      } catch (e0) { /* ignore */ }
+      fallbackActorId = 'stu_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      try { window.localStorage.setItem(TELEM_ACTOR_LS, fallbackActorId); } catch (e1) { /* ignore */ }
+      return fallbackActorId;
+    }
+    function postTelemetry(payload, jwt) {
+      var headers = {
+        'Content-Type': 'application/json',
+        'apikey': TELEM_KEY,
+        'Authorization': 'Bearer ' + (jwt || TELEM_KEY)
+      };
+      return fetch(TELEM_URL, {
+        method: 'POST',
+        headers: headers,
+        body: payload,
+        keepalive: true
+      }).then(function (r) {
+        // 若本地 JWT 剛好失效或過期被拒（401），立即改用匿名金鑰重送，確保不掉單
+        if (r && r.status === 401 && jwt) {
+          return fetch(TELEM_URL, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': TELEM_KEY,
+              'Authorization': 'Bearer ' + TELEM_KEY
+            },
+            body: payload,
+            keepalive: true
+          }).catch(function () {});
+        }
+      }).catch(function () {});
     }
     function countAcadAchs(funSt) {
       var pref = (TOOL_MAP[toolId] && TOOL_MAP[toolId].achPrefix) || '';
@@ -3966,9 +4028,7 @@ window.IOT_ASSETS = {"img/iot_cat_climate.webp":"data:image/webp;base64,UklGRkQc
         var ckStu = readStuCookie() || {};
         var stu = (lsStu && lsStu.uid) ? lsStu : (ckStu && ckStu.uid) ? ckStu : lsStu;
         var actorId = String(stu.uid || '').trim();
-        if (!actorId) {
-          actorId = 'stu_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
-        }
+        if (!actorId) actorId = getStableAnonActorId();
         if (TEST_UID_RE.test(actorId)) return;
         var sName = (stu.confirmed === true && stu.name) ? String(stu.name).trim().slice(0, 24) : '';
         if (sName && TEST_NAMES[sName]) return;
@@ -3987,16 +4047,7 @@ window.IOT_ASSETS = {"img/iot_cat_climate.webp":"data:image/webp;base64,UklGRkQc
           p_ach_count: countAcadAchs(curFun),
           p_device_kind: devKind
         });
-        fetch(TELEM_URL, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'apikey': TELEM_KEY,
-            'Authorization': 'Bearer ' + (jwt || TELEM_KEY)
-          },
-          body: payload,
-          keepalive: true
-        }).catch(function () {});
+        postTelemetry(payload, jwt);
       } catch (e) { /* 靜默忽略網路或無痕錯誤 */ }
     }
     if (telemEnabled) {
@@ -4530,9 +4581,17 @@ window.IOT_ASSETS = {"img/iot_cat_climate.webp":"data:image/webp;base64,UklGRkQc
 // === js/releases.js ===
 // Auto-generated by tools/release_mgr.py
 window.IOT_RELEASES = {
-  "current_version": "1.18.0",
-  "last_fingerprint": "72021dca9a58073a",
+  "current_version": "1.19.0",
+  "last_fingerprint": "79fd18365031ca32",
   "releases": [
+    {
+      "version": "1.19.0",
+      "date": "2026-12-15 12:04",
+      "title": "智慧生活與物聯網學院 v1.19.0 內容與體驗更新",
+      "changes": [
+        "優化智慧家電圖鑑、Matter/Thread 協定解析與模擬器體驗"
+      ]
+    },
     {
       "version": "1.18.0",
       "date": "2026-12-15 11:18",
