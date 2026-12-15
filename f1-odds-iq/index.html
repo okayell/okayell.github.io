@@ -2979,7 +2979,17 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
     '.campus-name-gate-err{min-height:18px;margin:6px 0 8px;font-size:12.5px;font-weight:700;color:#dc2626}',
     '.campus-name-gate-btn{width:100%;height:44px;border-radius:12px;border:0;background:linear-gradient(135deg,#059669,#047857);color:#fff;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 6px 16px rgba(5,150,105,.28);transition:transform .12s,filter .15s}',
     '.campus-name-gate-btn:hover{filter:brightness(1.05);transform:translateY(-1px)}',
-    '@media (max-width:640px){.campus-home{padding:0 8px;margin-right:5px}.campus-home:not(.campus-sibling) .ch-txt{display:none}.cfb-btns{display:grid;grid-template-columns:1fr 1fr}.cfb-btn.primary{grid-column:1/-1}}',
+    '.campus-name-gate-skip{width:100%;height:38px;margin-top:8px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;color:#475569;font-size:13.5px;font-weight:700;cursor:pointer;transition:background .14s}',
+    '.campus-name-gate-skip:hover{background:#f1f5f9;color:#0f172a}',
+    '.campus-name-gate-x{margin-left:auto;width:30px;height:30px;border-radius:999px;border:1px solid #e2e8f0;background:#f8fafc;color:#475569;font-size:15px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:none}',
+    '.campus-name-gate-x:hover{background:#e2e8f0;color:#0f172a}',
+    '.campus-guest-pill{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 10px;margin:0 6px 0 0;border-radius:999px;border:1px solid #fcd34d;background:#fffbeb;color:#92400e;font:700 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif;cursor:pointer;white-space:nowrap;vertical-align:middle;transition:all .15s}',
+    '.campus-guest-pill:hover{background:#fef3c7;transform:translateY(-1px);box-shadow:0 2px 8px rgba(180,83,9,.16)}',
+    '.campus-guest-pill[data-campus-theme="dark"]{background:rgba(251,191,36,.16);border-color:rgba(251,191,36,.45);color:#fef3c7}',
+    '.campus-line-share{display:inline-flex;align-items:center;gap:5px;flex:none;box-sizing:border-box;height:30px;padding:0 10px;margin:0 6px 0 0;border-radius:999px;border:1px solid #05b34c;background:#06c755;color:#ffffff!important;font:700 12.5px/1 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;text-decoration:none!important;white-space:nowrap;cursor:pointer;vertical-align:middle;transition:transform .14s,box-shadow .15s,filter .15s}',
+    '.campus-line-share:hover{filter:brightness(1.04);box-shadow:0 3px 10px rgba(6,199,85,.28);transform:translateY(-1px)}',
+    '.campus-line-share .cls-ic{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px}',
+    '@media (max-width:640px){.campus-home{padding:0 8px;margin-right:5px}.campus-home:not(.campus-sibling) .ch-txt{display:none}.campus-line-share{padding:0 8px;margin-right:4px}.campus-line-share .cls-txt{display:none}.campus-guest-pill{padding:0 8px;margin-right:4px}.campus-guest-pill .cgp-txt{display:none}.cfb-btns{display:grid;grid-template-columns:1fr 1fr}.cfb-btn.primary{grid-column:1/-1}}',
     'html[data-campus-season="xmas"] .campus-home:not(.floating){position:relative}',
     'html[data-campus-season="xmas"] .campus-home{background:linear-gradient(135deg,#fef2f2,#fffbeb);border-color:#fca5a5;color:#991b1b}',
     'html[data-campus-season="xmas"] .campus-home:hover{background:#fee2e2;border-color:#f87171;box-shadow:0 2px 8px rgba(185,28,28,.18)}',
@@ -3911,13 +3921,118 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
     } catch (e) { /* ignore */ }
   }
 
-  function ensureAcademyNameGate(toolId) {
-    if (!toolId || !TOOL_MAP[toolId] || !document.body) return;
-    var qs = (window.location && window.location.search) || '';
-    var forceGate = /(^|[?&])welcome=1(&|$)/.test(qs);
-    if (!forceGate) {
-      if (isNavBot() || /(^|[?&])(shot|nomodal|bot)=1(&|$)/.test(qs)) return;
+  var LINE_SHARE_TOOLS = {
+    'real-estate': { tag: '買房看屋前先查這篇！預售履保、中古驗屋、房貸試算一次看懂', hash: '' },
+    'cooking': { tag: '今晚煮什麼？107 道家常與世界食譜＋廚藝基本功免費查', hash: '' },
+    'health-care': { tag: '居家必存醫療保健室：急救 SOP、常備藥與就醫紅旗分流指南', hash: '' },
+    'cinema': { tag: '週末看什麼電影？每週院線現正上映＋跨年代影史精選片單', hash: '' },
+    'series': { tag: '劇荒救星！七大串流平台每週熱播＋無雷分季避雷雷達', hash: '' }
+  };
+
+  function currentShareUrl(toolId, customUrl) {
+    if (customUrl) return String(customUrl);
+    try {
+      var loc = window.location;
+      if (loc && (loc.protocol === 'http:' || loc.protocol === 'https:') && !isLocalHost(loc)) {
+        return loc.href;
+      }
+    } catch (e) { /* ignore */ }
+    var info = TOOL_MAP[toolId];
+    var h = (window.location && window.location.hash) || '';
+    if (info && info.path) return PUBLIC_CAMPUS + info.path + h;
+    return PUBLIC_CAMPUS + h;
+  }
+
+  function showNavToast(msg) {
+    if (!document.body) return;
+    var el = document.querySelector('.campus-ach-toast.nav-share-toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'campus-ach-toast nav-share-toast';
+      document.body.appendChild(el);
     }
+    el.innerHTML = '<span class="cat-ic">💚</span><span class="cat-body"><b>分享提示</b><span>' + fbEsc(msg) + '</span></span>';
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(function () { el.classList.remove('show'); }, 2800);
+  }
+
+  function shareToLinePublic(opts) {
+    opts = opts || {};
+    var tid = opts.toolId || window.CAMPUS_TOOL_ID || '';
+    var info = TOOL_MAP[tid] || { name: '開心學園', icon: '🏫' };
+    var meta = LINE_SHARE_TOOLS[tid] || {};
+    var url = currentShareUrl(tid, opts.url);
+    var title = opts.title || (document.title || ('開心學園 · ' + info.name));
+    var text = opts.text || ((info.icon || '🏫') + ' ' + info.name + '｜' + (meta.tag || '免費互動學習與生活工具'));
+    var full = text + '\n' + url;
+    var lineHref = 'https://social-plugins.line.me/lineit/share?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text);
+    try {
+      var w = window.open(lineHref, '_blank', 'noopener,noreferrer');
+      if (w) {
+        showNavToast('已開啟 LINE 分享視窗，可直接傳送給親友！');
+        return Promise.resolve({ ok: true, channel: 'line' });
+      }
+    } catch (e) { /* ignore */ }
+    return fbCopyText(full).then(function (ok) {
+      showNavToast(ok ? '已複製分享文案與連結，貼到 LINE 就能傳給親友！' : url);
+      return { ok: ok, channel: 'copy' };
+    });
+  }
+
+  function sharePublic(opts) {
+    opts = opts || {};
+    var tid = opts.toolId || window.CAMPUS_TOOL_ID || '';
+    var info = TOOL_MAP[tid] || { name: '開心學園', icon: '🏫' };
+    var meta = LINE_SHARE_TOOLS[tid] || {};
+    var url = currentShareUrl(tid, opts.url);
+    var title = opts.title || (document.title || ('開心學園 · ' + info.name));
+    var text = opts.text || ((info.icon || '🏫') + ' ' + info.name + '｜' + (meta.tag || '免費互動學習與生活工具'));
+    if (opts.preferLine) return shareToLinePublic({ toolId: tid, url: url, title: title, text: text });
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      return navigator.share({ title: title, text: text, url: url }).then(function () {
+        return { ok: true, channel: 'native' };
+      }).catch(function (err) {
+        if (err && err.name === 'AbortError') return { ok: false, channel: 'abort' };
+        return shareToLinePublic({ toolId: tid, url: url, title: title, text: text });
+      });
+    }
+    return shareToLinePublic({ toolId: tid, url: url, title: title, text: text });
+  }
+
+  function injectAcademyLineShare(toolId) {
+    if (!toolId || !LINE_SHARE_TOOLS[toolId] || !document.body) return;
+    if (document.querySelector('.campus-line-share')) return;
+    var homeBtn = document.querySelector('[data-campus-home]');
+    if (!homeBtn || !homeBtn.parentNode) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'campus-line-share';
+    btn.setAttribute('data-campus-line-share', toolId);
+    btn.title = '用 LINE 分享給親友（或複製分享連結）';
+    btn.setAttribute('aria-label', '用 LINE 分享本頁給親友');
+    btn.innerHTML =
+      '<span class="cls-ic" aria-hidden="true">' +
+        '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.2 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.3 1.5c-.1.4-.3 1.4 1.2.8 1.5-.6 8.1-4.8 11-8.2C24 13.4 22 12.2 22 11c0-4.4-4.5-8-10-8z"/></svg>' +
+      '</span><span class="cls-txt">LINE 分享</span>';
+    btn.addEventListener('click', function () {
+      shareToLinePublic({ toolId: toolId });
+    });
+    if (homeBtn.nextSibling) homeBtn.parentNode.insertBefore(btn, homeBtn.nextSibling);
+    else homeBtn.parentNode.appendChild(btn);
+  }
+
+  function isDirectRoomInviteUrl() {
+    try {
+      var qs = (window.location && window.location.search) || '';
+      var h = (window.location && window.location.hash) || '';
+      if (/(^|[?&])(room|invite|match|join|table|game|code)=/i.test(qs)) return true;
+      if (/(?:[?&/](room|invite|match|join|table)=|#\/?(online|room|duel|match|table|join)\b)/i.test(h)) return true;
+    } catch (e) { /* ignore */ }
+    return false;
+  }
+
+  function isStudentClaimed() {
     var lsStu = {}, ckStu = readStuCookie() || {}, legacyStu = {};
     try { lsStu = JSON.parse(window.localStorage.getItem(STU_KEY) || '{}') || {}; } catch (e) { lsStu = {}; }
     try { legacyStu = JSON.parse(window.localStorage.getItem('campus_student_v1') || '{}') || {}; } catch (e2) { legacyStu = {}; }
@@ -3936,10 +4051,18 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
         try { window.localStorage.setItem(STU_KEY, JSON.stringify(synced)); } catch (e3) { /* ignore */ }
         writeStuCookie(synced);
       }
-      return;
+      return true;
     }
+    return false;
+  }
+
+  function openAcademyNameModal(toolId) {
+    if (!toolId || !TOOL_MAP[toolId] || !document.body) return;
     if (document.getElementById('campusAcademyNameGate')) return;
+    var lsStu = {}, ckStu = readStuCookie() || {};
+    try { lsStu = JSON.parse(window.localStorage.getItem(STU_KEY) || '{}') || {}; } catch (e) { lsStu = {}; }
     var tInfo = TOOL_MAP[toolId] || { name: '開心學園', icon: '🏫' };
+    var totalAcad = Object.keys(TOOL_MAP).length;
     var avList = ['🧑‍🎓', '🦊', '🐱', '🐶', '🐼', '🐰', '🦉', '🐧', '🦄', '🐉', '🍀', '🧋'];
     var pickedAv = (lsStu && lsStu.avatar) || (ckStu && ckStu.avatar) || '🧑‍🎓';
     if (avList.indexOf(pickedAv) < 0) pickedAv = '🧑‍🎓';
@@ -3952,8 +4075,9 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
     wrap.innerHTML =
       '<div class="campus-name-gate-card">' +
         '<div class="campus-name-gate-hd"><span class="cng-ic">' + fbEsc(tInfo.icon || '🏫') + '</span>' +
-          '<h3>歡迎進入「' + fbEsc(tInfo.name) + '」！請先設定學員暱稱</h3></div>' +
-        '<p class="campus-name-gate-sub">設定專屬暱稱與頭像後即可開始進修，你的學習紀錄、成就點數與座駕會在全校 20 間學院與校園地圖自動同步（取名後享有 1 次免費改名機會）。</p>' +
+          '<h3>認領學員名牌（免費領 +15 點）</h3>' +
+          '<button type="button" class="campus-name-gate-x" id="cngCloseBtn" aria-label="先逛逛">✕</button></div>' +
+        '<p class="campus-name-gate-sub">現在就可以先體驗「' + fbEsc(tInfo.name) + '」！設定專屬暱稱與頭像後，你的學習紀錄、成就點數與座駕會在全校 ' + totalAcad + ' 間學院與校園地圖自動同步（取名後享有 1 次免費改名機會）。</p>' +
         '<label class="campus-name-gate-lbl">1. 選擇你的學員頭像</label>' +
         '<div class="campus-name-gate-avs">' +
           avList.map(function (av) {
@@ -3963,14 +4087,28 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
         '<label class="campus-name-gate-lbl" for="cngNameInput">2. 輸入你的學員暱稱（2～16 字）</label>' +
         '<input id="cngNameInput" class="campus-name-gate-inp" type="text" maxlength="16" placeholder="例如：小傑夫、Livia、阿哲…" autocomplete="off">' +
         '<div id="cngErrMsg" class="campus-name-gate-err"></div>' +
-        '<button type="button" id="cngSubmitBtn" class="campus-name-gate-btn">🎓 完成入學報到，開始進修！</button>' +
+        '<button type="button" id="cngSubmitBtn" class="campus-name-gate-btn">🎓 完成認領並同步全校進度</button>' +
+        '<button type="button" id="cngSkipBtn" class="campus-name-gate-skip">🌱 先當訪客逛逛，等會再取名</button>' +
       '</div>';
     document.body.appendChild(wrap);
 
     var inp = wrap.querySelector('#cngNameInput');
     var errEl = wrap.querySelector('#cngErrMsg');
     var subBtn = wrap.querySelector('#cngSubmitBtn');
+    var skipBtn = wrap.querySelector('#cngSkipBtn');
+    var closeBtn = wrap.querySelector('#cngCloseBtn');
+
+    function closeGate() {
+      document.removeEventListener('keydown', onEsc);
+      wrap.remove();
+    }
+    function onEsc(ev) {
+      if (ev.key === 'Escape') closeGate();
+    }
+    document.addEventListener('keydown', onEsc);
+
     wrap.addEventListener('click', function (e) {
+      if (e.target === wrap) { closeGate(); return; }
       var avBtn = e.target && e.target.closest ? e.target.closest('[data-cng-av]') : null;
       if (!avBtn) return;
       pickedAv = avBtn.getAttribute('data-cng-av') || '🧑‍🎓';
@@ -4009,11 +4147,15 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
       });
       try { window.localStorage.setItem(STU_KEY, JSON.stringify(saved)); } catch (e2) { /* ignore */ }
       writeStuCookie(saved);
-      wrap.remove();
+      var gp = document.querySelector('.campus-guest-pill');
+      if (gp) gp.remove();
+      closeGate();
       sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'join' });
     }
 
     if (subBtn) subBtn.addEventListener('click', submitGate);
+    if (skipBtn) skipBtn.addEventListener('click', closeGate);
+    if (closeBtn) closeBtn.addEventListener('click', closeGate);
     if (inp) {
       inp.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) {
@@ -4023,6 +4165,33 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
       });
       setTimeout(function () { try { inp.focus(); } catch (e) { /* ignore */ } }, 80);
     }
+  }
+
+  function ensureAcademyNameGate(toolId) {
+    if (!toolId || !TOOL_MAP[toolId] || !document.body) return;
+    var qs = (window.location && window.location.search) || '';
+    var forceGate = /(^|[?&])welcome=1(&|$)/.test(qs);
+    // 對弈房間／好友邀請連結一律免閘門直接入座，無任何阻礙
+    if (!forceGate && isDirectRoomInviteUrl()) return;
+    if (!forceGate && (isNavBot() || /(^|[?&])(shot|nomodal|bot)=1(&|$)/.test(qs))) return;
+    if (isStudentClaimed()) return;
+    // 軟訪客制：不強制彈窗擋路！僅在 ?welcome=1 顯式要求時開啟；平日於校園按鈕旁掛輕量「🌱 認領名牌」膠囊
+    if (forceGate) {
+      openAcademyNameModal(toolId);
+      return;
+    }
+    if (document.querySelector('.campus-guest-pill')) return;
+    var homeBtn = document.querySelector('[data-campus-home]');
+    if (!homeBtn || !homeBtn.parentNode) return;
+    var pill = document.createElement('button');
+    pill.type = 'button';
+    pill.className = 'campus-guest-pill';
+    if (homeBtn.getAttribute('data-campus-theme') === 'dark') pill.setAttribute('data-campus-theme', 'dark');
+    pill.title = '目前為訪客試玩模式：點此認領學員名牌即可領取 +15 點並跨學院同步進度';
+    pill.innerHTML = '<span>🪪</span><span class="cgp-txt">認領名牌</span>';
+    pill.addEventListener('click', function () { openAcademyNameModal(toolId); });
+    if (homeBtn.nextSibling) homeBtn.parentNode.insertBefore(pill, homeBtn.nextSibling);
+    else homeBtn.parentNode.appendChild(pill);
   }
 
   function init() {
@@ -4089,6 +4258,7 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
     }, true);
     ensureAcademyIcon(toolId);
     initNavSeasonal();
+    injectAcademyLineShare(toolId);
     ensureAcademyNameGate(toolId);
     wrapFeedbackFetch();
     recordVisit(toolId);
@@ -4159,7 +4329,11 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
     fallbackHtml: fallbackHtml,
     isChristmas: isNavXmasEnabled,
     syncSeasonal: syncNavSeasonal,
-    flySanta: flyNavSanta
+    flySanta: flyNavSanta,
+    share: sharePublic,
+    shareToLine: shareToLinePublic,
+    openNameModal: openAcademyNameModal,
+    isClaimed: isStudentClaimed
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
@@ -4167,7 +4341,7 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
 
 </script>
 <script>
-window.F1_RELEASES = {"current_version":"1.16.0","releases":[{"version":"1.16.0","date":"2026-12-15","bump":"minor","title":"F1 運彩智庫 v1.16.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +88/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +88/-2）"],"files_count":1},{"version":"1.15.0","date":"2026-12-15","bump":"minor","title":"F1 運彩智庫 v1.15.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +60/-25）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +60/-25）"],"files_count":1},{"version":"1.14.2","date":"2026-12-14","bump":"patch","title":"F1 運彩智庫 v1.14.2 更新","notes":"【部署腳本】systemd 雙服務安裝與啟動腳本（install.sh +7/-23）","highlights":["【部署腳本】systemd 雙服務安裝與啟動腳本（install.sh +7/-23）"],"files_count":1},{"version":"1.14.1","date":"2026-12-14","bump":"patch","title":"F1 運彩智庫 v1.14.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +38/-6）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +38/-6）"],"files_count":1},{"version":"1.14.0","date":"2026-12-04","bump":"minor","title":"F1 運彩智庫 v1.14.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +395/-4）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +395/-4）"],"files_count":1},{"version":"1.13.0","date":"2026-11-26","bump":"minor","title":"F1 運彩智庫 v1.13.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +134/-9）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +134/-9）"],"files_count":1},{"version":"1.12.0","date":"2026-11-19","bump":"minor","title":"F1 運彩智庫 v1.12.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +347/-116）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +347/-116）"],"files_count":1},{"version":"1.11.0","date":"2026-11-17","bump":"minor","title":"F1 運彩智庫 v1.11.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）"],"files_count":1},{"version":"1.10.1","date":"2026-11-16","bump":"patch","title":"F1 運彩智庫 v1.10.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +9/-0）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +9/-0）"],"files_count":1},{"version":"1.10.0","date":"2026-11-15","bump":"minor","title":"F1 運彩智庫 v1.10.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）"],"files_count":1},{"version":"1.9.0","date":"2026-11-12","bump":"minor","title":"F1 運彩智庫 v1.9.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）"],"files_count":1},{"version":"1.8.0","date":"2026-11-12","bump":"minor","title":"F1 運彩智庫 v1.8.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）"],"files_count":1},{"version":"1.7.0","date":"2026-11-09","bump":"minor","title":"F1 運彩智庫 v1.7.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）"],"files_count":1},{"version":"1.6.0","date":"2026-11-08","bump":"minor","title":"F1 運彩智庫 v1.6.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）"],"files_count":1},{"version":"1.5.1","date":"2026-11-08","bump":"patch","title":"F1 運彩智庫 v1.5.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +29/-5）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +29/-5）"],"files_count":1},{"version":"1.5.0","date":"2026-11-08","bump":"minor","title":"F1 運彩智庫 v1.5.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +89/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +89/-2）"],"files_count":1},{"version":"1.4.0","date":"2026-11-07","bump":"minor","title":"F1 運彩智庫 v1.4.0 更新","notes":"【視覺樣式】清爽亮色高密度賽車數據卡片、排行表格與圖表樣式（static/app.css +1/-116）","highlights":["【視覺樣式】清爽亮色高密度賽車數據卡片、排行表格與圖表樣式（static/app.css +1/-116）","【前端核心】路由、IME 安全輸入、單站 22 車遙測彈窗與車手逐站檔案（static/js/app.js +32/-9）","【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +31/-6）","【頁面】下一站／各站車手配對 H2H、奪冠價值與完賽車數大小盤解盤頁（static/js/page_picks.js +2/-2）","【頁面】F1 車手／車隊積分與進階數據排行及領先者專區（static/js/page_stats.js +1/-1）","【頁面】11 支車隊專區：連勝雷達、各站積分與全車隊逐站明細（static/js/page_team.js +2/-2）"],"files_count":7},{"version":"1.3.0","date":"2026-11-06","bump":"minor","title":"F1 運彩智庫 v1.3.0 更新","notes":"【AI 解盤教練】Jetski Direct Connect-RPC 分站配對解盤與賽後檢討教練（ai.py +45/-31）","highlights":["【AI 解盤教練】Jetski Direct Connect-RPC 分站配對解盤與賽後檢討教練（ai.py +45/-31）","【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1302/-176）","【頁面】三欄位極簡意見回饋頁（static/js/page_feedback.js +3/-3）"],"files_count":3},{"version":"1.2.0","date":"2026-10-31","bump":"minor","title":"F1 戰情室 v1.2.0：雙階段抓盤（18:00 初盤首析 ＋ 23:00 尾盤定盤）","notes":"升級每日 18:00 初盤首輪解盤 ＋ 23:00 尾盤定盤重析雙時段機制，同步支援本機校園排程與 GitHub Actions 自動更新。","highlights":["升級每日 18:00 初盤首輪解盤 ＋ 23:00 尾盤定盤重析雙時段機制，同步支援本機校園排程與 GitHub Actions 自動更新。"],"files_count":7},{"version":"1.1.0","date":"2026-10-31","bump":"minor","title":"⚡ GitHub 公開版新增「Jolpica 瀏覽器即時完賽名次／賽程同步」＋ GitHub Actions 全時段防延遲自動更新","notes":"⚡ 打開 GitHub 公開版（okayell.github.io/f1-odds-iq）時，瀏覽器會依台灣時間自動更新練習賽／排位賽完賽狀態，並直接向 Jolpica F1 公開 API 同步最新正賽完賽名次、車手配對 H2H 勝負、完賽台數大小盤與本機注單對獎，同時開放右上角「↻ 即時同步賽果」按鈕。","highlights":["⚡ 打開 GitHub 公開版（okayell.github.io/f1-odds-iq）時，瀏覽器會依台灣時間自動更新練習賽／排位賽完賽狀態，並直接向 Jolpica F1 公開 API 同步最新正賽完賽名次、車手配對 H2H 勝負、完賽台數大小盤與本機注單對獎，同時開放右上角「↻ 即時同步賽果」按鈕。","🛠️ 修復 GitHub Actions 排程延遲導致跳過更新的問題：每次排程觸發一律同步全部運彩實戰館。","🎨 新增專屬學院立體徽章圖示，並同步校園地圖最新版導覽列與道路巡航視窗。"],"files_count":4},{"version":"1.0.3","date":"2026-10-30","bump":"patch","title":"📝 手動新增注單補上欄位標籤與說明","notes":"「📝 注單追蹤」的手動新增表單補上每個欄位的標籤與範例，會依玩法（車手配對／完賽車數／頒獎台）切換提示，並即時試算押中可領回多少；漏填會直接標出欄位。","highlights":["「📝 注單追蹤」的手動新增表單補上每個欄位的標籤與範例，會依玩法（車手配對／完賽車數／頒獎台）切換提示，並即時試算押中可領回多少；漏填會直接標出欄位。","表單上方說明手動注單不會自動對獎、需要正賽結束後自行按「勝／敗」；想自動對獎請從「🎯 本站解盤」卡片按「➕ 加入注單」。","一併發布先前尚未發布的修改：🏫 校園按鈕程式（campus_nav.js）同步，新增 💡 冷知識學院的連結。"],"files_count":4},{"version":"1.0.2","date":"2026-10-30","bump":"patch","title":"📝 加入注單改成三步驟引導：點選押注方向、即時試算可領回金額","notes":"「➕ 加入注單」改成三步驟引導：① 點選你看好的車手（完賽車數盤則點選大／小）→ ② 賠率 → ③ 投注金額；最上方用一句話說明這個玩法怎麼算輸贏，原本看不懂的「盤口類型」「盤口線值 (H2H填0)」「十進位賠率」等欄位拿掉或改成白話說明。","highlights":["「➕ 加入注單」改成三步驟引導：① 點選你看好的車手（完賽車數盤則點選大／小）→ ② 賠率 → ③ 投注金額；最上方用一句話說明這個玩法怎麼算輸贏，原本看不懂的「盤口類型」「盤口線值 (H2H填0)」「十進位賠率」等欄位拿掉或改成白話說明。","點選車手會自動帶入該車手的本站參考賠率，並即時試算「押中可領回多少（含本金、淨賺多少）、沒中損失多少」；投注金額提供 100～5,000 快選，欄位填錯會直接提示並暫停送出。","修正：以前在「下注標的」改填另一位車手，系統仍依模型推薦的車手對獎；現在一律依你點選的方向自動對獎。完賽車數盤會即時說明盤口線怎麼算（例如 17.5 → 18 台以上算大、17 台以下算小；整數盤剛好等於算走水、退回本金）。","GitHub 公開版的注單（只存在這台裝置的瀏覽器）也會在網站更新正賽成績後自動對獎、結算損益。","一併發布先前尚未發布的修改：意見回饋送出時顯示寄送狀態，通知信寄送失敗時提供備援寄送方式（Gmail、Outlook、信箱 App、複製內容、GitHub Issue）。","🏫 校園按鈕程式（campus_nav.js）同步校園地圖最新版：跨工具深連結、校園在線學員狀態與共用回饋寄送。"],"files_count":6},{"version":"1.0.1","date":"2026-10-29","bump":"patch","title":"🏫 校園按鈕：一鍵回到 開心學園校園地圖","notes":"標題列最前面新增「🏫 校園」按鈕，一鍵回到 開心學園校園地圖（https://okayell.github.io/），地圖會標示你剛從 F1 運彩智庫過來；在 Cloudtop 本機版會連到本機的校園地圖。","highlights":["標題列最前面新增「🏫 校園」按鈕，一鍵回到 開心學園校園地圖（https://okayell.github.io/），地圖會標示你剛從 F1 運彩智庫過來；在 Cloudtop 本機版會連到本機的校園地圖。","手機窄螢幕（400px 以下）按鈕縮成圓形圖示，品牌列不會被擠出畫面。"],"files_count":3},{"version":"1.0.0","date":"2026-10-29","bump":"major","title":"F1 運彩智庫 v1.0.0 初版發布","notes":"整合 2026 F1 全賽季各站車手配對盤（H2H）、奪冠／頒獎台合理賠率雷達、完賽車數大小盤、11 支車隊與車手遙測專區、動力單元罰退雷達與逐站自我進化模型。","highlights":["本站大獎賽深度解盤：完整呈現各站台灣時間練習賽／排位賽／正賽時刻表、賽道超車難度與安全車機率、車手配對 H2H 合理賠率 vs 盤口期望值、完賽車數大小盤與奪冠價值雷達。","分站賽果與 11 支車隊／23 位車手專區：一鍵查看每站 22 台賽車起跑位、完賽名次推進、最快單圈與退賽原因，以及車隊雙積分／頒獎台／配對連勝雷達。","動力單元罰退雷達與雙語新聞：結合本季退賽與機械耗損紀錄推估季末罰退風險，並同步聚合 ESPN F1 與中英文即時新聞。","逐站 Walk-Forward 檢討與進化中心：嚴格零偷看（Zero-Lookahead）逐站回測對獎，自動歸納退賽黑天鵝、窄街卡位與熱衰退失誤，動態演進 6 大賽車因子權重。"],"files_count":0}]};
+window.F1_RELEASES = {"current_version":"1.17.0","releases":[{"version":"1.17.0","date":"2026-12-15","bump":"minor","title":"F1 運彩智庫 v1.17.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +187/-13）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +187/-13）"],"files_count":1},{"version":"1.16.0","date":"2026-12-15","bump":"minor","title":"F1 運彩智庫 v1.16.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +88/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +88/-2）"],"files_count":1},{"version":"1.15.0","date":"2026-12-15","bump":"minor","title":"F1 運彩智庫 v1.15.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +60/-25）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +60/-25）"],"files_count":1},{"version":"1.14.2","date":"2026-12-14","bump":"patch","title":"F1 運彩智庫 v1.14.2 更新","notes":"【部署腳本】systemd 雙服務安裝與啟動腳本（install.sh +7/-23）","highlights":["【部署腳本】systemd 雙服務安裝與啟動腳本（install.sh +7/-23）"],"files_count":1},{"version":"1.14.1","date":"2026-12-14","bump":"patch","title":"F1 運彩智庫 v1.14.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +38/-6）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +38/-6）"],"files_count":1},{"version":"1.14.0","date":"2026-12-04","bump":"minor","title":"F1 運彩智庫 v1.14.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +395/-4）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +395/-4）"],"files_count":1},{"version":"1.13.0","date":"2026-11-26","bump":"minor","title":"F1 運彩智庫 v1.13.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +134/-9）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +134/-9）"],"files_count":1},{"version":"1.12.0","date":"2026-11-19","bump":"minor","title":"F1 運彩智庫 v1.12.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +347/-116）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +347/-116）"],"files_count":1},{"version":"1.11.0","date":"2026-11-17","bump":"minor","title":"F1 運彩智庫 v1.11.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）"],"files_count":1},{"version":"1.10.1","date":"2026-11-16","bump":"patch","title":"F1 運彩智庫 v1.10.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +9/-0）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +9/-0）"],"files_count":1},{"version":"1.10.0","date":"2026-11-15","bump":"minor","title":"F1 運彩智庫 v1.10.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）"],"files_count":1},{"version":"1.9.0","date":"2026-11-12","bump":"minor","title":"F1 運彩智庫 v1.9.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）"],"files_count":1},{"version":"1.8.0","date":"2026-11-12","bump":"minor","title":"F1 運彩智庫 v1.8.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）"],"files_count":1},{"version":"1.7.0","date":"2026-11-09","bump":"minor","title":"F1 運彩智庫 v1.7.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）"],"files_count":1},{"version":"1.6.0","date":"2026-11-08","bump":"minor","title":"F1 運彩智庫 v1.6.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）"],"files_count":1},{"version":"1.5.1","date":"2026-11-08","bump":"patch","title":"F1 運彩智庫 v1.5.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +29/-5）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +29/-5）"],"files_count":1},{"version":"1.5.0","date":"2026-11-08","bump":"minor","title":"F1 運彩智庫 v1.5.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +89/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +89/-2）"],"files_count":1},{"version":"1.4.0","date":"2026-11-07","bump":"minor","title":"F1 運彩智庫 v1.4.0 更新","notes":"【視覺樣式】清爽亮色高密度賽車數據卡片、排行表格與圖表樣式（static/app.css +1/-116）","highlights":["【視覺樣式】清爽亮色高密度賽車數據卡片、排行表格與圖表樣式（static/app.css +1/-116）","【前端核心】路由、IME 安全輸入、單站 22 車遙測彈窗與車手逐站檔案（static/js/app.js +32/-9）","【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +31/-6）","【頁面】下一站／各站車手配對 H2H、奪冠價值與完賽車數大小盤解盤頁（static/js/page_picks.js +2/-2）","【頁面】F1 車手／車隊積分與進階數據排行及領先者專區（static/js/page_stats.js +1/-1）","【頁面】11 支車隊專區：連勝雷達、各站積分與全車隊逐站明細（static/js/page_team.js +2/-2）"],"files_count":7},{"version":"1.3.0","date":"2026-11-06","bump":"minor","title":"F1 運彩智庫 v1.3.0 更新","notes":"【AI 解盤教練】Jetski Direct Connect-RPC 分站配對解盤與賽後檢討教練（ai.py +45/-31）","highlights":["【AI 解盤教練】Jetski Direct Connect-RPC 分站配對解盤與賽後檢討教練（ai.py +45/-31）","【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1302/-176）","【頁面】三欄位極簡意見回饋頁（static/js/page_feedback.js +3/-3）"],"files_count":3},{"version":"1.2.0","date":"2026-10-31","bump":"minor","title":"F1 戰情室 v1.2.0：雙階段抓盤（18:00 初盤首析 ＋ 23:00 尾盤定盤）","notes":"升級每日 18:00 初盤首輪解盤 ＋ 23:00 尾盤定盤重析雙時段機制，同步支援本機校園排程與 GitHub Actions 自動更新。","highlights":["升級每日 18:00 初盤首輪解盤 ＋ 23:00 尾盤定盤重析雙時段機制，同步支援本機校園排程與 GitHub Actions 自動更新。"],"files_count":7},{"version":"1.1.0","date":"2026-10-31","bump":"minor","title":"⚡ GitHub 公開版新增「Jolpica 瀏覽器即時完賽名次／賽程同步」＋ GitHub Actions 全時段防延遲自動更新","notes":"⚡ 打開 GitHub 公開版（okayell.github.io/f1-odds-iq）時，瀏覽器會依台灣時間自動更新練習賽／排位賽完賽狀態，並直接向 Jolpica F1 公開 API 同步最新正賽完賽名次、車手配對 H2H 勝負、完賽台數大小盤與本機注單對獎，同時開放右上角「↻ 即時同步賽果」按鈕。","highlights":["⚡ 打開 GitHub 公開版（okayell.github.io/f1-odds-iq）時，瀏覽器會依台灣時間自動更新練習賽／排位賽完賽狀態，並直接向 Jolpica F1 公開 API 同步最新正賽完賽名次、車手配對 H2H 勝負、完賽台數大小盤與本機注單對獎，同時開放右上角「↻ 即時同步賽果」按鈕。","🛠️ 修復 GitHub Actions 排程延遲導致跳過更新的問題：每次排程觸發一律同步全部運彩實戰館。","🎨 新增專屬學院立體徽章圖示，並同步校園地圖最新版導覽列與道路巡航視窗。"],"files_count":4},{"version":"1.0.3","date":"2026-10-30","bump":"patch","title":"📝 手動新增注單補上欄位標籤與說明","notes":"「📝 注單追蹤」的手動新增表單補上每個欄位的標籤與範例，會依玩法（車手配對／完賽車數／頒獎台）切換提示，並即時試算押中可領回多少；漏填會直接標出欄位。","highlights":["「📝 注單追蹤」的手動新增表單補上每個欄位的標籤與範例，會依玩法（車手配對／完賽車數／頒獎台）切換提示，並即時試算押中可領回多少；漏填會直接標出欄位。","表單上方說明手動注單不會自動對獎、需要正賽結束後自行按「勝／敗」；想自動對獎請從「🎯 本站解盤」卡片按「➕ 加入注單」。","一併發布先前尚未發布的修改：🏫 校園按鈕程式（campus_nav.js）同步，新增 💡 冷知識學院的連結。"],"files_count":4},{"version":"1.0.2","date":"2026-10-30","bump":"patch","title":"📝 加入注單改成三步驟引導：點選押注方向、即時試算可領回金額","notes":"「➕ 加入注單」改成三步驟引導：① 點選你看好的車手（完賽車數盤則點選大／小）→ ② 賠率 → ③ 投注金額；最上方用一句話說明這個玩法怎麼算輸贏，原本看不懂的「盤口類型」「盤口線值 (H2H填0)」「十進位賠率」等欄位拿掉或改成白話說明。","highlights":["「➕ 加入注單」改成三步驟引導：① 點選你看好的車手（完賽車數盤則點選大／小）→ ② 賠率 → ③ 投注金額；最上方用一句話說明這個玩法怎麼算輸贏，原本看不懂的「盤口類型」「盤口線值 (H2H填0)」「十進位賠率」等欄位拿掉或改成白話說明。","點選車手會自動帶入該車手的本站參考賠率，並即時試算「押中可領回多少（含本金、淨賺多少）、沒中損失多少」；投注金額提供 100～5,000 快選，欄位填錯會直接提示並暫停送出。","修正：以前在「下注標的」改填另一位車手，系統仍依模型推薦的車手對獎；現在一律依你點選的方向自動對獎。完賽車數盤會即時說明盤口線怎麼算（例如 17.5 → 18 台以上算大、17 台以下算小；整數盤剛好等於算走水、退回本金）。","GitHub 公開版的注單（只存在這台裝置的瀏覽器）也會在網站更新正賽成績後自動對獎、結算損益。","一併發布先前尚未發布的修改：意見回饋送出時顯示寄送狀態，通知信寄送失敗時提供備援寄送方式（Gmail、Outlook、信箱 App、複製內容、GitHub Issue）。","🏫 校園按鈕程式（campus_nav.js）同步校園地圖最新版：跨工具深連結、校園在線學員狀態與共用回饋寄送。"],"files_count":6},{"version":"1.0.1","date":"2026-10-29","bump":"patch","title":"🏫 校園按鈕：一鍵回到 開心學園校園地圖","notes":"標題列最前面新增「🏫 校園」按鈕，一鍵回到 開心學園校園地圖（https://okayell.github.io/），地圖會標示你剛從 F1 運彩智庫過來；在 Cloudtop 本機版會連到本機的校園地圖。","highlights":["標題列最前面新增「🏫 校園」按鈕，一鍵回到 開心學園校園地圖（https://okayell.github.io/），地圖會標示你剛從 F1 運彩智庫過來；在 Cloudtop 本機版會連到本機的校園地圖。","手機窄螢幕（400px 以下）按鈕縮成圓形圖示，品牌列不會被擠出畫面。"],"files_count":3},{"version":"1.0.0","date":"2026-10-29","bump":"major","title":"F1 運彩智庫 v1.0.0 初版發布","notes":"整合 2026 F1 全賽季各站車手配對盤（H2H）、奪冠／頒獎台合理賠率雷達、完賽車數大小盤、11 支車隊與車手遙測專區、動力單元罰退雷達與逐站自我進化模型。","highlights":["本站大獎賽深度解盤：完整呈現各站台灣時間練習賽／排位賽／正賽時刻表、賽道超車難度與安全車機率、車手配對 H2H 合理賠率 vs 盤口期望值、完賽車數大小盤與奪冠價值雷達。","分站賽果與 11 支車隊／23 位車手專區：一鍵查看每站 22 台賽車起跑位、完賽名次推進、最快單圈與退賽原因，以及車隊雙積分／頒獎台／配對連勝雷達。","動力單元罰退雷達與雙語新聞：結合本季退賽與機械耗損紀錄推估季末罰退風險，並同步聚合 ESPN F1 與中英文即時新聞。","逐站 Walk-Forward 檢討與進化中心：嚴格零偷看（Zero-Lookahead）逐站回測對獎，自動歸納退賽黑天鵝、窄街卡位與熱衰退失誤，動態演進 6 大賽車因子權重。"],"files_count":0}]};
 
 </script>
 <script>

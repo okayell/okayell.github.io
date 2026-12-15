@@ -1353,6 +1353,18 @@ a {
 }
 
 </style>
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="開心學園 Happy Campus" />
+  <meta property="og:title" content="居家水電修繕學院｜開心學園" />
+  <meta property="og:description" content="台灣 110V/220V 配電安全、馬桶漏水、矽利康防霉實拍圖解指南！" />
+  <meta property="og:url" content="https://happycampushub.com/home-repair/" />
+  <meta property="og:image" content="https://happycampushub.com/og/home-repair.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="居家水電修繕學院｜開心學園" />
+  <meta name="twitter:description" content="台灣 110V/220V 配電安全、馬桶漏水、矽利康防霉實拍圖解指南！" />
+  <meta name="twitter:image" content="https://happycampushub.com/og/home-repair.jpg" />
 </head>
 <body>
   <header class="top-header">
@@ -3207,7 +3219,17 @@ window.HR_ASSETS = {"img/lessons/hr-d1.webp":"data:image/webp;base64,UklGRlwZAAB
     '.campus-name-gate-err{min-height:18px;margin:6px 0 8px;font-size:12.5px;font-weight:700;color:#dc2626}',
     '.campus-name-gate-btn{width:100%;height:44px;border-radius:12px;border:0;background:linear-gradient(135deg,#059669,#047857);color:#fff;font-size:15px;font-weight:800;cursor:pointer;box-shadow:0 6px 16px rgba(5,150,105,.28);transition:transform .12s,filter .15s}',
     '.campus-name-gate-btn:hover{filter:brightness(1.05);transform:translateY(-1px)}',
-    '@media (max-width:640px){.campus-home{padding:0 8px;margin-right:5px}.campus-home:not(.campus-sibling) .ch-txt{display:none}.cfb-btns{display:grid;grid-template-columns:1fr 1fr}.cfb-btn.primary{grid-column:1/-1}}',
+    '.campus-name-gate-skip{width:100%;height:38px;margin-top:8px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;color:#475569;font-size:13.5px;font-weight:700;cursor:pointer;transition:background .14s}',
+    '.campus-name-gate-skip:hover{background:#f1f5f9;color:#0f172a}',
+    '.campus-name-gate-x{margin-left:auto;width:30px;height:30px;border-radius:999px;border:1px solid #e2e8f0;background:#f8fafc;color:#475569;font-size:15px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:none}',
+    '.campus-name-gate-x:hover{background:#e2e8f0;color:#0f172a}',
+    '.campus-guest-pill{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 10px;margin:0 6px 0 0;border-radius:999px;border:1px solid #fcd34d;background:#fffbeb;color:#92400e;font:700 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif;cursor:pointer;white-space:nowrap;vertical-align:middle;transition:all .15s}',
+    '.campus-guest-pill:hover{background:#fef3c7;transform:translateY(-1px);box-shadow:0 2px 8px rgba(180,83,9,.16)}',
+    '.campus-guest-pill[data-campus-theme="dark"]{background:rgba(251,191,36,.16);border-color:rgba(251,191,36,.45);color:#fef3c7}',
+    '.campus-line-share{display:inline-flex;align-items:center;gap:5px;flex:none;box-sizing:border-box;height:30px;padding:0 10px;margin:0 6px 0 0;border-radius:999px;border:1px solid #05b34c;background:#06c755;color:#ffffff!important;font:700 12.5px/1 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;text-decoration:none!important;white-space:nowrap;cursor:pointer;vertical-align:middle;transition:transform .14s,box-shadow .15s,filter .15s}',
+    '.campus-line-share:hover{filter:brightness(1.04);box-shadow:0 3px 10px rgba(6,199,85,.28);transform:translateY(-1px)}',
+    '.campus-line-share .cls-ic{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px}',
+    '@media (max-width:640px){.campus-home{padding:0 8px;margin-right:5px}.campus-home:not(.campus-sibling) .ch-txt{display:none}.campus-line-share{padding:0 8px;margin-right:4px}.campus-line-share .cls-txt{display:none}.campus-guest-pill{padding:0 8px;margin-right:4px}.campus-guest-pill .cgp-txt{display:none}.cfb-btns{display:grid;grid-template-columns:1fr 1fr}.cfb-btn.primary{grid-column:1/-1}}',
     'html[data-campus-season="xmas"] .campus-home:not(.floating){position:relative}',
     'html[data-campus-season="xmas"] .campus-home{background:linear-gradient(135deg,#fef2f2,#fffbeb);border-color:#fca5a5;color:#991b1b}',
     'html[data-campus-season="xmas"] .campus-home:hover{background:#fee2e2;border-color:#f87171;box-shadow:0 2px 8px rgba(185,28,28,.18)}',
@@ -4139,13 +4161,118 @@ window.HR_ASSETS = {"img/lessons/hr-d1.webp":"data:image/webp;base64,UklGRlwZAAB
     } catch (e) { /* ignore */ }
   }
 
-  function ensureAcademyNameGate(toolId) {
-    if (!toolId || !TOOL_MAP[toolId] || !document.body) return;
-    var qs = (window.location && window.location.search) || '';
-    var forceGate = /(^|[?&])welcome=1(&|$)/.test(qs);
-    if (!forceGate) {
-      if (isNavBot() || /(^|[?&])(shot|nomodal|bot)=1(&|$)/.test(qs)) return;
+  var LINE_SHARE_TOOLS = {
+    'real-estate': { tag: '買房看屋前先查這篇！預售履保、中古驗屋、房貸試算一次看懂', hash: '' },
+    'cooking': { tag: '今晚煮什麼？107 道家常與世界食譜＋廚藝基本功免費查', hash: '' },
+    'health-care': { tag: '居家必存醫療保健室：急救 SOP、常備藥與就醫紅旗分流指南', hash: '' },
+    'cinema': { tag: '週末看什麼電影？每週院線現正上映＋跨年代影史精選片單', hash: '' },
+    'series': { tag: '劇荒救星！七大串流平台每週熱播＋無雷分季避雷雷達', hash: '' }
+  };
+
+  function currentShareUrl(toolId, customUrl) {
+    if (customUrl) return String(customUrl);
+    try {
+      var loc = window.location;
+      if (loc && (loc.protocol === 'http:' || loc.protocol === 'https:') && !isLocalHost(loc)) {
+        return loc.href;
+      }
+    } catch (e) { /* ignore */ }
+    var info = TOOL_MAP[toolId];
+    var h = (window.location && window.location.hash) || '';
+    if (info && info.path) return PUBLIC_CAMPUS + info.path + h;
+    return PUBLIC_CAMPUS + h;
+  }
+
+  function showNavToast(msg) {
+    if (!document.body) return;
+    var el = document.querySelector('.campus-ach-toast.nav-share-toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'campus-ach-toast nav-share-toast';
+      document.body.appendChild(el);
     }
+    el.innerHTML = '<span class="cat-ic">💚</span><span class="cat-body"><b>分享提示</b><span>' + fbEsc(msg) + '</span></span>';
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(function () { el.classList.remove('show'); }, 2800);
+  }
+
+  function shareToLinePublic(opts) {
+    opts = opts || {};
+    var tid = opts.toolId || window.CAMPUS_TOOL_ID || '';
+    var info = TOOL_MAP[tid] || { name: '開心學園', icon: '🏫' };
+    var meta = LINE_SHARE_TOOLS[tid] || {};
+    var url = currentShareUrl(tid, opts.url);
+    var title = opts.title || (document.title || ('開心學園 · ' + info.name));
+    var text = opts.text || ((info.icon || '🏫') + ' ' + info.name + '｜' + (meta.tag || '免費互動學習與生活工具'));
+    var full = text + '\n' + url;
+    var lineHref = 'https://social-plugins.line.me/lineit/share?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text);
+    try {
+      var w = window.open(lineHref, '_blank', 'noopener,noreferrer');
+      if (w) {
+        showNavToast('已開啟 LINE 分享視窗，可直接傳送給親友！');
+        return Promise.resolve({ ok: true, channel: 'line' });
+      }
+    } catch (e) { /* ignore */ }
+    return fbCopyText(full).then(function (ok) {
+      showNavToast(ok ? '已複製分享文案與連結，貼到 LINE 就能傳給親友！' : url);
+      return { ok: ok, channel: 'copy' };
+    });
+  }
+
+  function sharePublic(opts) {
+    opts = opts || {};
+    var tid = opts.toolId || window.CAMPUS_TOOL_ID || '';
+    var info = TOOL_MAP[tid] || { name: '開心學園', icon: '🏫' };
+    var meta = LINE_SHARE_TOOLS[tid] || {};
+    var url = currentShareUrl(tid, opts.url);
+    var title = opts.title || (document.title || ('開心學園 · ' + info.name));
+    var text = opts.text || ((info.icon || '🏫') + ' ' + info.name + '｜' + (meta.tag || '免費互動學習與生活工具'));
+    if (opts.preferLine) return shareToLinePublic({ toolId: tid, url: url, title: title, text: text });
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      return navigator.share({ title: title, text: text, url: url }).then(function () {
+        return { ok: true, channel: 'native' };
+      }).catch(function (err) {
+        if (err && err.name === 'AbortError') return { ok: false, channel: 'abort' };
+        return shareToLinePublic({ toolId: tid, url: url, title: title, text: text });
+      });
+    }
+    return shareToLinePublic({ toolId: tid, url: url, title: title, text: text });
+  }
+
+  function injectAcademyLineShare(toolId) {
+    if (!toolId || !LINE_SHARE_TOOLS[toolId] || !document.body) return;
+    if (document.querySelector('.campus-line-share')) return;
+    var homeBtn = document.querySelector('[data-campus-home]');
+    if (!homeBtn || !homeBtn.parentNode) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'campus-line-share';
+    btn.setAttribute('data-campus-line-share', toolId);
+    btn.title = '用 LINE 分享給親友（或複製分享連結）';
+    btn.setAttribute('aria-label', '用 LINE 分享本頁給親友');
+    btn.innerHTML =
+      '<span class="cls-ic" aria-hidden="true">' +
+        '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.6 2 11c0 3.9 3.5 7.2 8.2 7.9.3.1.8.2.9.5.1.3.1.7 0 1l-.3 1.5c-.1.4-.3 1.4 1.2.8 1.5-.6 8.1-4.8 11-8.2C24 13.4 22 12.2 22 11c0-4.4-4.5-8-10-8z"/></svg>' +
+      '</span><span class="cls-txt">LINE 分享</span>';
+    btn.addEventListener('click', function () {
+      shareToLinePublic({ toolId: toolId });
+    });
+    if (homeBtn.nextSibling) homeBtn.parentNode.insertBefore(btn, homeBtn.nextSibling);
+    else homeBtn.parentNode.appendChild(btn);
+  }
+
+  function isDirectRoomInviteUrl() {
+    try {
+      var qs = (window.location && window.location.search) || '';
+      var h = (window.location && window.location.hash) || '';
+      if (/(^|[?&])(room|invite|match|join|table|game|code)=/i.test(qs)) return true;
+      if (/(?:[?&/](room|invite|match|join|table)=|#\/?(online|room|duel|match|table|join)\b)/i.test(h)) return true;
+    } catch (e) { /* ignore */ }
+    return false;
+  }
+
+  function isStudentClaimed() {
     var lsStu = {}, ckStu = readStuCookie() || {}, legacyStu = {};
     try { lsStu = JSON.parse(window.localStorage.getItem(STU_KEY) || '{}') || {}; } catch (e) { lsStu = {}; }
     try { legacyStu = JSON.parse(window.localStorage.getItem('campus_student_v1') || '{}') || {}; } catch (e2) { legacyStu = {}; }
@@ -4164,10 +4291,18 @@ window.HR_ASSETS = {"img/lessons/hr-d1.webp":"data:image/webp;base64,UklGRlwZAAB
         try { window.localStorage.setItem(STU_KEY, JSON.stringify(synced)); } catch (e3) { /* ignore */ }
         writeStuCookie(synced);
       }
-      return;
+      return true;
     }
+    return false;
+  }
+
+  function openAcademyNameModal(toolId) {
+    if (!toolId || !TOOL_MAP[toolId] || !document.body) return;
     if (document.getElementById('campusAcademyNameGate')) return;
+    var lsStu = {}, ckStu = readStuCookie() || {};
+    try { lsStu = JSON.parse(window.localStorage.getItem(STU_KEY) || '{}') || {}; } catch (e) { lsStu = {}; }
     var tInfo = TOOL_MAP[toolId] || { name: '開心學園', icon: '🏫' };
+    var totalAcad = Object.keys(TOOL_MAP).length;
     var avList = ['🧑‍🎓', '🦊', '🐱', '🐶', '🐼', '🐰', '🦉', '🐧', '🦄', '🐉', '🍀', '🧋'];
     var pickedAv = (lsStu && lsStu.avatar) || (ckStu && ckStu.avatar) || '🧑‍🎓';
     if (avList.indexOf(pickedAv) < 0) pickedAv = '🧑‍🎓';
@@ -4180,8 +4315,9 @@ window.HR_ASSETS = {"img/lessons/hr-d1.webp":"data:image/webp;base64,UklGRlwZAAB
     wrap.innerHTML =
       '<div class="campus-name-gate-card">' +
         '<div class="campus-name-gate-hd"><span class="cng-ic">' + fbEsc(tInfo.icon || '🏫') + '</span>' +
-          '<h3>歡迎進入「' + fbEsc(tInfo.name) + '」！請先設定學員暱稱</h3></div>' +
-        '<p class="campus-name-gate-sub">設定專屬暱稱與頭像後即可開始進修，你的學習紀錄、成就點數與座駕會在全校 20 間學院與校園地圖自動同步（取名後享有 1 次免費改名機會）。</p>' +
+          '<h3>認領學員名牌（免費領 +15 點）</h3>' +
+          '<button type="button" class="campus-name-gate-x" id="cngCloseBtn" aria-label="先逛逛">✕</button></div>' +
+        '<p class="campus-name-gate-sub">現在就可以先體驗「' + fbEsc(tInfo.name) + '」！設定專屬暱稱與頭像後，你的學習紀錄、成就點數與座駕會在全校 ' + totalAcad + ' 間學院與校園地圖自動同步（取名後享有 1 次免費改名機會）。</p>' +
         '<label class="campus-name-gate-lbl">1. 選擇你的學員頭像</label>' +
         '<div class="campus-name-gate-avs">' +
           avList.map(function (av) {
@@ -4191,14 +4327,28 @@ window.HR_ASSETS = {"img/lessons/hr-d1.webp":"data:image/webp;base64,UklGRlwZAAB
         '<label class="campus-name-gate-lbl" for="cngNameInput">2. 輸入你的學員暱稱（2～16 字）</label>' +
         '<input id="cngNameInput" class="campus-name-gate-inp" type="text" maxlength="16" placeholder="例如：小傑夫、Livia、阿哲…" autocomplete="off">' +
         '<div id="cngErrMsg" class="campus-name-gate-err"></div>' +
-        '<button type="button" id="cngSubmitBtn" class="campus-name-gate-btn">🎓 完成入學報到，開始進修！</button>' +
+        '<button type="button" id="cngSubmitBtn" class="campus-name-gate-btn">🎓 完成認領並同步全校進度</button>' +
+        '<button type="button" id="cngSkipBtn" class="campus-name-gate-skip">🌱 先當訪客逛逛，等會再取名</button>' +
       '</div>';
     document.body.appendChild(wrap);
 
     var inp = wrap.querySelector('#cngNameInput');
     var errEl = wrap.querySelector('#cngErrMsg');
     var subBtn = wrap.querySelector('#cngSubmitBtn');
+    var skipBtn = wrap.querySelector('#cngSkipBtn');
+    var closeBtn = wrap.querySelector('#cngCloseBtn');
+
+    function closeGate() {
+      document.removeEventListener('keydown', onEsc);
+      wrap.remove();
+    }
+    function onEsc(ev) {
+      if (ev.key === 'Escape') closeGate();
+    }
+    document.addEventListener('keydown', onEsc);
+
     wrap.addEventListener('click', function (e) {
+      if (e.target === wrap) { closeGate(); return; }
       var avBtn = e.target && e.target.closest ? e.target.closest('[data-cng-av]') : null;
       if (!avBtn) return;
       pickedAv = avBtn.getAttribute('data-cng-av') || '🧑‍🎓';
@@ -4237,11 +4387,15 @@ window.HR_ASSETS = {"img/lessons/hr-d1.webp":"data:image/webp;base64,UklGRlwZAAB
       });
       try { window.localStorage.setItem(STU_KEY, JSON.stringify(saved)); } catch (e2) { /* ignore */ }
       writeStuCookie(saved);
-      wrap.remove();
+      var gp = document.querySelector('.campus-guest-pill');
+      if (gp) gp.remove();
+      closeGate();
       sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'join' });
     }
 
     if (subBtn) subBtn.addEventListener('click', submitGate);
+    if (skipBtn) skipBtn.addEventListener('click', closeGate);
+    if (closeBtn) closeBtn.addEventListener('click', closeGate);
     if (inp) {
       inp.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) {
@@ -4251,6 +4405,33 @@ window.HR_ASSETS = {"img/lessons/hr-d1.webp":"data:image/webp;base64,UklGRlwZAAB
       });
       setTimeout(function () { try { inp.focus(); } catch (e) { /* ignore */ } }, 80);
     }
+  }
+
+  function ensureAcademyNameGate(toolId) {
+    if (!toolId || !TOOL_MAP[toolId] || !document.body) return;
+    var qs = (window.location && window.location.search) || '';
+    var forceGate = /(^|[?&])welcome=1(&|$)/.test(qs);
+    // 對弈房間／好友邀請連結一律免閘門直接入座，無任何阻礙
+    if (!forceGate && isDirectRoomInviteUrl()) return;
+    if (!forceGate && (isNavBot() || /(^|[?&])(shot|nomodal|bot)=1(&|$)/.test(qs))) return;
+    if (isStudentClaimed()) return;
+    // 軟訪客制：不強制彈窗擋路！僅在 ?welcome=1 顯式要求時開啟；平日於校園按鈕旁掛輕量「🌱 認領名牌」膠囊
+    if (forceGate) {
+      openAcademyNameModal(toolId);
+      return;
+    }
+    if (document.querySelector('.campus-guest-pill')) return;
+    var homeBtn = document.querySelector('[data-campus-home]');
+    if (!homeBtn || !homeBtn.parentNode) return;
+    var pill = document.createElement('button');
+    pill.type = 'button';
+    pill.className = 'campus-guest-pill';
+    if (homeBtn.getAttribute('data-campus-theme') === 'dark') pill.setAttribute('data-campus-theme', 'dark');
+    pill.title = '目前為訪客試玩模式：點此認領學員名牌即可領取 +15 點並跨學院同步進度';
+    pill.innerHTML = '<span>🪪</span><span class="cgp-txt">認領名牌</span>';
+    pill.addEventListener('click', function () { openAcademyNameModal(toolId); });
+    if (homeBtn.nextSibling) homeBtn.parentNode.insertBefore(pill, homeBtn.nextSibling);
+    else homeBtn.parentNode.appendChild(pill);
   }
 
   function init() {
@@ -4317,6 +4498,7 @@ window.HR_ASSETS = {"img/lessons/hr-d1.webp":"data:image/webp;base64,UklGRlwZAAB
     }, true);
     ensureAcademyIcon(toolId);
     initNavSeasonal();
+    injectAcademyLineShare(toolId);
     ensureAcademyNameGate(toolId);
     wrapFeedbackFetch();
     recordVisit(toolId);
@@ -4387,7 +4569,11 @@ window.HR_ASSETS = {"img/lessons/hr-d1.webp":"data:image/webp;base64,UklGRlwZAAB
     fallbackHtml: fallbackHtml,
     isChristmas: isNavXmasEnabled,
     syncSeasonal: syncNavSeasonal,
-    flySanta: flyNavSanta
+    flySanta: flyNavSanta,
+    share: sharePublic,
+    shareToLine: shareToLinePublic,
+    openNameModal: openAcademyNameModal,
+    isClaimed: isStudentClaimed
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
@@ -4397,9 +4583,17 @@ window.HR_ASSETS = {"img/lessons/hr-d1.webp":"data:image/webp;base64,UklGRlwZAAB
 // === js/releases.js ===
 // Auto-generated by tools/release_mgr.py
 window.HR_RELEASES = {
-  "current_version": "1.17.0",
-  "last_fingerprint": "ccf79fcbf5024adc",
+  "current_version": "1.18.0",
+  "last_fingerprint": "51e4f43fd5ba7bc3",
   "releases": [
+    {
+      "version": "1.18.0",
+      "date": "2026-12-15 10:50",
+      "title": "居家水電修繕學院 v1.18.0 教材與實驗室更新",
+      "highlights": [
+        "優化居家水電圖解教材、五金規格速查與互動實驗室體驗"
+      ]
+    },
     {
       "version": "1.17.0",
       "date": "2026-12-15 09:44",
