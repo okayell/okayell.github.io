@@ -2928,9 +2928,94 @@ textarea.inp { width: 100%; resize: vertical; }
     saveFunState(st);
     setTimeout(function () { checkAcademyProgress(st, toolId); }, 600);
 
+    // 輕量學習使用量統計（僅於正式公開站點運作，免載入任何外部 SDK；資料庫端 RLS 嚴格限制僅站長可查閱）
+    var TELEM_URL = 'https://iquqalutsrdguuzafupk.supabase.co/rest/v1/rpc/record_academy_usage';
+    var TELEM_KEY = 'sb_publishable_Az6mJt8DTdjxkZOOckdkTw_lFs-Cj59';
+    var TELEM_AUTH_LS = 'sb-iquqalutsrdguuzafupk-auth-token';
+    var telemHost = String((window.location && window.location.hostname) || '').toLowerCase();
+    var telemEnabled = !!(
+      window.location &&
+      window.location.protocol === 'https:' &&
+      telemHost &&
+      telemHost !== 'localhost' &&
+      telemHost !== '127.0.0.1' &&
+      !/\.googlers\.com$/i.test(telemHost) &&
+      !isNavBot() &&
+      typeof fetch === 'function'
+    );
+    var tVisits = 1, tSec = 0, tActs = 0;
+    function readSbJwt() {
+      try {
+        var raw = window.localStorage.getItem(TELEM_AUTH_LS);
+        if (!raw) return '';
+        var parsed = JSON.parse(raw);
+        return (parsed && typeof parsed.access_token === 'string') ? parsed.access_token : '';
+      } catch (e) { return ''; }
+    }
+    function countAcadAchs(funSt) {
+      var pref = (TOOL_MAP[toolId] && TOOL_MAP[toolId].achPrefix) || '';
+      var badges = (funSt && funSt.badges) || {};
+      var ids = Object.keys(badges);
+      var cnt = 0;
+      for (var i = 0; i < ids.length; i++) {
+        var id = ids[i];
+        if (ACAD_ACH[id] && ACAD_ACH[id].tool === toolId) cnt++;
+        else if (pref && id.indexOf(pref) === 0) cnt++;
+      }
+      return cnt;
+    }
+    function flushTelemetry() {
+      if (!telemEnabled || (!tVisits && !tSec && !tActs)) return;
+      var sendV = tVisits, sendS = tSec, sendA = tActs;
+      tVisits = 0; tSec = 0; tActs = 0;
+      try {
+        var lsStu = {};
+        try { lsStu = JSON.parse(window.localStorage.getItem(STU_KEY) || '{}') || {}; } catch (e0) { lsStu = {}; }
+        var ckStu = readStuCookie() || {};
+        var stu = (lsStu && lsStu.uid) ? lsStu : (ckStu && ckStu.uid) ? ckStu : lsStu;
+        var actorId = String(stu.uid || '').trim();
+        if (!actorId) {
+          actorId = 'stu_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+        }
+        if (TEST_UID_RE.test(actorId)) return;
+        var sName = (stu.confirmed === true && stu.name) ? String(stu.name).trim().slice(0, 24) : '';
+        if (sName && TEST_NAMES[sName]) return;
+        var sNo = String(stu.stuNo || '').trim().slice(0, 24);
+        var devKind = (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (window.innerWidth && window.innerWidth <= 820)) ? 'mobile' : 'desktop';
+        var curFun = loadFunState();
+        var jwt = readSbJwt();
+        var payload = JSON.stringify({
+          p_actor_id: actorId,
+          p_academy_id: toolId,
+          p_student_name: sName,
+          p_stu_no: sNo,
+          p_add_visits: sendV,
+          p_add_sec: sendS,
+          p_add_acts: sendA,
+          p_ach_count: countAcadAchs(curFun),
+          p_device_kind: devKind
+        });
+        fetch(TELEM_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': TELEM_KEY,
+            'Authorization': 'Bearer ' + (jwt || TELEM_KEY)
+          },
+          body: payload,
+          keepalive: true
+        }).catch(function () {});
+      } catch (e) { /* 靜默忽略網路或無痕錯誤 */ }
+    }
+    if (telemEnabled) {
+      setTimeout(flushTelemetry, 8000);
+      setInterval(function () { if (!document.hidden) flushTelemetry(); }, 60000);
+    }
+
     // 每 5 秒累計該學院與全校學習時數（含今日學習任務秒數與跨午夜自動重置）
     setInterval(function () {
       if (document.hidden) return;
+      tSec += 5;
       var cur = loadFunState();
       cur.studySec = (cur.studySec || 0) + 5;
       cur.academySec[toolId] = (cur.academySec[toolId] || 0) + 5;
@@ -2953,6 +3038,7 @@ textarea.inp { width: 100%; resize: vertical; }
       clearTimeout(actTimer);
       actTimer = 0;
       if (!pendingActs && !pendingTrivia) return;
+      tActs += pendingActs;
       var cur = loadFunState();
       cur.academyActs[toolId] = (cur.academyActs[toolId] || 0) + pendingActs;
       if (cur.daily) cur.daily.acts = (+cur.daily.acts || 0) + pendingActs;
@@ -2974,8 +3060,8 @@ textarea.inp { width: 100%; resize: vertical; }
       }
       if (!actTimer) actTimer = setTimeout(flushActs, 300);
     }, true);
-    window.addEventListener('pagehide', flushActs);
-    document.addEventListener('visibilitychange', function () { if (document.hidden) flushActs(); });
+    window.addEventListener('pagehide', function () { flushActs(); flushTelemetry(); });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) { flushActs(); flushTelemetry(); } });
   }
 
 
@@ -3266,7 +3352,7 @@ textarea.inp { width: 100%; resize: vertical; }
 
 </script>
 <script>/* js/releases.js */
-window.TWB_RELEASES = {"current_version":"2.12.0","releases":[{"version":"2.12.0","date":"2026-12-15","bump":"minor","title":"台籃戰情室 v2.12.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +60/-25）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +60/-25）"],"files_count":1},{"version":"2.11.2","date":"2026-12-14","bump":"patch","title":"台籃戰情室 v2.11.2 更新","notes":"【部署腳本】systemd 雙服務安裝與啟動（install.sh +7/-23）","highlights":["【部署腳本】systemd 雙服務安裝與啟動（install.sh +7/-23）"],"files_count":1},{"version":"2.11.1","date":"2026-12-14","bump":"patch","title":"台籃戰情室 v2.11.1 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +38/-6）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +38/-6）"],"files_count":1},{"version":"2.11.0","date":"2026-12-04","bump":"minor","title":"台籃戰情室 v2.11.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +395/-4）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +395/-4）"],"files_count":1},{"version":"2.10.0","date":"2026-11-26","bump":"minor","title":"台籃戰情室 v2.10.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +134/-9）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +134/-9）"],"files_count":1},{"version":"2.9.0","date":"2026-11-19","bump":"minor","title":"台籃戰情室 v2.9.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +347/-116）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +347/-116）"],"files_count":1},{"version":"2.8.0","date":"2026-11-17","bump":"minor","title":"台籃戰情室 v2.8.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +10/-1）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +10/-1）"],"files_count":1},{"version":"2.7.1","date":"2026-11-16","bump":"patch","title":"台籃戰情室 v2.7.1 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +9/-0）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +9/-0）"],"files_count":1},{"version":"2.7.0","date":"2026-11-15","bump":"minor","title":"台籃戰情室 v2.7.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +20/-2）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +20/-2）"],"files_count":1},{"version":"2.6.0","date":"2026-11-12","bump":"minor","title":"台籃戰情室 v2.6.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +1/-1）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +1/-1）"],"files_count":1},{"version":"2.5.0","date":"2026-11-12","bump":"minor","title":"台籃戰情室 v2.5.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +20/-2）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +20/-2）"],"files_count":1},{"version":"2.4.0","date":"2026-11-09","bump":"minor","title":"台籃戰情室 v2.4.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +1/-1）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +1/-1）"],"files_count":1},{"version":"2.3.0","date":"2026-11-08","bump":"minor","title":"台籃戰情室 v2.3.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +10/-1）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +10/-1）"],"files_count":1},{"version":"2.2.1","date":"2026-11-08","bump":"patch","title":"台籃戰情室 v2.2.1 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +29/-5）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +29/-5）"],"files_count":1},{"version":"2.2.0","date":"2026-11-08","bump":"minor","title":"台籃戰情室 v2.2.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +89/-2）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +89/-2）"],"files_count":1},{"version":"2.1.0","date":"2026-11-07","bump":"minor","title":"台籃戰情室 v2.1.0 更新","notes":"【視覺樣式】淺色高密度戰情室版面與手機版排版（static/app.css +4/-7）","highlights":["【視覺樣式】淺色高密度戰情室版面與手機版排版（static/app.css +4/-7）","【頁面骨架】聯盟切換、導覽列、版號徽章與視窗骨架（static/index.html +0/-10）","【前端核心】路由、聯盟切換、資料更新頻率列、共用元件與版本視窗（static/js/app.js +2/-12）","【頁面】意見回饋（static/js/page_feedback.js +6/-5）","【頁面】球員排行與各項數據領先者（static/js/page_players.js +11/-7）","【打包匯出】GitHub Pages 單一 HTML 靜態版建置與外洩防護（tools/build_dist.py +7/-4）"],"files_count":6},{"version":"2.0.0","date":"2026-11-06","bump":"major","title":"台籃戰情室 v2.0.0 更新","notes":"例行維護與資料更新","highlights":["例行維護與資料更新"],"files_count":0},{"version":"1.0.0","date":"2026-10-31","bump":"major","title":"台籃戰情室 v1.0.0 初版上線","notes":"P. LEAGUE+ 與 TPBL 分開呈現的台灣職籃數據分析戰情室。","highlights":["聯盟切換：頁首一鍵切換 P. LEAGUE+／TPBL，每一頁只顯示所選聯盟，網址可用 ?lg=plg 或 ?lg=tpbl 直接分享。","今日賽事與賽前預測：即時比分、模型勝率、預測比分／分差／總得分、信心等級與關鍵因素（Elo、近 5 場、主客場、休息天數、攻守表現）。","賽程比分、戰績排行、球隊數據（含 Four Factors、節奏與攻守效率）、球員排行與比賽詳情逐場數據。","模型準確率與檢討：逐場前推回測的命中率、Brier、分差與總分誤差、校準表、Elo 排行與自動調參紀錄；賽前預測在開賽前凍結，賽後誠實對照。"],"files_count":0}]};
+window.TWB_RELEASES = {"current_version":"2.13.0","releases":[{"version":"2.13.0","date":"2026-12-15","bump":"minor","title":"台籃戰情室 v2.13.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +88/-2）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +88/-2）"],"files_count":1},{"version":"2.12.0","date":"2026-12-15","bump":"minor","title":"台籃戰情室 v2.12.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +60/-25）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +60/-25）"],"files_count":1},{"version":"2.11.2","date":"2026-12-14","bump":"patch","title":"台籃戰情室 v2.11.2 更新","notes":"【部署腳本】systemd 雙服務安裝與啟動（install.sh +7/-23）","highlights":["【部署腳本】systemd 雙服務安裝與啟動（install.sh +7/-23）"],"files_count":1},{"version":"2.11.1","date":"2026-12-14","bump":"patch","title":"台籃戰情室 v2.11.1 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +38/-6）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +38/-6）"],"files_count":1},{"version":"2.11.0","date":"2026-12-04","bump":"minor","title":"台籃戰情室 v2.11.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +395/-4）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +395/-4）"],"files_count":1},{"version":"2.10.0","date":"2026-11-26","bump":"minor","title":"台籃戰情室 v2.10.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +134/-9）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +134/-9）"],"files_count":1},{"version":"2.9.0","date":"2026-11-19","bump":"minor","title":"台籃戰情室 v2.9.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +347/-116）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +347/-116）"],"files_count":1},{"version":"2.8.0","date":"2026-11-17","bump":"minor","title":"台籃戰情室 v2.8.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +10/-1）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +10/-1）"],"files_count":1},{"version":"2.7.1","date":"2026-11-16","bump":"patch","title":"台籃戰情室 v2.7.1 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +9/-0）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +9/-0）"],"files_count":1},{"version":"2.7.0","date":"2026-11-15","bump":"minor","title":"台籃戰情室 v2.7.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +20/-2）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +20/-2）"],"files_count":1},{"version":"2.6.0","date":"2026-11-12","bump":"minor","title":"台籃戰情室 v2.6.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +1/-1）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +1/-1）"],"files_count":1},{"version":"2.5.0","date":"2026-11-12","bump":"minor","title":"台籃戰情室 v2.5.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +20/-2）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +20/-2）"],"files_count":1},{"version":"2.4.0","date":"2026-11-09","bump":"minor","title":"台籃戰情室 v2.4.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +1/-1）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +1/-1）"],"files_count":1},{"version":"2.3.0","date":"2026-11-08","bump":"minor","title":"台籃戰情室 v2.3.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +10/-1）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +10/-1）"],"files_count":1},{"version":"2.2.1","date":"2026-11-08","bump":"patch","title":"台籃戰情室 v2.2.1 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +29/-5）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +29/-5）"],"files_count":1},{"version":"2.2.0","date":"2026-11-08","bump":"minor","title":"台籃戰情室 v2.2.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +89/-2）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +89/-2）"],"files_count":1},{"version":"2.1.0","date":"2026-11-07","bump":"minor","title":"台籃戰情室 v2.1.0 更新","notes":"【視覺樣式】淺色高密度戰情室版面與手機版排版（static/app.css +4/-7）","highlights":["【視覺樣式】淺色高密度戰情室版面與手機版排版（static/app.css +4/-7）","【頁面骨架】聯盟切換、導覽列、版號徽章與視窗骨架（static/index.html +0/-10）","【前端核心】路由、聯盟切換、資料更新頻率列、共用元件與版本視窗（static/js/app.js +2/-12）","【頁面】意見回饋（static/js/page_feedback.js +6/-5）","【頁面】球員排行與各項數據領先者（static/js/page_players.js +11/-7）","【打包匯出】GitHub Pages 單一 HTML 靜態版建置與外洩防護（tools/build_dist.py +7/-4）"],"files_count":6},{"version":"2.0.0","date":"2026-11-06","bump":"major","title":"台籃戰情室 v2.0.0 更新","notes":"例行維護與資料更新","highlights":["例行維護與資料更新"],"files_count":0},{"version":"1.0.0","date":"2026-10-31","bump":"major","title":"台籃戰情室 v1.0.0 初版上線","notes":"P. LEAGUE+ 與 TPBL 分開呈現的台灣職籃數據分析戰情室。","highlights":["聯盟切換：頁首一鍵切換 P. LEAGUE+／TPBL，每一頁只顯示所選聯盟，網址可用 ?lg=plg 或 ?lg=tpbl 直接分享。","今日賽事與賽前預測：即時比分、模型勝率、預測比分／分差／總得分、信心等級與關鍵因素（Elo、近 5 場、主客場、休息天數、攻守表現）。","賽程比分、戰績排行、球隊數據（含 Four Factors、節奏與攻守效率）、球員排行與比賽詳情逐場數據。","模型準確率與檢討：逐場前推回測的命中率、Brier、分差與總分誤差、校準表、Elo 排行與自動調參紀錄；賽前預測在開賽前凍結，賽後誠實對照。"],"files_count":0}]};
 
 </script>
 <script>/* js/app.js */

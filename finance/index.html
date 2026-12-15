@@ -4858,9 +4858,94 @@ a.term:hover {
     saveFunState(st);
     setTimeout(function () { checkAcademyProgress(st, toolId); }, 600);
 
+    // 輕量學習使用量統計（僅於正式公開站點運作，免載入任何外部 SDK；資料庫端 RLS 嚴格限制僅站長可查閱）
+    var TELEM_URL = 'https://iquqalutsrdguuzafupk.supabase.co/rest/v1/rpc/record_academy_usage';
+    var TELEM_KEY = 'sb_publishable_Az6mJt8DTdjxkZOOckdkTw_lFs-Cj59';
+    var TELEM_AUTH_LS = 'sb-iquqalutsrdguuzafupk-auth-token';
+    var telemHost = String((window.location && window.location.hostname) || '').toLowerCase();
+    var telemEnabled = !!(
+      window.location &&
+      window.location.protocol === 'https:' &&
+      telemHost &&
+      telemHost !== 'localhost' &&
+      telemHost !== '127.0.0.1' &&
+      !/\.googlers\.com$/i.test(telemHost) &&
+      !isNavBot() &&
+      typeof fetch === 'function'
+    );
+    var tVisits = 1, tSec = 0, tActs = 0;
+    function readSbJwt() {
+      try {
+        var raw = window.localStorage.getItem(TELEM_AUTH_LS);
+        if (!raw) return '';
+        var parsed = JSON.parse(raw);
+        return (parsed && typeof parsed.access_token === 'string') ? parsed.access_token : '';
+      } catch (e) { return ''; }
+    }
+    function countAcadAchs(funSt) {
+      var pref = (TOOL_MAP[toolId] && TOOL_MAP[toolId].achPrefix) || '';
+      var badges = (funSt && funSt.badges) || {};
+      var ids = Object.keys(badges);
+      var cnt = 0;
+      for (var i = 0; i < ids.length; i++) {
+        var id = ids[i];
+        if (ACAD_ACH[id] && ACAD_ACH[id].tool === toolId) cnt++;
+        else if (pref && id.indexOf(pref) === 0) cnt++;
+      }
+      return cnt;
+    }
+    function flushTelemetry() {
+      if (!telemEnabled || (!tVisits && !tSec && !tActs)) return;
+      var sendV = tVisits, sendS = tSec, sendA = tActs;
+      tVisits = 0; tSec = 0; tActs = 0;
+      try {
+        var lsStu = {};
+        try { lsStu = JSON.parse(window.localStorage.getItem(STU_KEY) || '{}') || {}; } catch (e0) { lsStu = {}; }
+        var ckStu = readStuCookie() || {};
+        var stu = (lsStu && lsStu.uid) ? lsStu : (ckStu && ckStu.uid) ? ckStu : lsStu;
+        var actorId = String(stu.uid || '').trim();
+        if (!actorId) {
+          actorId = 'stu_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+        }
+        if (TEST_UID_RE.test(actorId)) return;
+        var sName = (stu.confirmed === true && stu.name) ? String(stu.name).trim().slice(0, 24) : '';
+        if (sName && TEST_NAMES[sName]) return;
+        var sNo = String(stu.stuNo || '').trim().slice(0, 24);
+        var devKind = (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (window.innerWidth && window.innerWidth <= 820)) ? 'mobile' : 'desktop';
+        var curFun = loadFunState();
+        var jwt = readSbJwt();
+        var payload = JSON.stringify({
+          p_actor_id: actorId,
+          p_academy_id: toolId,
+          p_student_name: sName,
+          p_stu_no: sNo,
+          p_add_visits: sendV,
+          p_add_sec: sendS,
+          p_add_acts: sendA,
+          p_ach_count: countAcadAchs(curFun),
+          p_device_kind: devKind
+        });
+        fetch(TELEM_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': TELEM_KEY,
+            'Authorization': 'Bearer ' + (jwt || TELEM_KEY)
+          },
+          body: payload,
+          keepalive: true
+        }).catch(function () {});
+      } catch (e) { /* 靜默忽略網路或無痕錯誤 */ }
+    }
+    if (telemEnabled) {
+      setTimeout(flushTelemetry, 8000);
+      setInterval(function () { if (!document.hidden) flushTelemetry(); }, 60000);
+    }
+
     // 每 5 秒累計該學院與全校學習時數（含今日學習任務秒數與跨午夜自動重置）
     setInterval(function () {
       if (document.hidden) return;
+      tSec += 5;
       var cur = loadFunState();
       cur.studySec = (cur.studySec || 0) + 5;
       cur.academySec[toolId] = (cur.academySec[toolId] || 0) + 5;
@@ -4883,6 +4968,7 @@ a.term:hover {
       clearTimeout(actTimer);
       actTimer = 0;
       if (!pendingActs && !pendingTrivia) return;
+      tActs += pendingActs;
       var cur = loadFunState();
       cur.academyActs[toolId] = (cur.academyActs[toolId] || 0) + pendingActs;
       if (cur.daily) cur.daily.acts = (+cur.daily.acts || 0) + pendingActs;
@@ -4904,8 +4990,8 @@ a.term:hover {
       }
       if (!actTimer) actTimer = setTimeout(flushActs, 300);
     }, true);
-    window.addEventListener('pagehide', flushActs);
-    document.addEventListener('visibilitychange', function () { if (document.hidden) flushActs(); });
+    window.addEventListener('pagehide', function () { flushActs(); flushTelemetry(); });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) { flushActs(); flushTelemetry(); } });
   }
 
 
@@ -14858,7 +14944,7 @@ FIN.GLOSSARY.push(
 (function () {
   'use strict';
   var FIN = (window.FIN = window.FIN || {});
-  FIN.RELEASES_DATA = {"current_version":"2.12.0","releases":[{"version":"2.12.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+60 / -25 行）"],"files_count":1},{"version":"2.11.1","date":"2026-12-14","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+38 / -6 行）"],"files_count":1},{"version":"2.11.0","date":"2026-12-04","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+395 / -4 行）"],"files_count":1},{"version":"2.10.0","date":"2026-11-26","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+134 / -9 行）"],"files_count":1},{"version":"2.9.0","date":"2026-11-19","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+348 / -117 行）"],"files_count":1},{"version":"2.8.0","date":"2026-11-17","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+10 / -1 行）"],"files_count":1},{"version":"2.7.1","date":"2026-11-16","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+9 / -0 行）"],"files_count":1},{"version":"2.7.0","date":"2026-11-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -2 行）"],"files_count":1},{"version":"2.6.0","date":"2026-11-12","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1 / -1 行）"],"files_count":1},{"version":"2.5.0","date":"2026-11-12","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -2 行）"],"files_count":1},{"version":"2.4.0","date":"2026-11-09","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1 / -1 行）"],"files_count":1},{"version":"2.3.0","date":"2026-11-08","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+10 / -1 行）"],"files_count":1},{"version":"2.2.1","date":"2026-11-08","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+29 / -5 行）"],"files_count":1},{"version":"2.2.0","date":"2026-11-08","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+89 / -2 行）"],"files_count":1},{"version":"2.1.0","date":"2026-11-07","bump":"minor","title":"更新專案檔案、意見回饋、應用啟動（共 12 個檔案）","highlights":["[視覺樣式] 更新 static/css/app.css：財經學院響應式版面、四分院主題色與互動圖表樣式（+16 / -10 行）","[應用啟動] 更新 static/js/app.js：全站搜尋、三層免責聲明視窗與路由分發（+16 / -17 行）","[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+32 / -7 行）","[核心引擎] 更新 static/js/core.js：路由、進度與 XP 儲存、IME 安全快捷鍵與實戰深連結（+0 / -7 行）","[意見回饋] 更新 static/js/feedback.js：三欄位意見回饋表單與歷史紀錄（+4 / -2 行）","[課程閱讀器] 更新 static/js/lesson.js：課程章節導覽、互動圖表掛載、隨堂測驗與台股智慧選股實戰橋接（+12 / -6 行）"],"files_count":12},{"version":"2.0.0","date":"2026-11-06","bump":"major","title":"更新意見信件、意見回饋、校園導覽（共 6 個檔案）","highlights":["[頁面骨架] 更新 static/index.html：財經學院頁面結構、頂部導覽列、免責聲明與腳本載入清單（+4 / -1 行）","[視覺樣式] 更新 static/css/app.css：財經學院響應式版面、四分院主題色與互動圖表樣式（+4 / -2 行）","[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1733 / -12 行）","[核心引擎] 更新 static/js/core.js：路由、進度與 XP 儲存、IME 安全快捷鍵與實戰深連結（+3 / -5 行）","[意見回饋] 更新 static/js/feedback.js：三欄位意見回饋表單與歷史紀錄（+24 / -3 行）","[意見信件] 更新 tools/feedback_mailer.py：意見回饋儲存與寄送 okayell@hotmail.com（+4 / -2 行）"],"files_count":6},{"version":"1.0.0","date":"2026-10-30","bump":"major","title":"財經學院 v1.0.0 初版發布（技術分析 · 基本面 · 籌碼面 · 消息面）","highlights":["四大分院共 46 堂台股核心課程（技術分析 12 課、基本面 12 課、籌碼面 11 課、消息面 11 課），依入門 → 進階 → 實戰三階段編排","內建 38 組純 SVG 互動模擬圖表（K 線、均線、KD、RSI、MACD、布林通道、財報三表、本益比河流圖、三大法人、融資維持率 130% 試算等）","150+ 則台股術語百科（課文首次出現自動標註懸浮卡片）與跨分院綜合測驗＋錯題本","每課無縫串接「台股智慧選股」實戰區深連結，並整合開心學園「🏫 校園」導覽與三層教育免責聲明"],"files_count":28}]};
+  FIN.RELEASES_DATA = {"current_version":"2.13.0","releases":[{"version":"2.13.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+88 / -2 行）"],"files_count":1},{"version":"2.12.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+60 / -25 行）"],"files_count":1},{"version":"2.11.1","date":"2026-12-14","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+38 / -6 行）"],"files_count":1},{"version":"2.11.0","date":"2026-12-04","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+395 / -4 行）"],"files_count":1},{"version":"2.10.0","date":"2026-11-26","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+134 / -9 行）"],"files_count":1},{"version":"2.9.0","date":"2026-11-19","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+348 / -117 行）"],"files_count":1},{"version":"2.8.0","date":"2026-11-17","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+10 / -1 行）"],"files_count":1},{"version":"2.7.1","date":"2026-11-16","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+9 / -0 行）"],"files_count":1},{"version":"2.7.0","date":"2026-11-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -2 行）"],"files_count":1},{"version":"2.6.0","date":"2026-11-12","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1 / -1 行）"],"files_count":1},{"version":"2.5.0","date":"2026-11-12","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -2 行）"],"files_count":1},{"version":"2.4.0","date":"2026-11-09","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1 / -1 行）"],"files_count":1},{"version":"2.3.0","date":"2026-11-08","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+10 / -1 行）"],"files_count":1},{"version":"2.2.1","date":"2026-11-08","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+29 / -5 行）"],"files_count":1},{"version":"2.2.0","date":"2026-11-08","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+89 / -2 行）"],"files_count":1},{"version":"2.1.0","date":"2026-11-07","bump":"minor","title":"更新專案檔案、意見回饋、應用啟動（共 12 個檔案）","highlights":["[視覺樣式] 更新 static/css/app.css：財經學院響應式版面、四分院主題色與互動圖表樣式（+16 / -10 行）","[應用啟動] 更新 static/js/app.js：全站搜尋、三層免責聲明視窗與路由分發（+16 / -17 行）","[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+32 / -7 行）","[核心引擎] 更新 static/js/core.js：路由、進度與 XP 儲存、IME 安全快捷鍵與實戰深連結（+0 / -7 行）","[意見回饋] 更新 static/js/feedback.js：三欄位意見回饋表單與歷史紀錄（+4 / -2 行）","[課程閱讀器] 更新 static/js/lesson.js：課程章節導覽、互動圖表掛載、隨堂測驗與台股智慧選股實戰橋接（+12 / -6 行）"],"files_count":12},{"version":"2.0.0","date":"2026-11-06","bump":"major","title":"更新意見信件、意見回饋、校園導覽（共 6 個檔案）","highlights":["[頁面骨架] 更新 static/index.html：財經學院頁面結構、頂部導覽列、免責聲明與腳本載入清單（+4 / -1 行）","[視覺樣式] 更新 static/css/app.css：財經學院響應式版面、四分院主題色與互動圖表樣式（+4 / -2 行）","[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1733 / -12 行）","[核心引擎] 更新 static/js/core.js：路由、進度與 XP 儲存、IME 安全快捷鍵與實戰深連結（+3 / -5 行）","[意見回饋] 更新 static/js/feedback.js：三欄位意見回饋表單與歷史紀錄（+24 / -3 行）","[意見信件] 更新 tools/feedback_mailer.py：意見回饋儲存與寄送 okayell@hotmail.com（+4 / -2 行）"],"files_count":6},{"version":"1.0.0","date":"2026-10-30","bump":"major","title":"財經學院 v1.0.0 初版發布（技術分析 · 基本面 · 籌碼面 · 消息面）","highlights":["四大分院共 46 堂台股核心課程（技術分析 12 課、基本面 12 課、籌碼面 11 課、消息面 11 課），依入門 → 進階 → 實戰三階段編排","內建 38 組純 SVG 互動模擬圖表（K 線、均線、KD、RSI、MACD、布林通道、財報三表、本益比河流圖、三大法人、融資維持率 130% 試算等）","150+ 則台股術語百科（課文首次出現自動標註懸浮卡片）與跨分院綜合測驗＋錯題本","每課無縫串接「台股智慧選股」實戰區深連結，並整合開心學園「🏫 校園」導覽與三層教育免責聲明"],"files_count":28}]};
 
   var BUMP = {
     major: { badge: 'Major 大改版', cls: 'bad', desc: '進第 1 位數（X.0.0）：整體架構大改版、跨模組大規模升級' },

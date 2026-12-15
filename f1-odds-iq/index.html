@@ -3743,9 +3743,94 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
     saveFunState(st);
     setTimeout(function () { checkAcademyProgress(st, toolId); }, 600);
 
+    // 輕量學習使用量統計（僅於正式公開站點運作，免載入任何外部 SDK；資料庫端 RLS 嚴格限制僅站長可查閱）
+    var TELEM_URL = 'https://iquqalutsrdguuzafupk.supabase.co/rest/v1/rpc/record_academy_usage';
+    var TELEM_KEY = 'sb_publishable_Az6mJt8DTdjxkZOOckdkTw_lFs-Cj59';
+    var TELEM_AUTH_LS = 'sb-iquqalutsrdguuzafupk-auth-token';
+    var telemHost = String((window.location && window.location.hostname) || '').toLowerCase();
+    var telemEnabled = !!(
+      window.location &&
+      window.location.protocol === 'https:' &&
+      telemHost &&
+      telemHost !== 'localhost' &&
+      telemHost !== '127.0.0.1' &&
+      !/\.googlers\.com$/i.test(telemHost) &&
+      !isNavBot() &&
+      typeof fetch === 'function'
+    );
+    var tVisits = 1, tSec = 0, tActs = 0;
+    function readSbJwt() {
+      try {
+        var raw = window.localStorage.getItem(TELEM_AUTH_LS);
+        if (!raw) return '';
+        var parsed = JSON.parse(raw);
+        return (parsed && typeof parsed.access_token === 'string') ? parsed.access_token : '';
+      } catch (e) { return ''; }
+    }
+    function countAcadAchs(funSt) {
+      var pref = (TOOL_MAP[toolId] && TOOL_MAP[toolId].achPrefix) || '';
+      var badges = (funSt && funSt.badges) || {};
+      var ids = Object.keys(badges);
+      var cnt = 0;
+      for (var i = 0; i < ids.length; i++) {
+        var id = ids[i];
+        if (ACAD_ACH[id] && ACAD_ACH[id].tool === toolId) cnt++;
+        else if (pref && id.indexOf(pref) === 0) cnt++;
+      }
+      return cnt;
+    }
+    function flushTelemetry() {
+      if (!telemEnabled || (!tVisits && !tSec && !tActs)) return;
+      var sendV = tVisits, sendS = tSec, sendA = tActs;
+      tVisits = 0; tSec = 0; tActs = 0;
+      try {
+        var lsStu = {};
+        try { lsStu = JSON.parse(window.localStorage.getItem(STU_KEY) || '{}') || {}; } catch (e0) { lsStu = {}; }
+        var ckStu = readStuCookie() || {};
+        var stu = (lsStu && lsStu.uid) ? lsStu : (ckStu && ckStu.uid) ? ckStu : lsStu;
+        var actorId = String(stu.uid || '').trim();
+        if (!actorId) {
+          actorId = 'stu_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+        }
+        if (TEST_UID_RE.test(actorId)) return;
+        var sName = (stu.confirmed === true && stu.name) ? String(stu.name).trim().slice(0, 24) : '';
+        if (sName && TEST_NAMES[sName]) return;
+        var sNo = String(stu.stuNo || '').trim().slice(0, 24);
+        var devKind = (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (window.innerWidth && window.innerWidth <= 820)) ? 'mobile' : 'desktop';
+        var curFun = loadFunState();
+        var jwt = readSbJwt();
+        var payload = JSON.stringify({
+          p_actor_id: actorId,
+          p_academy_id: toolId,
+          p_student_name: sName,
+          p_stu_no: sNo,
+          p_add_visits: sendV,
+          p_add_sec: sendS,
+          p_add_acts: sendA,
+          p_ach_count: countAcadAchs(curFun),
+          p_device_kind: devKind
+        });
+        fetch(TELEM_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': TELEM_KEY,
+            'Authorization': 'Bearer ' + (jwt || TELEM_KEY)
+          },
+          body: payload,
+          keepalive: true
+        }).catch(function () {});
+      } catch (e) { /* 靜默忽略網路或無痕錯誤 */ }
+    }
+    if (telemEnabled) {
+      setTimeout(flushTelemetry, 8000);
+      setInterval(function () { if (!document.hidden) flushTelemetry(); }, 60000);
+    }
+
     // 每 5 秒累計該學院與全校學習時數（含今日學習任務秒數與跨午夜自動重置）
     setInterval(function () {
       if (document.hidden) return;
+      tSec += 5;
       var cur = loadFunState();
       cur.studySec = (cur.studySec || 0) + 5;
       cur.academySec[toolId] = (cur.academySec[toolId] || 0) + 5;
@@ -3768,6 +3853,7 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
       clearTimeout(actTimer);
       actTimer = 0;
       if (!pendingActs && !pendingTrivia) return;
+      tActs += pendingActs;
       var cur = loadFunState();
       cur.academyActs[toolId] = (cur.academyActs[toolId] || 0) + pendingActs;
       if (cur.daily) cur.daily.acts = (+cur.daily.acts || 0) + pendingActs;
@@ -3789,8 +3875,8 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
       }
       if (!actTimer) actTimer = setTimeout(flushActs, 300);
     }, true);
-    window.addEventListener('pagehide', flushActs);
-    document.addEventListener('visibilitychange', function () { if (document.hidden) flushActs(); });
+    window.addEventListener('pagehide', function () { flushActs(); flushTelemetry(); });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) { flushActs(); flushTelemetry(); } });
   }
 
 
@@ -4081,7 +4167,7 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
 
 </script>
 <script>
-window.F1_RELEASES = {"current_version":"1.15.0","releases":[{"version":"1.15.0","date":"2026-12-15","bump":"minor","title":"F1 運彩智庫 v1.15.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +60/-25）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +60/-25）"],"files_count":1},{"version":"1.14.2","date":"2026-12-14","bump":"patch","title":"F1 運彩智庫 v1.14.2 更新","notes":"【部署腳本】systemd 雙服務安裝與啟動腳本（install.sh +7/-23）","highlights":["【部署腳本】systemd 雙服務安裝與啟動腳本（install.sh +7/-23）"],"files_count":1},{"version":"1.14.1","date":"2026-12-14","bump":"patch","title":"F1 運彩智庫 v1.14.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +38/-6）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +38/-6）"],"files_count":1},{"version":"1.14.0","date":"2026-12-04","bump":"minor","title":"F1 運彩智庫 v1.14.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +395/-4）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +395/-4）"],"files_count":1},{"version":"1.13.0","date":"2026-11-26","bump":"minor","title":"F1 運彩智庫 v1.13.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +134/-9）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +134/-9）"],"files_count":1},{"version":"1.12.0","date":"2026-11-19","bump":"minor","title":"F1 運彩智庫 v1.12.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +347/-116）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +347/-116）"],"files_count":1},{"version":"1.11.0","date":"2026-11-17","bump":"minor","title":"F1 運彩智庫 v1.11.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）"],"files_count":1},{"version":"1.10.1","date":"2026-11-16","bump":"patch","title":"F1 運彩智庫 v1.10.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +9/-0）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +9/-0）"],"files_count":1},{"version":"1.10.0","date":"2026-11-15","bump":"minor","title":"F1 運彩智庫 v1.10.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）"],"files_count":1},{"version":"1.9.0","date":"2026-11-12","bump":"minor","title":"F1 運彩智庫 v1.9.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）"],"files_count":1},{"version":"1.8.0","date":"2026-11-12","bump":"minor","title":"F1 運彩智庫 v1.8.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）"],"files_count":1},{"version":"1.7.0","date":"2026-11-09","bump":"minor","title":"F1 運彩智庫 v1.7.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）"],"files_count":1},{"version":"1.6.0","date":"2026-11-08","bump":"minor","title":"F1 運彩智庫 v1.6.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）"],"files_count":1},{"version":"1.5.1","date":"2026-11-08","bump":"patch","title":"F1 運彩智庫 v1.5.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +29/-5）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +29/-5）"],"files_count":1},{"version":"1.5.0","date":"2026-11-08","bump":"minor","title":"F1 運彩智庫 v1.5.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +89/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +89/-2）"],"files_count":1},{"version":"1.4.0","date":"2026-11-07","bump":"minor","title":"F1 運彩智庫 v1.4.0 更新","notes":"【視覺樣式】清爽亮色高密度賽車數據卡片、排行表格與圖表樣式（static/app.css +1/-116）","highlights":["【視覺樣式】清爽亮色高密度賽車數據卡片、排行表格與圖表樣式（static/app.css +1/-116）","【前端核心】路由、IME 安全輸入、單站 22 車遙測彈窗與車手逐站檔案（static/js/app.js +32/-9）","【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +31/-6）","【頁面】下一站／各站車手配對 H2H、奪冠價值與完賽車數大小盤解盤頁（static/js/page_picks.js +2/-2）","【頁面】F1 車手／車隊積分與進階數據排行及領先者專區（static/js/page_stats.js +1/-1）","【頁面】11 支車隊專區：連勝雷達、各站積分與全車隊逐站明細（static/js/page_team.js +2/-2）"],"files_count":7},{"version":"1.3.0","date":"2026-11-06","bump":"minor","title":"F1 運彩智庫 v1.3.0 更新","notes":"【AI 解盤教練】Jetski Direct Connect-RPC 分站配對解盤與賽後檢討教練（ai.py +45/-31）","highlights":["【AI 解盤教練】Jetski Direct Connect-RPC 分站配對解盤與賽後檢討教練（ai.py +45/-31）","【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1302/-176）","【頁面】三欄位極簡意見回饋頁（static/js/page_feedback.js +3/-3）"],"files_count":3},{"version":"1.2.0","date":"2026-10-31","bump":"minor","title":"F1 戰情室 v1.2.0：雙階段抓盤（18:00 初盤首析 ＋ 23:00 尾盤定盤）","notes":"升級每日 18:00 初盤首輪解盤 ＋ 23:00 尾盤定盤重析雙時段機制，同步支援本機校園排程與 GitHub Actions 自動更新。","highlights":["升級每日 18:00 初盤首輪解盤 ＋ 23:00 尾盤定盤重析雙時段機制，同步支援本機校園排程與 GitHub Actions 自動更新。"],"files_count":7},{"version":"1.1.0","date":"2026-10-31","bump":"minor","title":"⚡ GitHub 公開版新增「Jolpica 瀏覽器即時完賽名次／賽程同步」＋ GitHub Actions 全時段防延遲自動更新","notes":"⚡ 打開 GitHub 公開版（okayell.github.io/f1-odds-iq）時，瀏覽器會依台灣時間自動更新練習賽／排位賽完賽狀態，並直接向 Jolpica F1 公開 API 同步最新正賽完賽名次、車手配對 H2H 勝負、完賽台數大小盤與本機注單對獎，同時開放右上角「↻ 即時同步賽果」按鈕。","highlights":["⚡ 打開 GitHub 公開版（okayell.github.io/f1-odds-iq）時，瀏覽器會依台灣時間自動更新練習賽／排位賽完賽狀態，並直接向 Jolpica F1 公開 API 同步最新正賽完賽名次、車手配對 H2H 勝負、完賽台數大小盤與本機注單對獎，同時開放右上角「↻ 即時同步賽果」按鈕。","🛠️ 修復 GitHub Actions 排程延遲導致跳過更新的問題：每次排程觸發一律同步全部運彩實戰館。","🎨 新增專屬學院立體徽章圖示，並同步校園地圖最新版導覽列與道路巡航視窗。"],"files_count":4},{"version":"1.0.3","date":"2026-10-30","bump":"patch","title":"📝 手動新增注單補上欄位標籤與說明","notes":"「📝 注單追蹤」的手動新增表單補上每個欄位的標籤與範例，會依玩法（車手配對／完賽車數／頒獎台）切換提示，並即時試算押中可領回多少；漏填會直接標出欄位。","highlights":["「📝 注單追蹤」的手動新增表單補上每個欄位的標籤與範例，會依玩法（車手配對／完賽車數／頒獎台）切換提示，並即時試算押中可領回多少；漏填會直接標出欄位。","表單上方說明手動注單不會自動對獎、需要正賽結束後自行按「勝／敗」；想自動對獎請從「🎯 本站解盤」卡片按「➕ 加入注單」。","一併發布先前尚未發布的修改：🏫 校園按鈕程式（campus_nav.js）同步，新增 💡 冷知識學院的連結。"],"files_count":4},{"version":"1.0.2","date":"2026-10-30","bump":"patch","title":"📝 加入注單改成三步驟引導：點選押注方向、即時試算可領回金額","notes":"「➕ 加入注單」改成三步驟引導：① 點選你看好的車手（完賽車數盤則點選大／小）→ ② 賠率 → ③ 投注金額；最上方用一句話說明這個玩法怎麼算輸贏，原本看不懂的「盤口類型」「盤口線值 (H2H填0)」「十進位賠率」等欄位拿掉或改成白話說明。","highlights":["「➕ 加入注單」改成三步驟引導：① 點選你看好的車手（完賽車數盤則點選大／小）→ ② 賠率 → ③ 投注金額；最上方用一句話說明這個玩法怎麼算輸贏，原本看不懂的「盤口類型」「盤口線值 (H2H填0)」「十進位賠率」等欄位拿掉或改成白話說明。","點選車手會自動帶入該車手的本站參考賠率，並即時試算「押中可領回多少（含本金、淨賺多少）、沒中損失多少」；投注金額提供 100～5,000 快選，欄位填錯會直接提示並暫停送出。","修正：以前在「下注標的」改填另一位車手，系統仍依模型推薦的車手對獎；現在一律依你點選的方向自動對獎。完賽車數盤會即時說明盤口線怎麼算（例如 17.5 → 18 台以上算大、17 台以下算小；整數盤剛好等於算走水、退回本金）。","GitHub 公開版的注單（只存在這台裝置的瀏覽器）也會在網站更新正賽成績後自動對獎、結算損益。","一併發布先前尚未發布的修改：意見回饋送出時顯示寄送狀態，通知信寄送失敗時提供備援寄送方式（Gmail、Outlook、信箱 App、複製內容、GitHub Issue）。","🏫 校園按鈕程式（campus_nav.js）同步校園地圖最新版：跨工具深連結、校園在線學員狀態與共用回饋寄送。"],"files_count":6},{"version":"1.0.1","date":"2026-10-29","bump":"patch","title":"🏫 校園按鈕：一鍵回到 開心學園校園地圖","notes":"標題列最前面新增「🏫 校園」按鈕，一鍵回到 開心學園校園地圖（https://okayell.github.io/），地圖會標示你剛從 F1 運彩智庫過來；在 Cloudtop 本機版會連到本機的校園地圖。","highlights":["標題列最前面新增「🏫 校園」按鈕，一鍵回到 開心學園校園地圖（https://okayell.github.io/），地圖會標示你剛從 F1 運彩智庫過來；在 Cloudtop 本機版會連到本機的校園地圖。","手機窄螢幕（400px 以下）按鈕縮成圓形圖示，品牌列不會被擠出畫面。"],"files_count":3},{"version":"1.0.0","date":"2026-10-29","bump":"major","title":"F1 運彩智庫 v1.0.0 初版發布","notes":"整合 2026 F1 全賽季各站車手配對盤（H2H）、奪冠／頒獎台合理賠率雷達、完賽車數大小盤、11 支車隊與車手遙測專區、動力單元罰退雷達與逐站自我進化模型。","highlights":["本站大獎賽深度解盤：完整呈現各站台灣時間練習賽／排位賽／正賽時刻表、賽道超車難度與安全車機率、車手配對 H2H 合理賠率 vs 盤口期望值、完賽車數大小盤與奪冠價值雷達。","分站賽果與 11 支車隊／23 位車手專區：一鍵查看每站 22 台賽車起跑位、完賽名次推進、最快單圈與退賽原因，以及車隊雙積分／頒獎台／配對連勝雷達。","動力單元罰退雷達與雙語新聞：結合本季退賽與機械耗損紀錄推估季末罰退風險，並同步聚合 ESPN F1 與中英文即時新聞。","逐站 Walk-Forward 檢討與進化中心：嚴格零偷看（Zero-Lookahead）逐站回測對獎，自動歸納退賽黑天鵝、窄街卡位與熱衰退失誤，動態演進 6 大賽車因子權重。"],"files_count":0}]};
+window.F1_RELEASES = {"current_version":"1.16.0","releases":[{"version":"1.16.0","date":"2026-12-15","bump":"minor","title":"F1 運彩智庫 v1.16.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +88/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +88/-2）"],"files_count":1},{"version":"1.15.0","date":"2026-12-15","bump":"minor","title":"F1 運彩智庫 v1.15.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +60/-25）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +60/-25）"],"files_count":1},{"version":"1.14.2","date":"2026-12-14","bump":"patch","title":"F1 運彩智庫 v1.14.2 更新","notes":"【部署腳本】systemd 雙服務安裝與啟動腳本（install.sh +7/-23）","highlights":["【部署腳本】systemd 雙服務安裝與啟動腳本（install.sh +7/-23）"],"files_count":1},{"version":"1.14.1","date":"2026-12-14","bump":"patch","title":"F1 運彩智庫 v1.14.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +38/-6）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +38/-6）"],"files_count":1},{"version":"1.14.0","date":"2026-12-04","bump":"minor","title":"F1 運彩智庫 v1.14.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +395/-4）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +395/-4）"],"files_count":1},{"version":"1.13.0","date":"2026-11-26","bump":"minor","title":"F1 運彩智庫 v1.13.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +134/-9）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +134/-9）"],"files_count":1},{"version":"1.12.0","date":"2026-11-19","bump":"minor","title":"F1 運彩智庫 v1.12.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +347/-116）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +347/-116）"],"files_count":1},{"version":"1.11.0","date":"2026-11-17","bump":"minor","title":"F1 運彩智庫 v1.11.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）"],"files_count":1},{"version":"1.10.1","date":"2026-11-16","bump":"patch","title":"F1 運彩智庫 v1.10.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +9/-0）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +9/-0）"],"files_count":1},{"version":"1.10.0","date":"2026-11-15","bump":"minor","title":"F1 運彩智庫 v1.10.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）"],"files_count":1},{"version":"1.9.0","date":"2026-11-12","bump":"minor","title":"F1 運彩智庫 v1.9.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）"],"files_count":1},{"version":"1.8.0","date":"2026-11-12","bump":"minor","title":"F1 運彩智庫 v1.8.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）"],"files_count":1},{"version":"1.7.0","date":"2026-11-09","bump":"minor","title":"F1 運彩智庫 v1.7.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）"],"files_count":1},{"version":"1.6.0","date":"2026-11-08","bump":"minor","title":"F1 運彩智庫 v1.6.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）"],"files_count":1},{"version":"1.5.1","date":"2026-11-08","bump":"patch","title":"F1 運彩智庫 v1.5.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +29/-5）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +29/-5）"],"files_count":1},{"version":"1.5.0","date":"2026-11-08","bump":"minor","title":"F1 運彩智庫 v1.5.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +89/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +89/-2）"],"files_count":1},{"version":"1.4.0","date":"2026-11-07","bump":"minor","title":"F1 運彩智庫 v1.4.0 更新","notes":"【視覺樣式】清爽亮色高密度賽車數據卡片、排行表格與圖表樣式（static/app.css +1/-116）","highlights":["【視覺樣式】清爽亮色高密度賽車數據卡片、排行表格與圖表樣式（static/app.css +1/-116）","【前端核心】路由、IME 安全輸入、單站 22 車遙測彈窗與車手逐站檔案（static/js/app.js +32/-9）","【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +31/-6）","【頁面】下一站／各站車手配對 H2H、奪冠價值與完賽車數大小盤解盤頁（static/js/page_picks.js +2/-2）","【頁面】F1 車手／車隊積分與進階數據排行及領先者專區（static/js/page_stats.js +1/-1）","【頁面】11 支車隊專區：連勝雷達、各站積分與全車隊逐站明細（static/js/page_team.js +2/-2）"],"files_count":7},{"version":"1.3.0","date":"2026-11-06","bump":"minor","title":"F1 運彩智庫 v1.3.0 更新","notes":"【AI 解盤教練】Jetski Direct Connect-RPC 分站配對解盤與賽後檢討教練（ai.py +45/-31）","highlights":["【AI 解盤教練】Jetski Direct Connect-RPC 分站配對解盤與賽後檢討教練（ai.py +45/-31）","【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1302/-176）","【頁面】三欄位極簡意見回饋頁（static/js/page_feedback.js +3/-3）"],"files_count":3},{"version":"1.2.0","date":"2026-10-31","bump":"minor","title":"F1 戰情室 v1.2.0：雙階段抓盤（18:00 初盤首析 ＋ 23:00 尾盤定盤）","notes":"升級每日 18:00 初盤首輪解盤 ＋ 23:00 尾盤定盤重析雙時段機制，同步支援本機校園排程與 GitHub Actions 自動更新。","highlights":["升級每日 18:00 初盤首輪解盤 ＋ 23:00 尾盤定盤重析雙時段機制，同步支援本機校園排程與 GitHub Actions 自動更新。"],"files_count":7},{"version":"1.1.0","date":"2026-10-31","bump":"minor","title":"⚡ GitHub 公開版新增「Jolpica 瀏覽器即時完賽名次／賽程同步」＋ GitHub Actions 全時段防延遲自動更新","notes":"⚡ 打開 GitHub 公開版（okayell.github.io/f1-odds-iq）時，瀏覽器會依台灣時間自動更新練習賽／排位賽完賽狀態，並直接向 Jolpica F1 公開 API 同步最新正賽完賽名次、車手配對 H2H 勝負、完賽台數大小盤與本機注單對獎，同時開放右上角「↻ 即時同步賽果」按鈕。","highlights":["⚡ 打開 GitHub 公開版（okayell.github.io/f1-odds-iq）時，瀏覽器會依台灣時間自動更新練習賽／排位賽完賽狀態，並直接向 Jolpica F1 公開 API 同步最新正賽完賽名次、車手配對 H2H 勝負、完賽台數大小盤與本機注單對獎，同時開放右上角「↻ 即時同步賽果」按鈕。","🛠️ 修復 GitHub Actions 排程延遲導致跳過更新的問題：每次排程觸發一律同步全部運彩實戰館。","🎨 新增專屬學院立體徽章圖示，並同步校園地圖最新版導覽列與道路巡航視窗。"],"files_count":4},{"version":"1.0.3","date":"2026-10-30","bump":"patch","title":"📝 手動新增注單補上欄位標籤與說明","notes":"「📝 注單追蹤」的手動新增表單補上每個欄位的標籤與範例，會依玩法（車手配對／完賽車數／頒獎台）切換提示，並即時試算押中可領回多少；漏填會直接標出欄位。","highlights":["「📝 注單追蹤」的手動新增表單補上每個欄位的標籤與範例，會依玩法（車手配對／完賽車數／頒獎台）切換提示，並即時試算押中可領回多少；漏填會直接標出欄位。","表單上方說明手動注單不會自動對獎、需要正賽結束後自行按「勝／敗」；想自動對獎請從「🎯 本站解盤」卡片按「➕ 加入注單」。","一併發布先前尚未發布的修改：🏫 校園按鈕程式（campus_nav.js）同步，新增 💡 冷知識學院的連結。"],"files_count":4},{"version":"1.0.2","date":"2026-10-30","bump":"patch","title":"📝 加入注單改成三步驟引導：點選押注方向、即時試算可領回金額","notes":"「➕ 加入注單」改成三步驟引導：① 點選你看好的車手（完賽車數盤則點選大／小）→ ② 賠率 → ③ 投注金額；最上方用一句話說明這個玩法怎麼算輸贏，原本看不懂的「盤口類型」「盤口線值 (H2H填0)」「十進位賠率」等欄位拿掉或改成白話說明。","highlights":["「➕ 加入注單」改成三步驟引導：① 點選你看好的車手（完賽車數盤則點選大／小）→ ② 賠率 → ③ 投注金額；最上方用一句話說明這個玩法怎麼算輸贏，原本看不懂的「盤口類型」「盤口線值 (H2H填0)」「十進位賠率」等欄位拿掉或改成白話說明。","點選車手會自動帶入該車手的本站參考賠率，並即時試算「押中可領回多少（含本金、淨賺多少）、沒中損失多少」；投注金額提供 100～5,000 快選，欄位填錯會直接提示並暫停送出。","修正：以前在「下注標的」改填另一位車手，系統仍依模型推薦的車手對獎；現在一律依你點選的方向自動對獎。完賽車數盤會即時說明盤口線怎麼算（例如 17.5 → 18 台以上算大、17 台以下算小；整數盤剛好等於算走水、退回本金）。","GitHub 公開版的注單（只存在這台裝置的瀏覽器）也會在網站更新正賽成績後自動對獎、結算損益。","一併發布先前尚未發布的修改：意見回饋送出時顯示寄送狀態，通知信寄送失敗時提供備援寄送方式（Gmail、Outlook、信箱 App、複製內容、GitHub Issue）。","🏫 校園按鈕程式（campus_nav.js）同步校園地圖最新版：跨工具深連結、校園在線學員狀態與共用回饋寄送。"],"files_count":6},{"version":"1.0.1","date":"2026-10-29","bump":"patch","title":"🏫 校園按鈕：一鍵回到 開心學園校園地圖","notes":"標題列最前面新增「🏫 校園」按鈕，一鍵回到 開心學園校園地圖（https://okayell.github.io/），地圖會標示你剛從 F1 運彩智庫過來；在 Cloudtop 本機版會連到本機的校園地圖。","highlights":["標題列最前面新增「🏫 校園」按鈕，一鍵回到 開心學園校園地圖（https://okayell.github.io/），地圖會標示你剛從 F1 運彩智庫過來；在 Cloudtop 本機版會連到本機的校園地圖。","手機窄螢幕（400px 以下）按鈕縮成圓形圖示，品牌列不會被擠出畫面。"],"files_count":3},{"version":"1.0.0","date":"2026-10-29","bump":"major","title":"F1 運彩智庫 v1.0.0 初版發布","notes":"整合 2026 F1 全賽季各站車手配對盤（H2H）、奪冠／頒獎台合理賠率雷達、完賽車數大小盤、11 支車隊與車手遙測專區、動力單元罰退雷達與逐站自我進化模型。","highlights":["本站大獎賽深度解盤：完整呈現各站台灣時間練習賽／排位賽／正賽時刻表、賽道超車難度與安全車機率、車手配對 H2H 合理賠率 vs 盤口期望值、完賽車數大小盤與奪冠價值雷達。","分站賽果與 11 支車隊／23 位車手專區：一鍵查看每站 22 台賽車起跑位、完賽名次推進、最快單圈與退賽原因，以及車隊雙積分／頒獎台／配對連勝雷達。","動力單元罰退雷達與雙語新聞：結合本季退賽與機械耗損紀錄推估季末罰退風險，並同步聚合 ESPN F1 與中英文即時新聞。","逐站 Walk-Forward 檢討與進化中心：嚴格零偷看（Zero-Lookahead）逐站回測對獎，自動歸納退賽黑天鵝、窄街卡位與熱衰退失誤，動態演進 6 大賽車因子權重。"],"files_count":0}]};
 
 </script>
 <script>

@@ -3157,9 +3157,94 @@ window.__STATIC_SINGLE_FILE__ = true;
     saveFunState(st);
     setTimeout(function () { checkAcademyProgress(st, toolId); }, 600);
 
+    // 輕量學習使用量統計（僅於正式公開站點運作，免載入任何外部 SDK；資料庫端 RLS 嚴格限制僅站長可查閱）
+    var TELEM_URL = 'https://iquqalutsrdguuzafupk.supabase.co/rest/v1/rpc/record_academy_usage';
+    var TELEM_KEY = 'sb_publishable_Az6mJt8DTdjxkZOOckdkTw_lFs-Cj59';
+    var TELEM_AUTH_LS = 'sb-iquqalutsrdguuzafupk-auth-token';
+    var telemHost = String((window.location && window.location.hostname) || '').toLowerCase();
+    var telemEnabled = !!(
+      window.location &&
+      window.location.protocol === 'https:' &&
+      telemHost &&
+      telemHost !== 'localhost' &&
+      telemHost !== '127.0.0.1' &&
+      !/\.googlers\.com$/i.test(telemHost) &&
+      !isNavBot() &&
+      typeof fetch === 'function'
+    );
+    var tVisits = 1, tSec = 0, tActs = 0;
+    function readSbJwt() {
+      try {
+        var raw = window.localStorage.getItem(TELEM_AUTH_LS);
+        if (!raw) return '';
+        var parsed = JSON.parse(raw);
+        return (parsed && typeof parsed.access_token === 'string') ? parsed.access_token : '';
+      } catch (e) { return ''; }
+    }
+    function countAcadAchs(funSt) {
+      var pref = (TOOL_MAP[toolId] && TOOL_MAP[toolId].achPrefix) || '';
+      var badges = (funSt && funSt.badges) || {};
+      var ids = Object.keys(badges);
+      var cnt = 0;
+      for (var i = 0; i < ids.length; i++) {
+        var id = ids[i];
+        if (ACAD_ACH[id] && ACAD_ACH[id].tool === toolId) cnt++;
+        else if (pref && id.indexOf(pref) === 0) cnt++;
+      }
+      return cnt;
+    }
+    function flushTelemetry() {
+      if (!telemEnabled || (!tVisits && !tSec && !tActs)) return;
+      var sendV = tVisits, sendS = tSec, sendA = tActs;
+      tVisits = 0; tSec = 0; tActs = 0;
+      try {
+        var lsStu = {};
+        try { lsStu = JSON.parse(window.localStorage.getItem(STU_KEY) || '{}') || {}; } catch (e0) { lsStu = {}; }
+        var ckStu = readStuCookie() || {};
+        var stu = (lsStu && lsStu.uid) ? lsStu : (ckStu && ckStu.uid) ? ckStu : lsStu;
+        var actorId = String(stu.uid || '').trim();
+        if (!actorId) {
+          actorId = 'stu_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+        }
+        if (TEST_UID_RE.test(actorId)) return;
+        var sName = (stu.confirmed === true && stu.name) ? String(stu.name).trim().slice(0, 24) : '';
+        if (sName && TEST_NAMES[sName]) return;
+        var sNo = String(stu.stuNo || '').trim().slice(0, 24);
+        var devKind = (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (window.innerWidth && window.innerWidth <= 820)) ? 'mobile' : 'desktop';
+        var curFun = loadFunState();
+        var jwt = readSbJwt();
+        var payload = JSON.stringify({
+          p_actor_id: actorId,
+          p_academy_id: toolId,
+          p_student_name: sName,
+          p_stu_no: sNo,
+          p_add_visits: sendV,
+          p_add_sec: sendS,
+          p_add_acts: sendA,
+          p_ach_count: countAcadAchs(curFun),
+          p_device_kind: devKind
+        });
+        fetch(TELEM_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': TELEM_KEY,
+            'Authorization': 'Bearer ' + (jwt || TELEM_KEY)
+          },
+          body: payload,
+          keepalive: true
+        }).catch(function () {});
+      } catch (e) { /* 靜默忽略網路或無痕錯誤 */ }
+    }
+    if (telemEnabled) {
+      setTimeout(flushTelemetry, 8000);
+      setInterval(function () { if (!document.hidden) flushTelemetry(); }, 60000);
+    }
+
     // 每 5 秒累計該學院與全校學習時數（含今日學習任務秒數與跨午夜自動重置）
     setInterval(function () {
       if (document.hidden) return;
+      tSec += 5;
       var cur = loadFunState();
       cur.studySec = (cur.studySec || 0) + 5;
       cur.academySec[toolId] = (cur.academySec[toolId] || 0) + 5;
@@ -3182,6 +3267,7 @@ window.__STATIC_SINGLE_FILE__ = true;
       clearTimeout(actTimer);
       actTimer = 0;
       if (!pendingActs && !pendingTrivia) return;
+      tActs += pendingActs;
       var cur = loadFunState();
       cur.academyActs[toolId] = (cur.academyActs[toolId] || 0) + pendingActs;
       if (cur.daily) cur.daily.acts = (+cur.daily.acts || 0) + pendingActs;
@@ -3203,8 +3289,8 @@ window.__STATIC_SINGLE_FILE__ = true;
       }
       if (!actTimer) actTimer = setTimeout(flushActs, 300);
     }, true);
-    window.addEventListener('pagehide', flushActs);
-    document.addEventListener('visibilitychange', function () { if (document.hidden) flushActs(); });
+    window.addEventListener('pagehide', function () { flushActs(); flushTelemetry(); });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) { flushActs(); flushTelemetry(); } });
   }
 
 
@@ -3497,8 +3583,16 @@ window.__STATIC_SINGLE_FILE__ = true;
 // === js/releases.js ===
 // Auto-generated by tools/release_mgr.py
 window.WEIQI_RELEASES = {
-  "current_version": "1.3.0",
+  "current_version": "1.4.0",
   "releases": [
+    {
+      "version": "1.4.0",
+      "date": "2026-12-15 09:45",
+      "title": "圍棋學院 v1.4.0 更新",
+      "changes": [
+        "棋盤、規則引擎、死活題庫與棋譜功能更新"
+      ]
+    },
     {
       "version": "1.3.0",
       "date": "2026-12-15 07:57",
@@ -3536,7 +3630,7 @@ window.WEIQI_RELEASES = {
       ]
     }
   ],
-  "last_fingerprint": "5d3079bd6ff557b2"
+  "last_fingerprint": "796e7b443eafc604"
 };
 
 
