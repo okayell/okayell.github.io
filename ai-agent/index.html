@@ -3537,6 +3537,65 @@ window.__STATIC_SINGLE_FILE__ = true;
   var _navPixelBooted = false;
   var _navGa4Booted = false;
   var _navTrackConvFn = null;
+  var _navShowRetBarFn = null;
+  function getLangDueCount(toolId) {
+    try {
+      var key = toolId === 'english' ? 'es.state.v1' : (toolId === 'japanese' ? 'ja.state.v1' : (toolId === 'korean' ? 'ko.state.v1' : ''));
+      if (!key) return 0;
+      var raw = window.localStorage.getItem(key);
+      if (!raw) return 0;
+      var st = JSON.parse(raw);
+      var vocab = (st && st.vocab && typeof st.vocab === 'object') ? st.vocab : {};
+      var keys = Object.keys(vocab);
+      if (!keys.length) return 0;
+      var now = Date.now();
+      var tw = new Date(now + 8 * 3600 * 1000);
+      var todayStr = tw.getUTCFullYear() + '-' + ('0' + (tw.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + tw.getUTCDate()).slice(-2);
+      var due = 0;
+      for (var i = 0; i < keys.length; i++) {
+        var v = vocab[keys[i]];
+        if (!v || v.deleted) continue;
+        if (toolId === 'korean') {
+          var dStr = String(v.due || '0000-00-00');
+          if (dStr <= todayStr) due++;
+        } else {
+          var dMs = (v.srs && +v.srs.due) || 0;
+          if (dMs <= now) due++;
+        }
+      }
+      return due;
+    } catch (e) { return 0; }
+  }
+  function injectLangDuePill(toolId) {
+    if (toolId !== 'english' && toolId !== 'japanese' && toolId !== 'korean') return;
+    var homeBtn = document.querySelector('[data-campus-home]');
+    if (!homeBtn || !homeBtn.parentNode) return;
+    var pill = document.getElementById('campusLangDuePill');
+    function refresh() {
+      var due = getLangDueCount(toolId);
+      var onReview = /^#\/review\b/i.test((window.location && window.location.hash) || '');
+      if (due <= 0 || onReview) {
+        if (pill) pill.hidden = true;
+        return;
+      }
+      if (!pill) {
+        pill = document.createElement('a');
+        pill.id = 'campusLangDuePill';
+        pill.className = 'campus-due-pill';
+        pill.href = '#/review';
+        if (homeBtn.getAttribute('data-campus-theme') === 'dark') pill.setAttribute('data-campus-theme', 'dark');
+        var anchor = document.querySelector('.campus-guest-pill') || homeBtn;
+        if (anchor.nextSibling) anchor.parentNode.insertBefore(pill, anchor.nextSibling);
+        else anchor.parentNode.appendChild(pill);
+      }
+      pill.hidden = false;
+      pill.title = '你有 ' + due + ' 個到期單字待複習，點擊 60 秒快速複習保連擊';
+      pill.textContent = '🔁 待複習 ' + (due > 99 ? '99+' : due);
+    }
+    refresh();
+    window.addEventListener('hashchange', refresh);
+    setInterval(function () { if (!document.hidden) refresh(); }, 15000);
+  }
   function navCleanUtm(v, maxLen) {
     return String(v || '').trim().toLowerCase().replace(/[^a-z0-9_.:/-]+/g, '').slice(0, maxLen || 48);
   }
@@ -5389,7 +5448,22 @@ window.__STATIC_SINGLE_FILE__ = true;
     '.cn-inv-t-no{flex:0 0 auto;height:34px;padding:0 14px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc;color:#475569;font:700 13px/1 inherit;cursor:pointer}',
     '.cn-inv-t-no:hover{background:#e2e8f0;color:#0f172a}',
     '@media (max-width:640px){.cn-inv-stack{top:56px;right:10px;width:calc(100vw - 20px)}}',
-    '@media print{.campus-home,.campus-acad-bar,.cfb-box,.campus-ach-toast,.campus-name-gate-backdrop,.campus-xmas-snow,.campus-xmas-santa,.ch-xmas-hat,.cn-inv-stack,.cn-inv-box{display:none!important}}',
+    '.campus-due-pill{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 9px;margin-right:6px;border-radius:999px;border:1px solid #fdba74;background:#fff7ed;color:#c2410c;font:800 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC",sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer;transition:transform .12s,background .15s}',
+    '.campus-due-pill:hover{background:#ffedd5;transform:translateY(-1px)}',
+    '.campus-due-pill[data-campus-theme="dark"]{background:rgba(251,146,60,.18);border-color:rgba(251,146,60,.52);color:#fed7aa}',
+    '.campus-due-pill[hidden]{display:none!important}',
+    '.cn-ret-bar{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147482960;display:flex;align-items:center;gap:10px;max-width:min(680px,calc(100vw - 20px));padding:10px 12px 10px 14px;border-radius:14px;background:rgba(15,23,42,.95);color:#f8fafc;border:1px solid rgba(45,212,191,.42);box-shadow:0 14px 36px rgba(15,23,42,.34);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC",sans-serif;font-size:13px;line-height:1.45;backdrop-filter:blur(10px)}',
+    '.cn-ret-bar.is-iab{border-color:rgba(251,191,36,.52);background:rgba(30,41,59,.96)}',
+    '.cn-ret-txt{flex:1 1 auto;min-width:0}',
+    '.cn-ret-txt b{color:#fde68a;font-weight:800}',
+    '.cn-ret-acts{display:flex;align-items:center;gap:6px;flex:none}',
+    '.cn-ret-btn{height:32px;padding:0 12px;border-radius:999px;border:0;background:#14b8a6;color:#042f2e;font:800 12.5px/1 inherit;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:4px}',
+    '.cn-ret-btn:hover{background:#2dd4bf}',
+    '.cn-ret-bar.is-iab .cn-ret-btn{background:#fbbf24;color:#451a03}',
+    '.cn-ret-x{width:28px;height:28px;border-radius:999px;border:1px solid rgba(148,163,184,.35);background:transparent;color:#cbd5e1;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:none}',
+    '.cn-ret-x:hover{background:rgba(148,163,184,.2);color:#fff}',
+    '@media (max-width:640px){.campus-due-pill{padding:0 7px;font-size:11.5px;margin-right:4px}.cn-ret-bar{flex-wrap:wrap;padding:10px 12px;gap:8px;font-size:12.5px}.cn-ret-acts{width:100%;justify-content:flex-end}}',
+    '@media print{.campus-home,.campus-acad-bar,.campus-due-pill,.cn-ret-bar,.cfb-box,.campus-ach-toast,.campus-name-gate-backdrop,.campus-xmas-snow,.campus-xmas-santa,.ch-xmas-hat,.cn-inv-stack,.cn-inv-box{display:none!important}}',
   ].join('');
 
   var DEFAULT_FB_EMAIL = 'okayell@hotmail.com';
@@ -6296,12 +6370,95 @@ window.__STATIC_SINGLE_FILE__ = true;
       postTelemetry(CONV_URL, payload, jwt, null);
     }
     _navTrackConvFn = trackNavConversion;
+    var RET_DISMISS_LS = 'okayell.campus.ret_dismiss.v1';
+    var IAB_DISMISS_LS = 'okayell.campus.iab_dismiss.v1';
+    var retBarShown = false;
+    function detectInAppBrowser() {
+      try {
+        var ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+        return /FBAN|FBAV|FB_IAB|Line\/|Instagram|Threads|MicroMessenger/i.test(ua);
+      } catch (e) { return false; }
+    }
+    function readDismissTs(k) {
+      try { return +(window.localStorage.getItem(k) || 0) || 0; } catch (e) { return 0; }
+    }
+    function writeDismissTs(k) {
+      try { window.localStorage.setItem(k, String(Date.now())); } catch (e) { /* ignore */ }
+    }
+    function showRetentionBarInternal(mode, forceShow) {
+      if (!document.body) return false;
+      if (!forceShow) {
+        var sp = (window.location && window.location.search) || '';
+        if (/[?&](shot|nomodal|bot)=1\b/i.test(sp)) return false;
+        if (retBarShown || document.getElementById('cnRetBar')) return false;
+      }
+      var old = document.getElementById('cnRetBar');
+      if (old) old.remove();
+      var info = TOOL_MAP[toolId] || { name: '開心學園', icon: '🏫' };
+      var isIab = mode === 'iab';
+      if (!forceShow) {
+        if (isIab && Date.now() - readDismissTs(IAB_DISMISS_LS) < 7 * 86400 * 1000) return false;
+        if (!isIab && Date.now() - readDismissTs(RET_DISMISS_LS) < 24 * 3600 * 1000) return false;
+        if (!isIab && readSbJwt()) return false;
+      }
+      retBarShown = true;
+      var bar = document.createElement('div');
+      bar.id = 'cnRetBar';
+      bar.className = 'cn-ret-bar' + (isIab ? ' is-iab' : '');
+      bar.setAttribute('role', 'region');
+      bar.setAttribute('aria-label', isIab ? '外開瀏覽器提醒' : '保存學習進度提醒');
+      if (isIab) {
+        bar.innerHTML =
+          '<div class="cn-ret-txt">📱 你正在 App 內建瀏覽器開啟，紀錄容易遺失！點右上角<b>「⋯ → 以 Safari / Chrome 開啟」</b>就能永久保存並加到主畫面。</div>' +
+          '<div class="cn-ret-acts">' +
+            '<button type="button" class="cn-ret-btn" data-cnret="copy">📋 複製網址</button>' +
+            '<button type="button" class="cn-ret-x" data-cnret="close" aria-label="關閉">✕</button>' +
+          '</div>';
+      } else {
+        var actShow = Math.max(cumActs, 1);
+        var loginHref = campusBase() + '?login=1&from=' + encodeURIComponent(toolId);
+        bar.innerHTML =
+          '<div class="cn-ret-txt">🔥 你剛在<b>「' + fbEsc(info.name) + '」</b>完成 ' + actShow + ' 次練習！1 鍵登入保存進度＋領 <b>+15 點</b>，明天直接從這裡續讀。</div>' +
+          '<div class="cn-ret-acts">' +
+            '<a class="cn-ret-btn" data-cnret="login" href="' + fbEsc(loginHref) + '">☁️ 1 鍵保存進度</a>' +
+            '<button type="button" class="cn-ret-x" data-cnret="close" aria-label="關閉">✕</button>' +
+          '</div>';
+      }
+      bar.addEventListener('click', function (ev) {
+        var b = ev.target && ev.target.closest ? ev.target.closest('[data-cnret]') : null;
+        if (!b) return;
+        var a = b.getAttribute('data-cnret');
+        if (a === 'close') {
+          writeDismissTs(isIab ? IAB_DISMISS_LS : RET_DISMISS_LS);
+          bar.remove();
+        } else if (a === 'copy') {
+          var u = currentShareUrl(toolId);
+          fbCopyText(u).then(function (ok) {
+            showNavToast(ok ? '已複製網址！貼到 Chrome / Safari 開啟即可保存進度並加入桌面' : u, '已複製網址', '📋');
+          });
+          trackNavConversion('retention_cta', { academyId: toolId, surface: 'iab_copy' });
+        } else if (a === 'login') {
+          markInternalNav();
+          trackNavConversion('retention_cta', { academyId: toolId, surface: 'academy_bar_login' });
+        }
+      });
+      document.body.appendChild(bar);
+      return true;
+    }
+    _navShowRetBarFn = function (mode) { return showRetentionBarInternal(mode || 'login', true); };
     function maybeTriggerNavDeepEngage() {
-      if (deepEngageSent || !humanSeen) return;
-      if (cumSec >= 60 && cumActs >= 3) {
+      if (!humanSeen) return;
+      if (!deepEngageSent && cumSec >= 60 && cumActs >= 3) {
         deepEngageSent = true;
         try { window.sessionStorage.setItem('okayell.campus.ev_de_' + toolId, '1'); } catch (e0) { /* ignore */ }
         trackNavConversion('deep_engage', { academyId: toolId, surface: 'auto_60s_3acts' });
+      }
+      if (!retBarShown) {
+        if (detectInAppBrowser() && (cumActs >= 2 || cumSec >= 20)) {
+          showRetentionBarInternal('iab', false);
+        } else if (!readSbJwt() && (cumActs >= 5 || cumSec >= 90)) {
+          showRetentionBarInternal('login', false);
+        }
       }
     }
     function countAcadAchs(funSt) {
@@ -6811,6 +6968,7 @@ window.__STATIC_SINGLE_FILE__ = true;
     initNavSeasonal();
     injectAcademyLineShare(toolId);
     ensureAcademyNameGate(toolId);
+    injectLangDuePill(toolId);
     wrapFeedbackFetch();
     recordVisit(toolId);
     startAcademyPresenceLoop(toolId);
@@ -7445,6 +7603,8 @@ window.__STATIC_SINGLE_FILE__ = true;
       };
     },
     getAttribution: navGetUtm,
+    getLangDueCount: getLangDueCount,
+    showRetentionBar: function (mode) { return _navShowRetBarFn ? _navShowRetBarFn(mode) : false; },
     trackConversion: function (ev, opts) { return _navTrackConvFn ? _navTrackConvFn(ev, opts) : null; }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
@@ -7455,9 +7615,17 @@ window.__STATIC_SINGLE_FILE__ = true;
 // === js/releases.js ===
 // Auto-generated by tools/release_mgr.py
 window.AI_PLAYBOOK_RELEASES = {
-  "current_version": "1.25.0",
-  "last_fingerprint": "6686e923596cfd95",
+  "current_version": "1.26.0",
+  "last_fingerprint": "e450dc4f38b31c24",
   "releases": [
+    {
+      "version": "1.26.0",
+      "date": "2026-12-18 00:37",
+      "title": "AI 工程實戰學院 v1.26.0 教材與實驗室更新",
+      "changes": [
+        "優化 AI 工程實戰專章圖解、互動實驗室與速查範本"
+      ]
+    },
     {
       "version": "1.25.0",
       "date": "2026-12-17 16:51",

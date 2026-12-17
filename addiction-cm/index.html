@@ -2949,6 +2949,65 @@ a.term:hover {
   var _navPixelBooted = false;
   var _navGa4Booted = false;
   var _navTrackConvFn = null;
+  var _navShowRetBarFn = null;
+  function getLangDueCount(toolId) {
+    try {
+      var key = toolId === 'english' ? 'es.state.v1' : (toolId === 'japanese' ? 'ja.state.v1' : (toolId === 'korean' ? 'ko.state.v1' : ''));
+      if (!key) return 0;
+      var raw = window.localStorage.getItem(key);
+      if (!raw) return 0;
+      var st = JSON.parse(raw);
+      var vocab = (st && st.vocab && typeof st.vocab === 'object') ? st.vocab : {};
+      var keys = Object.keys(vocab);
+      if (!keys.length) return 0;
+      var now = Date.now();
+      var tw = new Date(now + 8 * 3600 * 1000);
+      var todayStr = tw.getUTCFullYear() + '-' + ('0' + (tw.getUTCMonth() + 1)).slice(-2) + '-' + ('0' + tw.getUTCDate()).slice(-2);
+      var due = 0;
+      for (var i = 0; i < keys.length; i++) {
+        var v = vocab[keys[i]];
+        if (!v || v.deleted) continue;
+        if (toolId === 'korean') {
+          var dStr = String(v.due || '0000-00-00');
+          if (dStr <= todayStr) due++;
+        } else {
+          var dMs = (v.srs && +v.srs.due) || 0;
+          if (dMs <= now) due++;
+        }
+      }
+      return due;
+    } catch (e) { return 0; }
+  }
+  function injectLangDuePill(toolId) {
+    if (toolId !== 'english' && toolId !== 'japanese' && toolId !== 'korean') return;
+    var homeBtn = document.querySelector('[data-campus-home]');
+    if (!homeBtn || !homeBtn.parentNode) return;
+    var pill = document.getElementById('campusLangDuePill');
+    function refresh() {
+      var due = getLangDueCount(toolId);
+      var onReview = /^#\/review\b/i.test((window.location && window.location.hash) || '');
+      if (due <= 0 || onReview) {
+        if (pill) pill.hidden = true;
+        return;
+      }
+      if (!pill) {
+        pill = document.createElement('a');
+        pill.id = 'campusLangDuePill';
+        pill.className = 'campus-due-pill';
+        pill.href = '#/review';
+        if (homeBtn.getAttribute('data-campus-theme') === 'dark') pill.setAttribute('data-campus-theme', 'dark');
+        var anchor = document.querySelector('.campus-guest-pill') || homeBtn;
+        if (anchor.nextSibling) anchor.parentNode.insertBefore(pill, anchor.nextSibling);
+        else anchor.parentNode.appendChild(pill);
+      }
+      pill.hidden = false;
+      pill.title = '你有 ' + due + ' 個到期單字待複習，點擊 60 秒快速複習保連擊';
+      pill.textContent = '🔁 待複習 ' + (due > 99 ? '99+' : due);
+    }
+    refresh();
+    window.addEventListener('hashchange', refresh);
+    setInterval(function () { if (!document.hidden) refresh(); }, 15000);
+  }
   function navCleanUtm(v, maxLen) {
     return String(v || '').trim().toLowerCase().replace(/[^a-z0-9_.:/-]+/g, '').slice(0, maxLen || 48);
   }
@@ -4801,7 +4860,22 @@ a.term:hover {
     '.cn-inv-t-no{flex:0 0 auto;height:34px;padding:0 14px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc;color:#475569;font:700 13px/1 inherit;cursor:pointer}',
     '.cn-inv-t-no:hover{background:#e2e8f0;color:#0f172a}',
     '@media (max-width:640px){.cn-inv-stack{top:56px;right:10px;width:calc(100vw - 20px)}}',
-    '@media print{.campus-home,.campus-acad-bar,.cfb-box,.campus-ach-toast,.campus-name-gate-backdrop,.campus-xmas-snow,.campus-xmas-santa,.ch-xmas-hat,.cn-inv-stack,.cn-inv-box{display:none!important}}',
+    '.campus-due-pill{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 9px;margin-right:6px;border-radius:999px;border:1px solid #fdba74;background:#fff7ed;color:#c2410c;font:800 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC",sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer;transition:transform .12s,background .15s}',
+    '.campus-due-pill:hover{background:#ffedd5;transform:translateY(-1px)}',
+    '.campus-due-pill[data-campus-theme="dark"]{background:rgba(251,146,60,.18);border-color:rgba(251,146,60,.52);color:#fed7aa}',
+    '.campus-due-pill[hidden]{display:none!important}',
+    '.cn-ret-bar{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:2147482960;display:flex;align-items:center;gap:10px;max-width:min(680px,calc(100vw - 20px));padding:10px 12px 10px 14px;border-radius:14px;background:rgba(15,23,42,.95);color:#f8fafc;border:1px solid rgba(45,212,191,.42);box-shadow:0 14px 36px rgba(15,23,42,.34);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC",sans-serif;font-size:13px;line-height:1.45;backdrop-filter:blur(10px)}',
+    '.cn-ret-bar.is-iab{border-color:rgba(251,191,36,.52);background:rgba(30,41,59,.96)}',
+    '.cn-ret-txt{flex:1 1 auto;min-width:0}',
+    '.cn-ret-txt b{color:#fde68a;font-weight:800}',
+    '.cn-ret-acts{display:flex;align-items:center;gap:6px;flex:none}',
+    '.cn-ret-btn{height:32px;padding:0 12px;border-radius:999px;border:0;background:#14b8a6;color:#042f2e;font:800 12.5px/1 inherit;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:4px}',
+    '.cn-ret-btn:hover{background:#2dd4bf}',
+    '.cn-ret-bar.is-iab .cn-ret-btn{background:#fbbf24;color:#451a03}',
+    '.cn-ret-x{width:28px;height:28px;border-radius:999px;border:1px solid rgba(148,163,184,.35);background:transparent;color:#cbd5e1;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex:none}',
+    '.cn-ret-x:hover{background:rgba(148,163,184,.2);color:#fff}',
+    '@media (max-width:640px){.campus-due-pill{padding:0 7px;font-size:11.5px;margin-right:4px}.cn-ret-bar{flex-wrap:wrap;padding:10px 12px;gap:8px;font-size:12.5px}.cn-ret-acts{width:100%;justify-content:flex-end}}',
+    '@media print{.campus-home,.campus-acad-bar,.campus-due-pill,.cn-ret-bar,.cfb-box,.campus-ach-toast,.campus-name-gate-backdrop,.campus-xmas-snow,.campus-xmas-santa,.ch-xmas-hat,.cn-inv-stack,.cn-inv-box{display:none!important}}',
   ].join('');
 
   var DEFAULT_FB_EMAIL = 'okayell@hotmail.com';
@@ -5708,12 +5782,95 @@ a.term:hover {
       postTelemetry(CONV_URL, payload, jwt, null);
     }
     _navTrackConvFn = trackNavConversion;
+    var RET_DISMISS_LS = 'okayell.campus.ret_dismiss.v1';
+    var IAB_DISMISS_LS = 'okayell.campus.iab_dismiss.v1';
+    var retBarShown = false;
+    function detectInAppBrowser() {
+      try {
+        var ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+        return /FBAN|FBAV|FB_IAB|Line\/|Instagram|Threads|MicroMessenger/i.test(ua);
+      } catch (e) { return false; }
+    }
+    function readDismissTs(k) {
+      try { return +(window.localStorage.getItem(k) || 0) || 0; } catch (e) { return 0; }
+    }
+    function writeDismissTs(k) {
+      try { window.localStorage.setItem(k, String(Date.now())); } catch (e) { /* ignore */ }
+    }
+    function showRetentionBarInternal(mode, forceShow) {
+      if (!document.body) return false;
+      if (!forceShow) {
+        var sp = (window.location && window.location.search) || '';
+        if (/[?&](shot|nomodal|bot)=1\b/i.test(sp)) return false;
+        if (retBarShown || document.getElementById('cnRetBar')) return false;
+      }
+      var old = document.getElementById('cnRetBar');
+      if (old) old.remove();
+      var info = TOOL_MAP[toolId] || { name: '開心學園', icon: '🏫' };
+      var isIab = mode === 'iab';
+      if (!forceShow) {
+        if (isIab && Date.now() - readDismissTs(IAB_DISMISS_LS) < 7 * 86400 * 1000) return false;
+        if (!isIab && Date.now() - readDismissTs(RET_DISMISS_LS) < 24 * 3600 * 1000) return false;
+        if (!isIab && readSbJwt()) return false;
+      }
+      retBarShown = true;
+      var bar = document.createElement('div');
+      bar.id = 'cnRetBar';
+      bar.className = 'cn-ret-bar' + (isIab ? ' is-iab' : '');
+      bar.setAttribute('role', 'region');
+      bar.setAttribute('aria-label', isIab ? '外開瀏覽器提醒' : '保存學習進度提醒');
+      if (isIab) {
+        bar.innerHTML =
+          '<div class="cn-ret-txt">📱 你正在 App 內建瀏覽器開啟，紀錄容易遺失！點右上角<b>「⋯ → 以 Safari / Chrome 開啟」</b>就能永久保存並加到主畫面。</div>' +
+          '<div class="cn-ret-acts">' +
+            '<button type="button" class="cn-ret-btn" data-cnret="copy">📋 複製網址</button>' +
+            '<button type="button" class="cn-ret-x" data-cnret="close" aria-label="關閉">✕</button>' +
+          '</div>';
+      } else {
+        var actShow = Math.max(cumActs, 1);
+        var loginHref = campusBase() + '?login=1&from=' + encodeURIComponent(toolId);
+        bar.innerHTML =
+          '<div class="cn-ret-txt">🔥 你剛在<b>「' + fbEsc(info.name) + '」</b>完成 ' + actShow + ' 次練習！1 鍵登入保存進度＋領 <b>+15 點</b>，明天直接從這裡續讀。</div>' +
+          '<div class="cn-ret-acts">' +
+            '<a class="cn-ret-btn" data-cnret="login" href="' + fbEsc(loginHref) + '">☁️ 1 鍵保存進度</a>' +
+            '<button type="button" class="cn-ret-x" data-cnret="close" aria-label="關閉">✕</button>' +
+          '</div>';
+      }
+      bar.addEventListener('click', function (ev) {
+        var b = ev.target && ev.target.closest ? ev.target.closest('[data-cnret]') : null;
+        if (!b) return;
+        var a = b.getAttribute('data-cnret');
+        if (a === 'close') {
+          writeDismissTs(isIab ? IAB_DISMISS_LS : RET_DISMISS_LS);
+          bar.remove();
+        } else if (a === 'copy') {
+          var u = currentShareUrl(toolId);
+          fbCopyText(u).then(function (ok) {
+            showNavToast(ok ? '已複製網址！貼到 Chrome / Safari 開啟即可保存進度並加入桌面' : u, '已複製網址', '📋');
+          });
+          trackNavConversion('retention_cta', { academyId: toolId, surface: 'iab_copy' });
+        } else if (a === 'login') {
+          markInternalNav();
+          trackNavConversion('retention_cta', { academyId: toolId, surface: 'academy_bar_login' });
+        }
+      });
+      document.body.appendChild(bar);
+      return true;
+    }
+    _navShowRetBarFn = function (mode) { return showRetentionBarInternal(mode || 'login', true); };
     function maybeTriggerNavDeepEngage() {
-      if (deepEngageSent || !humanSeen) return;
-      if (cumSec >= 60 && cumActs >= 3) {
+      if (!humanSeen) return;
+      if (!deepEngageSent && cumSec >= 60 && cumActs >= 3) {
         deepEngageSent = true;
         try { window.sessionStorage.setItem('okayell.campus.ev_de_' + toolId, '1'); } catch (e0) { /* ignore */ }
         trackNavConversion('deep_engage', { academyId: toolId, surface: 'auto_60s_3acts' });
+      }
+      if (!retBarShown) {
+        if (detectInAppBrowser() && (cumActs >= 2 || cumSec >= 20)) {
+          showRetentionBarInternal('iab', false);
+        } else if (!readSbJwt() && (cumActs >= 5 || cumSec >= 90)) {
+          showRetentionBarInternal('login', false);
+        }
       }
     }
     function countAcadAchs(funSt) {
@@ -6223,6 +6380,7 @@ a.term:hover {
     initNavSeasonal();
     injectAcademyLineShare(toolId);
     ensureAcademyNameGate(toolId);
+    injectLangDuePill(toolId);
     wrapFeedbackFetch();
     recordVisit(toolId);
     startAcademyPresenceLoop(toolId);
@@ -6857,6 +7015,8 @@ a.term:hover {
       };
     },
     getAttribution: navGetUtm,
+    getLangDueCount: getLangDueCount,
+    showRetentionBar: function (mode) { return _navShowRetBarFn ? _navShowRetBarFn(mode) : false; },
     trackConversion: function (ev, opts) { return _navTrackConvFn ? _navTrackConvFn(ev, opts) : null; }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
@@ -13723,7 +13883,7 @@ a.term:hover {
 (function () {
   'use strict';
   var ACM = (window.ACM = window.ACM || {});
-  ACM.RELEASES_DATA = {"current_version":"2.17.0","releases":[{"version":"2.17.0","date":"2026-12-17","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+640 / -4 行）"],"files_count":1},{"version":"2.16.0","date":"2026-12-17","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+298 / -13 行）"],"files_count":1},{"version":"2.15.1","date":"2026-12-17","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -5 行）"],"files_count":1},{"version":"2.15.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+65 / -14 行）"],"files_count":1},{"version":"2.14.1","date":"2026-12-15","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+22 / -2 行）"],"files_count":1},{"version":"2.14.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+189 / -15 行）"],"files_count":1},{"version":"2.13.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+88 / -2 行）"],"files_count":1},{"version":"2.12.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+60 / -25 行）"],"files_count":1},{"version":"2.11.1","date":"2026-12-14","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+38 / -6 行）"],"files_count":1},{"version":"2.11.0","date":"2026-12-04","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+395 / -4 行）"],"files_count":1},{"version":"2.10.0","date":"2026-11-26","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+134 / -9 行）"],"files_count":1},{"version":"2.9.0","date":"2026-11-19","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+348 / -117 行）"],"files_count":1},{"version":"2.8.0","date":"2026-11-17","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+10 / -1 行）"],"files_count":1},{"version":"2.7.1","date":"2026-11-16","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+9 / -0 行）"],"files_count":1},{"version":"2.7.0","date":"2026-11-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -2 行）"],"files_count":1},{"version":"2.6.0","date":"2026-11-12","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1 / -1 行）"],"files_count":1},{"version":"2.5.0","date":"2026-11-12","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -2 行）"],"files_count":1},{"version":"2.4.0","date":"2026-11-09","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1 / -1 行）"],"files_count":1},{"version":"2.3.0","date":"2026-11-08","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+10 / -1 行）"],"files_count":1},{"version":"2.2.1","date":"2026-11-08","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+29 / -5 行）"],"files_count":1},{"version":"2.2.0","date":"2026-11-08","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+89 / -2 行）"],"files_count":1},{"version":"2.1.0","date":"2026-11-07","bump":"minor","title":"更新學院頁面、實戰練功房、後端服務（共 12 個檔案）","highlights":["[後端服務] 更新 server.py：本機 HTTP 伺服器、健康檢查、版本發布與單檔下載端點（+9 / -14 行）","[視覺樣式] 更新 static/css/app.css：藥癮個管師學院溫潤翠綠學術樣式、四大分院主題色與零水平捲軸響應式版面（+11 / -14 行）","[應用啟動] 更新 static/js/app.js：全站搜尋、三層專業倫理聲明視窗與路由分發（+3 / -3 行）","[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+32 / -7 行）","[核心引擎] 更新 static/js/core.js：路由、進度與 XP 儲存（acm.* 前綴）、IME 安全快捷鍵與彈窗系統（+9 / -9 行）","[意見回饋] 更新 static/js/feedback.js：三欄位意見回饋表單與歷史紀錄（+4 / -2 行）"],"files_count":12},{"version":"2.0.0","date":"2026-11-06","bump":"major","title":"更新意見信件、意見回饋、校園導覽（共 4 個檔案）","highlights":["[頁面骨架] 更新 static/index.html：藥癮個管師學院頁面結構、頂部與行動導覽列、專業聲明與腳本載入清單（+3 / -1 行）","[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1679 / -21 行）","[意見回饋] 更新 static/js/feedback.js：三欄位意見回饋表單與歷史紀錄（+25 / -9 行）","[意見信件] 更新 tools/feedback_mailer.py：意見回饋儲存與寄送 okayell@hotmail.com（+4 / -2 行）"],"files_count":4},{"version":"1.0.0","date":"2026-10-30","bump":"major","title":"藥癮個管師學院 v1.0.0 初版發布（甄試衝刺 · 毒防實務雙軌）","highlights":["四大分院共 16 堂台灣毒防實務圖解課程（制度與法規、追蹤與減害晤談、資源媒合與紀錄、甄試筆試與口試），內嵌純 SVG 流程圖與對照表","四大互動實戰練功房：報考與任用資格檢核器、5 大情境 MI 動機式晤談對話模擬器、跨網絡資源媒合配對器、SOAP 個管紀錄去標籤化品質檢核器","雙模式甄試題庫：64+ 題高頻筆試選擇題（含錯題本複習）＋ 12 道口試情境抽題閃卡（附評分重點、STAR/MI 擬答與自評追蹤）","48 則台灣藥癮個管專業百科（課文首次出現自動標註懸浮卡片），完整涵蓋緩起訴戒癮治療、美沙冬／丁基原啡因、依托咪酯二級毒品、BSRS-5 與 0800-770-885 專線"],"files_count":22}]};
+  ACM.RELEASES_DATA = {"current_version":"2.18.0","releases":[{"version":"2.18.0","date":"2026-12-18","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+163 / -3 行）"],"files_count":1},{"version":"2.17.0","date":"2026-12-17","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+640 / -4 行）"],"files_count":1},{"version":"2.16.0","date":"2026-12-17","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+298 / -13 行）"],"files_count":1},{"version":"2.15.1","date":"2026-12-17","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -5 行）"],"files_count":1},{"version":"2.15.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+65 / -14 行）"],"files_count":1},{"version":"2.14.1","date":"2026-12-15","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+22 / -2 行）"],"files_count":1},{"version":"2.14.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+189 / -15 行）"],"files_count":1},{"version":"2.13.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+88 / -2 行）"],"files_count":1},{"version":"2.12.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+60 / -25 行）"],"files_count":1},{"version":"2.11.1","date":"2026-12-14","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+38 / -6 行）"],"files_count":1},{"version":"2.11.0","date":"2026-12-04","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+395 / -4 行）"],"files_count":1},{"version":"2.10.0","date":"2026-11-26","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+134 / -9 行）"],"files_count":1},{"version":"2.9.0","date":"2026-11-19","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+348 / -117 行）"],"files_count":1},{"version":"2.8.0","date":"2026-11-17","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+10 / -1 行）"],"files_count":1},{"version":"2.7.1","date":"2026-11-16","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+9 / -0 行）"],"files_count":1},{"version":"2.7.0","date":"2026-11-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -2 行）"],"files_count":1},{"version":"2.6.0","date":"2026-11-12","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1 / -1 行）"],"files_count":1},{"version":"2.5.0","date":"2026-11-12","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -2 行）"],"files_count":1},{"version":"2.4.0","date":"2026-11-09","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1 / -1 行）"],"files_count":1},{"version":"2.3.0","date":"2026-11-08","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+10 / -1 行）"],"files_count":1},{"version":"2.2.1","date":"2026-11-08","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+29 / -5 行）"],"files_count":1},{"version":"2.2.0","date":"2026-11-08","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+89 / -2 行）"],"files_count":1},{"version":"2.1.0","date":"2026-11-07","bump":"minor","title":"更新學院頁面、實戰練功房、後端服務（共 12 個檔案）","highlights":["[後端服務] 更新 server.py：本機 HTTP 伺服器、健康檢查、版本發布與單檔下載端點（+9 / -14 行）","[視覺樣式] 更新 static/css/app.css：藥癮個管師學院溫潤翠綠學術樣式、四大分院主題色與零水平捲軸響應式版面（+11 / -14 行）","[應用啟動] 更新 static/js/app.js：全站搜尋、三層專業倫理聲明視窗與路由分發（+3 / -3 行）","[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+32 / -7 行）","[核心引擎] 更新 static/js/core.js：路由、進度與 XP 儲存（acm.* 前綴）、IME 安全快捷鍵與彈窗系統（+9 / -9 行）","[意見回饋] 更新 static/js/feedback.js：三欄位意見回饋表單與歷史紀錄（+4 / -2 行）"],"files_count":12},{"version":"2.0.0","date":"2026-11-06","bump":"major","title":"更新意見信件、意見回饋、校園導覽（共 4 個檔案）","highlights":["[頁面骨架] 更新 static/index.html：藥癮個管師學院頁面結構、頂部與行動導覽列、專業聲明與腳本載入清單（+3 / -1 行）","[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1679 / -21 行）","[意見回饋] 更新 static/js/feedback.js：三欄位意見回饋表單與歷史紀錄（+25 / -9 行）","[意見信件] 更新 tools/feedback_mailer.py：意見回饋儲存與寄送 okayell@hotmail.com（+4 / -2 行）"],"files_count":4},{"version":"1.0.0","date":"2026-10-30","bump":"major","title":"藥癮個管師學院 v1.0.0 初版發布（甄試衝刺 · 毒防實務雙軌）","highlights":["四大分院共 16 堂台灣毒防實務圖解課程（制度與法規、追蹤與減害晤談、資源媒合與紀錄、甄試筆試與口試），內嵌純 SVG 流程圖與對照表","四大互動實戰練功房：報考與任用資格檢核器、5 大情境 MI 動機式晤談對話模擬器、跨網絡資源媒合配對器、SOAP 個管紀錄去標籤化品質檢核器","雙模式甄試題庫：64+ 題高頻筆試選擇題（含錯題本複習）＋ 12 道口試情境抽題閃卡（附評分重點、STAR/MI 擬答與自評追蹤）","48 則台灣藥癮個管專業百科（課文首次出現自動標註懸浮卡片），完整涵蓋緩起訴戒癮治療、美沙冬／丁基原啡因、依托咪酯二級毒品、BSRS-5 與 0800-770-885 專線"],"files_count":22}]};
 
   var BUMP = {
     major: { badge: 'Major 大改版', cls: 'bad', desc: '進第 1 位數（X.0.0）：整體架構大改版、跨模組大規模升級' },
