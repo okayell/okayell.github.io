@@ -2925,6 +2925,9 @@ a.term:hover {
   var TAB_ID = 't_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
   var TEST_UID_RE = /^(u-verify|stu_test|test_|bot_|e2e_|headless_)/i;
   var TEST_NAMES = { '學員': 1, '開心學員': 1, '測試學員': 1, 'TestUser': 1 };
+  // 已知爬蟲／連結預覽／監測工具 UA，僅用於使用量統計上報（需與 static/js/cloud_sync.js 的 TELEM_BOT_UA_RE、
+  // supabase/admin_analytics_schema.sql 的 v_bot_re 保持一致）。刻意不用泛用的 "bot" 比對，避免誤傷 CUBOT 等手機品牌。
+  var TELEM_BOT_UA_RE = /(?:google|bing|msn|duckduck|duckassist|yandex|apple|pinterest|reddit|twitter|linkedin|slack|discord|telegram|gpt|oai-search|claude|perplexity|cc|amazon|ahrefs|semrush|mj12|dot|petal|seznam|dataforseo|imagesift|you|timpi|diff|ads|store|uptime)bot|google-inspectiontool|googleother|mediapartners-google|apis-google|feedfetcher|google-read-aloud|lighthouse|page ?speed|bingpreview|slurp|baiduspider|bytespider|exabot|facebot|facebookexternalhit|meta-externalagent|chatgpt-user|claude-web|anthropic-ai|perplexity-user|cohere-ai|ia_archiver|archive\.org_bot|crawler|spider|scrapy|headlesschrome|phantomjs|playwright|puppeteer|slimerjs|ptst\/|gtmetrix|pingdom|statuscake|site24x7|python-requests|python-urllib|aiohttp|httpx|curl\/|wget\/|node-fetch|axios\/|go-http-client|okhttp|libwww|java\//i;
 
   /* ------------------------------------------------------------ 🏅 各學院專屬成就與學習時數定義 */
   var ACAD_ACH = {
@@ -5284,10 +5287,21 @@ a.term:hover {
       telemHost !== '127.0.0.1' &&
       !/\.googlers\.com$/i.test(telemHost) &&
       !isNavBot() &&
+      !TELEM_BOT_UA_RE.test((typeof navigator !== 'undefined' && navigator.userAgent) || '') &&
       typeof fetch === 'function'
     );
     var tVisits = 1, tSec = 0, tActs = 0;
     var fallbackActorId = '';
+    // 真人訊號閘門：偵測到第一個使用者親自觸發的輸入事件前不上報（多數爬蟲載入頁面後不會有任何輸入）。
+    // 不監聽 scroll：程式自動捲動也會觸發受信任的 scroll 事件。
+    var humanSeen = false, firstFlushDue = false;
+    var HUMAN_EVTS = ['pointerdown', 'touchstart', 'keydown', 'wheel', 'mousemove'];
+    function onHumanSignal(e) {
+      if (humanSeen || (e && e.isTrusted === false)) return;
+      humanSeen = true;
+      HUMAN_EVTS.forEach(function (n) { document.removeEventListener(n, onHumanSignal, true); });
+      if (firstFlushDue) setTimeout(flushTelemetry, 0);
+    }
     function isJwtFresh(token, expiresAtSec) {
       if (!token || typeof token !== 'string') return false;
       var nowMs = Date.now();
@@ -5369,7 +5383,7 @@ a.term:hover {
       return cnt;
     }
     function flushTelemetry() {
-      if (!telemEnabled || (!tVisits && !tSec && !tActs)) return;
+      if (!telemEnabled || !humanSeen || (!tVisits && !tSec && !tActs)) return;
       var sendV = tVisits, sendS = tSec, sendA = tActs;
       tVisits = 0; tSec = 0; tActs = 0;
       try {
@@ -5401,7 +5415,8 @@ a.term:hover {
       } catch (e) { /* 靜默忽略網路或無痕錯誤 */ }
     }
     if (telemEnabled) {
-      setTimeout(flushTelemetry, 8000);
+      HUMAN_EVTS.forEach(function (n) { document.addEventListener(n, onHumanSignal, { capture: true, passive: true }); });
+      setTimeout(function () { firstFlushDue = true; flushTelemetry(); }, 8000);
       setInterval(function () { if (!document.hidden) flushTelemetry(); }, 60000);
     }
 
@@ -5663,9 +5678,9 @@ a.term:hover {
     wrap.innerHTML =
       '<div class="campus-name-gate-card">' +
         '<div class="campus-name-gate-hd"><span class="cng-ic">' + fbEsc(tInfo.icon || '🏫') + '</span>' +
-          '<h3>認領學員名牌（免費領 +15 點）</h3>' +
+          '<h3>認領學員名牌</h3>' +
           '<button type="button" class="campus-name-gate-x" id="cngCloseBtn" aria-label="先逛逛">✕</button></div>' +
-        '<p class="campus-name-gate-sub">現在就可以先體驗「' + fbEsc(tInfo.name) + '」！設定專屬暱稱與頭像後，你的學習紀錄、成就點數與座駕會在全校 ' + totalAcad + ' 間學院與校園地圖自動同步（取名後享有 1 次免費改名機會）。</p>' +
+        '<p class="campus-name-gate-sub">現在就可以先體驗「' + fbEsc(tInfo.name) + '」！設定專屬暱稱與頭像後，你的學習紀錄、成就點數與座駕會在全校 ' + totalAcad + ' 間學院與校園地圖自動同步（取名後享有 1 次免費改名機會）。紀錄只存在這台裝置；想永久保存並領 +15 點，請<a href="' + fbEsc(campusUrl(toolId) + '&welcome=1') + '">回校園地圖登入帳號</a>。</p>' +
         '<label class="campus-name-gate-lbl">1. 選擇你的學員頭像</label>' +
         '<div class="campus-name-gate-avs">' +
           avList.map(function (av) {
@@ -5775,7 +5790,7 @@ a.term:hover {
     pill.type = 'button';
     pill.className = 'campus-guest-pill';
     if (homeBtn.getAttribute('data-campus-theme') === 'dark') pill.setAttribute('data-campus-theme', 'dark');
-    pill.title = '目前為訪客試玩模式：點此認領學員名牌即可領取 +15 點並跨學院同步進度';
+    pill.title = '目前為訪客試玩模式：點此認領學員名牌；回校園地圖登入帳號可永久保存紀錄並領 +15 點';
     pill.innerHTML = '<span>🪪</span><span class="cgp-txt">認領名牌</span>';
     pill.addEventListener('click', function () { openAcademyNameModal(toolId); });
     if (homeBtn.nextSibling) homeBtn.parentNode.insertBefore(pill, homeBtn.nextSibling);
@@ -12787,7 +12802,7 @@ a.term:hover {
 (function () {
   'use strict';
   var ACM = (window.ACM = window.ACM || {});
-  ACM.RELEASES_DATA = {"current_version":"2.15.0","releases":[{"version":"2.15.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+65 / -14 行）"],"files_count":1},{"version":"2.14.1","date":"2026-12-15","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+22 / -2 行）"],"files_count":1},{"version":"2.14.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+189 / -15 行）"],"files_count":1},{"version":"2.13.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+88 / -2 行）"],"files_count":1},{"version":"2.12.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+60 / -25 行）"],"files_count":1},{"version":"2.11.1","date":"2026-12-14","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+38 / -6 行）"],"files_count":1},{"version":"2.11.0","date":"2026-12-04","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+395 / -4 行）"],"files_count":1},{"version":"2.10.0","date":"2026-11-26","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+134 / -9 行）"],"files_count":1},{"version":"2.9.0","date":"2026-11-19","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+348 / -117 行）"],"files_count":1},{"version":"2.8.0","date":"2026-11-17","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+10 / -1 行）"],"files_count":1},{"version":"2.7.1","date":"2026-11-16","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+9 / -0 行）"],"files_count":1},{"version":"2.7.0","date":"2026-11-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -2 行）"],"files_count":1},{"version":"2.6.0","date":"2026-11-12","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1 / -1 行）"],"files_count":1},{"version":"2.5.0","date":"2026-11-12","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -2 行）"],"files_count":1},{"version":"2.4.0","date":"2026-11-09","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1 / -1 行）"],"files_count":1},{"version":"2.3.0","date":"2026-11-08","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+10 / -1 行）"],"files_count":1},{"version":"2.2.1","date":"2026-11-08","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+29 / -5 行）"],"files_count":1},{"version":"2.2.0","date":"2026-11-08","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+89 / -2 行）"],"files_count":1},{"version":"2.1.0","date":"2026-11-07","bump":"minor","title":"更新學院頁面、實戰練功房、後端服務（共 12 個檔案）","highlights":["[後端服務] 更新 server.py：本機 HTTP 伺服器、健康檢查、版本發布與單檔下載端點（+9 / -14 行）","[視覺樣式] 更新 static/css/app.css：藥癮個管師學院溫潤翠綠學術樣式、四大分院主題色與零水平捲軸響應式版面（+11 / -14 行）","[應用啟動] 更新 static/js/app.js：全站搜尋、三層專業倫理聲明視窗與路由分發（+3 / -3 行）","[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+32 / -7 行）","[核心引擎] 更新 static/js/core.js：路由、進度與 XP 儲存（acm.* 前綴）、IME 安全快捷鍵與彈窗系統（+9 / -9 行）","[意見回饋] 更新 static/js/feedback.js：三欄位意見回饋表單與歷史紀錄（+4 / -2 行）"],"files_count":12},{"version":"2.0.0","date":"2026-11-06","bump":"major","title":"更新意見信件、意見回饋、校園導覽（共 4 個檔案）","highlights":["[頁面骨架] 更新 static/index.html：藥癮個管師學院頁面結構、頂部與行動導覽列、專業聲明與腳本載入清單（+3 / -1 行）","[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1679 / -21 行）","[意見回饋] 更新 static/js/feedback.js：三欄位意見回饋表單與歷史紀錄（+25 / -9 行）","[意見信件] 更新 tools/feedback_mailer.py：意見回饋儲存與寄送 okayell@hotmail.com（+4 / -2 行）"],"files_count":4},{"version":"1.0.0","date":"2026-10-30","bump":"major","title":"藥癮個管師學院 v1.0.0 初版發布（甄試衝刺 · 毒防實務雙軌）","highlights":["四大分院共 16 堂台灣毒防實務圖解課程（制度與法規、追蹤與減害晤談、資源媒合與紀錄、甄試筆試與口試），內嵌純 SVG 流程圖與對照表","四大互動實戰練功房：報考與任用資格檢核器、5 大情境 MI 動機式晤談對話模擬器、跨網絡資源媒合配對器、SOAP 個管紀錄去標籤化品質檢核器","雙模式甄試題庫：64+ 題高頻筆試選擇題（含錯題本複習）＋ 12 道口試情境抽題閃卡（附評分重點、STAR/MI 擬答與自評追蹤）","48 則台灣藥癮個管專業百科（課文首次出現自動標註懸浮卡片），完整涵蓋緩起訴戒癮治療、美沙冬／丁基原啡因、依托咪酯二級毒品、BSRS-5 與 0800-770-885 專線"],"files_count":22}]};
+  ACM.RELEASES_DATA = {"current_version":"2.15.1","releases":[{"version":"2.15.1","date":"2026-12-17","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -5 行）"],"files_count":1},{"version":"2.15.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+65 / -14 行）"],"files_count":1},{"version":"2.14.1","date":"2026-12-15","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+22 / -2 行）"],"files_count":1},{"version":"2.14.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+189 / -15 行）"],"files_count":1},{"version":"2.13.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+88 / -2 行）"],"files_count":1},{"version":"2.12.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+60 / -25 行）"],"files_count":1},{"version":"2.11.1","date":"2026-12-14","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+38 / -6 行）"],"files_count":1},{"version":"2.11.0","date":"2026-12-04","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+395 / -4 行）"],"files_count":1},{"version":"2.10.0","date":"2026-11-26","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+134 / -9 行）"],"files_count":1},{"version":"2.9.0","date":"2026-11-19","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+348 / -117 行）"],"files_count":1},{"version":"2.8.0","date":"2026-11-17","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+10 / -1 行）"],"files_count":1},{"version":"2.7.1","date":"2026-11-16","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+9 / -0 行）"],"files_count":1},{"version":"2.7.0","date":"2026-11-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -2 行）"],"files_count":1},{"version":"2.6.0","date":"2026-11-12","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1 / -1 行）"],"files_count":1},{"version":"2.5.0","date":"2026-11-12","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -2 行）"],"files_count":1},{"version":"2.4.0","date":"2026-11-09","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1 / -1 行）"],"files_count":1},{"version":"2.3.0","date":"2026-11-08","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+10 / -1 行）"],"files_count":1},{"version":"2.2.1","date":"2026-11-08","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+29 / -5 行）"],"files_count":1},{"version":"2.2.0","date":"2026-11-08","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+89 / -2 行）"],"files_count":1},{"version":"2.1.0","date":"2026-11-07","bump":"minor","title":"更新學院頁面、實戰練功房、後端服務（共 12 個檔案）","highlights":["[後端服務] 更新 server.py：本機 HTTP 伺服器、健康檢查、版本發布與單檔下載端點（+9 / -14 行）","[視覺樣式] 更新 static/css/app.css：藥癮個管師學院溫潤翠綠學術樣式、四大分院主題色與零水平捲軸響應式版面（+11 / -14 行）","[應用啟動] 更新 static/js/app.js：全站搜尋、三層專業倫理聲明視窗與路由分發（+3 / -3 行）","[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+32 / -7 行）","[核心引擎] 更新 static/js/core.js：路由、進度與 XP 儲存（acm.* 前綴）、IME 安全快捷鍵與彈窗系統（+9 / -9 行）","[意見回饋] 更新 static/js/feedback.js：三欄位意見回饋表單與歷史紀錄（+4 / -2 行）"],"files_count":12},{"version":"2.0.0","date":"2026-11-06","bump":"major","title":"更新意見信件、意見回饋、校園導覽（共 4 個檔案）","highlights":["[頁面骨架] 更新 static/index.html：藥癮個管師學院頁面結構、頂部與行動導覽列、專業聲明與腳本載入清單（+3 / -1 行）","[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1679 / -21 行）","[意見回饋] 更新 static/js/feedback.js：三欄位意見回饋表單與歷史紀錄（+25 / -9 行）","[意見信件] 更新 tools/feedback_mailer.py：意見回饋儲存與寄送 okayell@hotmail.com（+4 / -2 行）"],"files_count":4},{"version":"1.0.0","date":"2026-10-30","bump":"major","title":"藥癮個管師學院 v1.0.0 初版發布（甄試衝刺 · 毒防實務雙軌）","highlights":["四大分院共 16 堂台灣毒防實務圖解課程（制度與法規、追蹤與減害晤談、資源媒合與紀錄、甄試筆試與口試），內嵌純 SVG 流程圖與對照表","四大互動實戰練功房：報考與任用資格檢核器、5 大情境 MI 動機式晤談對話模擬器、跨網絡資源媒合配對器、SOAP 個管紀錄去標籤化品質檢核器","雙模式甄試題庫：64+ 題高頻筆試選擇題（含錯題本複習）＋ 12 道口試情境抽題閃卡（附評分重點、STAR/MI 擬答與自評追蹤）","48 則台灣藥癮個管專業百科（課文首次出現自動標註懸浮卡片），完整涵蓋緩起訴戒癮治療、美沙冬／丁基原啡因、依托咪酯二級毒品、BSRS-5 與 0800-770-885 專線"],"files_count":22}]};
 
   var BUMP = {
     major: { badge: 'Major 大改版', cls: 'bad', desc: '進第 1 位數（X.0.0）：整體架構大改版、跨模組大規模升級' },

@@ -1465,6 +1465,9 @@ window.__STATIC_SINGLE_FILE__ = true;
   var TAB_ID = 't_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
   var TEST_UID_RE = /^(u-verify|stu_test|test_|bot_|e2e_|headless_)/i;
   var TEST_NAMES = { '學員': 1, '開心學員': 1, '測試學員': 1, 'TestUser': 1 };
+  // 已知爬蟲／連結預覽／監測工具 UA，僅用於使用量統計上報（需與 static/js/cloud_sync.js 的 TELEM_BOT_UA_RE、
+  // supabase/admin_analytics_schema.sql 的 v_bot_re 保持一致）。刻意不用泛用的 "bot" 比對，避免誤傷 CUBOT 等手機品牌。
+  var TELEM_BOT_UA_RE = /(?:google|bing|msn|duckduck|duckassist|yandex|apple|pinterest|reddit|twitter|linkedin|slack|discord|telegram|gpt|oai-search|claude|perplexity|cc|amazon|ahrefs|semrush|mj12|dot|petal|seznam|dataforseo|imagesift|you|timpi|diff|ads|store|uptime)bot|google-inspectiontool|googleother|mediapartners-google|apis-google|feedfetcher|google-read-aloud|lighthouse|page ?speed|bingpreview|slurp|baiduspider|bytespider|exabot|facebot|facebookexternalhit|meta-externalagent|chatgpt-user|claude-web|anthropic-ai|perplexity-user|cohere-ai|ia_archiver|archive\.org_bot|crawler|spider|scrapy|headlesschrome|phantomjs|playwright|puppeteer|slimerjs|ptst\/|gtmetrix|pingdom|statuscake|site24x7|python-requests|python-urllib|aiohttp|httpx|curl\/|wget\/|node-fetch|axios\/|go-http-client|okhttp|libwww|java\//i;
 
   /* ------------------------------------------------------------ 🏅 各學院專屬成就與學習時數定義 */
   var ACAD_ACH = {
@@ -3824,10 +3827,21 @@ window.__STATIC_SINGLE_FILE__ = true;
       telemHost !== '127.0.0.1' &&
       !/\.googlers\.com$/i.test(telemHost) &&
       !isNavBot() &&
+      !TELEM_BOT_UA_RE.test((typeof navigator !== 'undefined' && navigator.userAgent) || '') &&
       typeof fetch === 'function'
     );
     var tVisits = 1, tSec = 0, tActs = 0;
     var fallbackActorId = '';
+    // 真人訊號閘門：偵測到第一個使用者親自觸發的輸入事件前不上報（多數爬蟲載入頁面後不會有任何輸入）。
+    // 不監聽 scroll：程式自動捲動也會觸發受信任的 scroll 事件。
+    var humanSeen = false, firstFlushDue = false;
+    var HUMAN_EVTS = ['pointerdown', 'touchstart', 'keydown', 'wheel', 'mousemove'];
+    function onHumanSignal(e) {
+      if (humanSeen || (e && e.isTrusted === false)) return;
+      humanSeen = true;
+      HUMAN_EVTS.forEach(function (n) { document.removeEventListener(n, onHumanSignal, true); });
+      if (firstFlushDue) setTimeout(flushTelemetry, 0);
+    }
     function isJwtFresh(token, expiresAtSec) {
       if (!token || typeof token !== 'string') return false;
       var nowMs = Date.now();
@@ -3909,7 +3923,7 @@ window.__STATIC_SINGLE_FILE__ = true;
       return cnt;
     }
     function flushTelemetry() {
-      if (!telemEnabled || (!tVisits && !tSec && !tActs)) return;
+      if (!telemEnabled || !humanSeen || (!tVisits && !tSec && !tActs)) return;
       var sendV = tVisits, sendS = tSec, sendA = tActs;
       tVisits = 0; tSec = 0; tActs = 0;
       try {
@@ -3941,7 +3955,8 @@ window.__STATIC_SINGLE_FILE__ = true;
       } catch (e) { /* 靜默忽略網路或無痕錯誤 */ }
     }
     if (telemEnabled) {
-      setTimeout(flushTelemetry, 8000);
+      HUMAN_EVTS.forEach(function (n) { document.addEventListener(n, onHumanSignal, { capture: true, passive: true }); });
+      setTimeout(function () { firstFlushDue = true; flushTelemetry(); }, 8000);
       setInterval(function () { if (!document.hidden) flushTelemetry(); }, 60000);
     }
 
@@ -4203,9 +4218,9 @@ window.__STATIC_SINGLE_FILE__ = true;
     wrap.innerHTML =
       '<div class="campus-name-gate-card">' +
         '<div class="campus-name-gate-hd"><span class="cng-ic">' + fbEsc(tInfo.icon || '🏫') + '</span>' +
-          '<h3>認領學員名牌（免費領 +15 點）</h3>' +
+          '<h3>認領學員名牌</h3>' +
           '<button type="button" class="campus-name-gate-x" id="cngCloseBtn" aria-label="先逛逛">✕</button></div>' +
-        '<p class="campus-name-gate-sub">現在就可以先體驗「' + fbEsc(tInfo.name) + '」！設定專屬暱稱與頭像後，你的學習紀錄、成就點數與座駕會在全校 ' + totalAcad + ' 間學院與校園地圖自動同步（取名後享有 1 次免費改名機會）。</p>' +
+        '<p class="campus-name-gate-sub">現在就可以先體驗「' + fbEsc(tInfo.name) + '」！設定專屬暱稱與頭像後，你的學習紀錄、成就點數與座駕會在全校 ' + totalAcad + ' 間學院與校園地圖自動同步（取名後享有 1 次免費改名機會）。紀錄只存在這台裝置；想永久保存並領 +15 點，請<a href="' + fbEsc(campusUrl(toolId) + '&welcome=1') + '">回校園地圖登入帳號</a>。</p>' +
         '<label class="campus-name-gate-lbl">1. 選擇你的學員頭像</label>' +
         '<div class="campus-name-gate-avs">' +
           avList.map(function (av) {
@@ -4315,7 +4330,7 @@ window.__STATIC_SINGLE_FILE__ = true;
     pill.type = 'button';
     pill.className = 'campus-guest-pill';
     if (homeBtn.getAttribute('data-campus-theme') === 'dark') pill.setAttribute('data-campus-theme', 'dark');
-    pill.title = '目前為訪客試玩模式：點此認領學員名牌即可領取 +15 點並跨學院同步進度';
+    pill.title = '目前為訪客試玩模式：點此認領學員名牌；回校園地圖登入帳號可永久保存紀錄並領 +15 點';
     pill.innerHTML = '<span>🪪</span><span class="cgp-txt">認領名牌</span>';
     pill.addEventListener('click', function () { openAcademyNameModal(toolId); });
     if (homeBtn.nextSibling) homeBtn.parentNode.insertBefore(pill, homeBtn.nextSibling);
@@ -4471,9 +4486,17 @@ window.__STATIC_SINGLE_FILE__ = true;
 // === js/releases.js ===
 // Auto-generated by tools/release_mgr.py
 window.HC_RELEASES = {
-  "current_version": "1.18.0",
-  "last_fingerprint": "aa3a3963cd6c5997",
+  "current_version": "1.19.0",
+  "last_fingerprint": "67f778461f09a862",
   "releases": [
+    {
+      "version": "1.19.0",
+      "date": "2026-12-17 11:50",
+      "title": "醫療保健學院 v1.19.0 內容與體驗更新",
+      "changes": [
+        "優化急救處置圖解、常備藥品百科與互動演練體驗"
+      ]
+    },
     {
       "version": "1.18.0",
       "date": "2026-12-15 12:04",

@@ -979,6 +979,16 @@ textarea.fb-input { min-height: 130px; resize: vertical; }
   .mnav-link small { font-size: 11.5px; }
 }
 
+/* 語音音量滑桿（設定頁＋課程播放列） */
+.vol-ctl { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px 3px 7px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; }
+.vol-ctl .vol-ic { font-size: 13px; }
+.vol-ctl input[type="range"] { width: 110px; height: 22px; margin: 0; padding: 0; border: 0; background: transparent; accent-color: var(--primary); cursor: pointer; }
+.vol-ctl .vol-val { min-width: 38px; text-align: right; font-size: 12.5px; font-weight: 600; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.set-vol { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.set-vol-lbl { font-weight: 600; font-size: 14px; }
+/* 手機用機身音量鍵（iOS 的 audio.volume 唯讀），播放列不佔位 */
+@media (max-width: 760px) { .ctrl-bar .vol-ctl { display: none; } }
+
 </style>
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="開心學園 Happy Campus" />
@@ -1005,7 +1015,7 @@ textarea.fb-input { min-height: 130px; resize: vertical; }
           <small>四十音 → A1–C2・聽力閱讀</small>
         </span>
       </a>
-      <button type="button" class="ver-badge" id="verBadgeBtn" title="版本資訊、更新日誌與離線匯出">v2.17.0</button>
+      <button type="button" class="ver-badge" id="verBadgeBtn" title="版本資訊、更新日誌與離線匯出">v2.18.0</button>
     </div>
     <nav class="top-nav" id="topNav" aria-label="主要功能"></nav>
     <div class="header-stats" id="headerStats"></div>
@@ -1195,6 +1205,9 @@ textarea.fb-input { min-height: 130px; resize: vertical; }
   var TAB_ID = 't_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
   var TEST_UID_RE = /^(u-verify|stu_test|test_|bot_|e2e_|headless_)/i;
   var TEST_NAMES = { '學員': 1, '開心學員': 1, '測試學員': 1, 'TestUser': 1 };
+  // 已知爬蟲／連結預覽／監測工具 UA，僅用於使用量統計上報（需與 static/js/cloud_sync.js 的 TELEM_BOT_UA_RE、
+  // supabase/admin_analytics_schema.sql 的 v_bot_re 保持一致）。刻意不用泛用的 "bot" 比對，避免誤傷 CUBOT 等手機品牌。
+  var TELEM_BOT_UA_RE = /(?:google|bing|msn|duckduck|duckassist|yandex|apple|pinterest|reddit|twitter|linkedin|slack|discord|telegram|gpt|oai-search|claude|perplexity|cc|amazon|ahrefs|semrush|mj12|dot|petal|seznam|dataforseo|imagesift|you|timpi|diff|ads|store|uptime)bot|google-inspectiontool|googleother|mediapartners-google|apis-google|feedfetcher|google-read-aloud|lighthouse|page ?speed|bingpreview|slurp|baiduspider|bytespider|exabot|facebot|facebookexternalhit|meta-externalagent|chatgpt-user|claude-web|anthropic-ai|perplexity-user|cohere-ai|ia_archiver|archive\.org_bot|crawler|spider|scrapy|headlesschrome|phantomjs|playwright|puppeteer|slimerjs|ptst\/|gtmetrix|pingdom|statuscake|site24x7|python-requests|python-urllib|aiohttp|httpx|curl\/|wget\/|node-fetch|axios\/|go-http-client|okhttp|libwww|java\//i;
 
   /* ------------------------------------------------------------ 🏅 各學院專屬成就與學習時數定義 */
   var ACAD_ACH = {
@@ -3554,10 +3567,21 @@ textarea.fb-input { min-height: 130px; resize: vertical; }
       telemHost !== '127.0.0.1' &&
       !/\.googlers\.com$/i.test(telemHost) &&
       !isNavBot() &&
+      !TELEM_BOT_UA_RE.test((typeof navigator !== 'undefined' && navigator.userAgent) || '') &&
       typeof fetch === 'function'
     );
     var tVisits = 1, tSec = 0, tActs = 0;
     var fallbackActorId = '';
+    // 真人訊號閘門：偵測到第一個使用者親自觸發的輸入事件前不上報（多數爬蟲載入頁面後不會有任何輸入）。
+    // 不監聽 scroll：程式自動捲動也會觸發受信任的 scroll 事件。
+    var humanSeen = false, firstFlushDue = false;
+    var HUMAN_EVTS = ['pointerdown', 'touchstart', 'keydown', 'wheel', 'mousemove'];
+    function onHumanSignal(e) {
+      if (humanSeen || (e && e.isTrusted === false)) return;
+      humanSeen = true;
+      HUMAN_EVTS.forEach(function (n) { document.removeEventListener(n, onHumanSignal, true); });
+      if (firstFlushDue) setTimeout(flushTelemetry, 0);
+    }
     function isJwtFresh(token, expiresAtSec) {
       if (!token || typeof token !== 'string') return false;
       var nowMs = Date.now();
@@ -3639,7 +3663,7 @@ textarea.fb-input { min-height: 130px; resize: vertical; }
       return cnt;
     }
     function flushTelemetry() {
-      if (!telemEnabled || (!tVisits && !tSec && !tActs)) return;
+      if (!telemEnabled || !humanSeen || (!tVisits && !tSec && !tActs)) return;
       var sendV = tVisits, sendS = tSec, sendA = tActs;
       tVisits = 0; tSec = 0; tActs = 0;
       try {
@@ -3671,7 +3695,8 @@ textarea.fb-input { min-height: 130px; resize: vertical; }
       } catch (e) { /* 靜默忽略網路或無痕錯誤 */ }
     }
     if (telemEnabled) {
-      setTimeout(flushTelemetry, 8000);
+      HUMAN_EVTS.forEach(function (n) { document.addEventListener(n, onHumanSignal, { capture: true, passive: true }); });
+      setTimeout(function () { firstFlushDue = true; flushTelemetry(); }, 8000);
       setInterval(function () { if (!document.hidden) flushTelemetry(); }, 60000);
     }
 
@@ -3933,9 +3958,9 @@ textarea.fb-input { min-height: 130px; resize: vertical; }
     wrap.innerHTML =
       '<div class="campus-name-gate-card">' +
         '<div class="campus-name-gate-hd"><span class="cng-ic">' + fbEsc(tInfo.icon || '🏫') + '</span>' +
-          '<h3>認領學員名牌（免費領 +15 點）</h3>' +
+          '<h3>認領學員名牌</h3>' +
           '<button type="button" class="campus-name-gate-x" id="cngCloseBtn" aria-label="先逛逛">✕</button></div>' +
-        '<p class="campus-name-gate-sub">現在就可以先體驗「' + fbEsc(tInfo.name) + '」！設定專屬暱稱與頭像後，你的學習紀錄、成就點數與座駕會在全校 ' + totalAcad + ' 間學院與校園地圖自動同步（取名後享有 1 次免費改名機會）。</p>' +
+        '<p class="campus-name-gate-sub">現在就可以先體驗「' + fbEsc(tInfo.name) + '」！設定專屬暱稱與頭像後，你的學習紀錄、成就點數與座駕會在全校 ' + totalAcad + ' 間學院與校園地圖自動同步（取名後享有 1 次免費改名機會）。紀錄只存在這台裝置；想永久保存並領 +15 點，請<a href="' + fbEsc(campusUrl(toolId) + '&welcome=1') + '">回校園地圖登入帳號</a>。</p>' +
         '<label class="campus-name-gate-lbl">1. 選擇你的學員頭像</label>' +
         '<div class="campus-name-gate-avs">' +
           avList.map(function (av) {
@@ -4045,7 +4070,7 @@ textarea.fb-input { min-height: 130px; resize: vertical; }
     pill.type = 'button';
     pill.className = 'campus-guest-pill';
     if (homeBtn.getAttribute('data-campus-theme') === 'dark') pill.setAttribute('data-campus-theme', 'dark');
-    pill.title = '目前為訪客試玩模式：點此認領學員名牌即可領取 +15 點並跨學院同步進度';
+    pill.title = '目前為訪客試玩模式：點此認領學員名牌；回校園地圖登入帳號可永久保存紀錄並領 +15 點';
     pill.innerHTML = '<span>🪪</span><span class="cgp-txt">認領名牌</span>';
     pill.addEventListener('click', function () { openAcademyNameModal(toolId); });
     if (homeBtn.nextSibling) homeBtn.parentNode.insertBefore(pill, homeBtn.nextSibling);
@@ -4833,6 +4858,7 @@ textarea.fb-input { min-height: 130px; resize: vertical; }
       goalMin: 15,
       dailyNewWords: 10,
       rate: 0.95,
+      volume: 1, // 語音音量 0–1
       voiceURI: '',
       ttsMode: 'auto', // 'auto' | 'cloud' | 'local'
       showLiaison: true, // 顯示韓文連音／音變上方小字（例：한국어 → 한구거）
@@ -5560,6 +5586,13 @@ textarea.fb-input { min-height: 130px; resize: vertical; }
 
   let curBtn = null;
   let activeAudio = null;
+  let activeUtter = null;
+  /** 語音音量（0–1，設定頁／播放列可調；舊資料沒有此欄位時視為 1）。 */
+  function ttsVolume() {
+    const raw = KO.state.settings.volume;
+    const v = raw == null || raw === '' ? 1 : +raw;
+    return isFinite(v) ? clampVal(v, 0, 1) : 1;
+  }
   let cloudEndTimer = null;
   let cancelCurrentSpeak = null;
   let gen = 0;
@@ -5762,6 +5795,7 @@ textarea.fb-input { min-height: 130px; resize: vertical; }
     a.preload = 'auto';
     a.src = cand.url;
     try { a.playbackRate = effRate; } catch {}
+    try { a.volume = ttsVolume(); } catch {}
 
     const cleanupTimers = () => {
       clearTimeout(loadTimer);
@@ -5866,6 +5900,7 @@ textarea.fb-input { min-height: 130px; resize: vertical; }
         clearTimeout(loadTimer);
         if (cand.isWorker && edgeClient()) edgeClient().noteWorkerOk();
         try { a.playbackRate = effRate; } catch {}
+        try { a.volume = ttsVolume(); } catch {}
         armEndTimer();
         startRubato();
         if (cand.warmUrl) warmBlobCache(cand.blobKey || cand.rawText || '', cand.url, cand.isEdge);
@@ -5977,6 +6012,8 @@ textarea.fb-input { min-height: 130px; resize: vertical; }
     u.rate = clampVal(baseRate * pros.rateMul, 0.45, 1.6);
     const basePitch = opts.gender === 'M' ? 0.92 : 1.02;
     u.pitch = clampVal(basePitch + pros.pitchDelta, 0.5, 1.5);
+    u.volume = ttsVolume();
+    activeUtter = u;
 
     let started = false;
     let finished = false;
@@ -6145,6 +6182,37 @@ textarea.fb-input { min-height: 130px; resize: vertical; }
     speak,
     speakSeq,
     preload: preloadText,
+    /** 目前語音音量（0–1）。 */
+    volume: () => ttsVolume(),
+    /** 設定語音音量（0–1）並立即套用到正在播放的雲端語音；內建語音從下一句起生效。 */
+    setVolume(v) {
+      const nv = clampVal(isFinite(+v) ? +v : 1, 0, 1);
+      KO.state.settings.volume = nv;
+      KO.save();
+      if (activeAudio) { try { activeAudio.volume = nv; } catch {} }
+      if (activeUtter) { try { activeUtter.volume = nv; } catch {} }
+      return nv;
+    },
+    /** 語音音量滑桿 HTML（0–100%）；插入後呼叫 bindVolumeCtl(root)。 */
+    volumeCtlHtml() {
+      const pct = Math.round(ttsVolume() * 100);
+      return `<div class="vol-ctl" title="語音音量"><span class="vol-ic">${pct === 0 ? '🔇' : '🔉'}</span><input type="range" min="0" max="100" step="5" value="${pct}" data-tts-volume aria-label="語音音量"><span class="vol-val">${pct}%</span></div>`;
+    },
+    bindVolumeCtl(root) {
+      if (!root || root._volCtlBound) return;
+      root._volCtlBound = true;
+      root.addEventListener('input', (e) => {
+        const r = e.target.closest && e.target.closest('[data-tts-volume]');
+        if (!r) return;
+        const pct = Math.round(KO.tts.setVolume(+r.value / 100) * 100);
+        root.querySelectorAll('.vol-ctl').forEach((c) => {
+          const inp = c.querySelector('[data-tts-volume]');
+          if (inp && inp !== r) inp.value = pct;
+          c.querySelector('.vol-val').textContent = `${pct}%`;
+          c.querySelector('.vol-ic').textContent = pct === 0 ? '🔇' : '🔉';
+        });
+      });
+    },
     token() { return session; },
     alive(tok) { return tok === session; },
     stop() {
@@ -28095,6 +28163,7 @@ KO.CUSTOM_LESSONS.forEach(function (l) { l.custom = true; KO.LESSONS.push(l); })
               ${[0.6, 0.75, 0.9, 1.0, 1.15].map((r) => `<button data-r="${r}" class="${Math.abs(rate - r) < 0.04 ? 'active' : ''}">${r}×</button>`).join('')}
             </div>
           </div>
+          ${KO.tts.volumeCtlHtml()}
         </div>
         <div class="ctrl-right">
           <label class="chk"><input type="checkbox" id="chkBlind" ${cur.blind ? 'checked' : ''}><span>🙈 盲聽（隱藏韓文）</span></label>
@@ -28267,6 +28336,7 @@ KO.CUSTOM_LESSONS.forEach(function (l) { l.custom = true; KO.LESSONS.push(l); })
       stopBtn.disabled = true;
     };
 
+    KO.tts.bindVolumeCtl(body);
     qs('#rateSeg', body).onclick = (e) => {
       const b = e.target.closest('[data-r]');
       if (!b) return;
@@ -30557,6 +30627,8 @@ KO.CUSTOM_LESSONS.forEach(function (l) { l.custom = true; KO.LESSONS.push(l); })
                 ${voices.map((v) => `<option value="${esc(v.voiceURI)}" ${st.voiceURI === v.voiceURI ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}
               </select>
             </label>
+            <div class="set-vol"><span class="set-vol-lbl">語音音量</span>${KO.tts.volumeCtlHtml()}
+              <div class="muted small">💡 只調整本學院朗讀語音的音量，播放中拖曳會立即生效；手機／平板請改用機身音量鍵（iOS 不允許網頁調整音量）。</div></div>
             <div class="voice-TestRow">
               <button class="btn sm primary" id="testFemale">🔊 試聽韓語女聲</button>
               <button class="btn sm" id="testMale">🔊 試聽韓語男聲</button>
@@ -30598,6 +30670,7 @@ KO.CUSTOM_LESSONS.forEach(function (l) { l.custom = true; KO.LESSONS.push(l); })
       </div>
     `;
 
+    KO.tts.bindVolumeCtl(el);
     qs('#setTtsMode', el).onchange = (e) => { st.ttsMode = e.target.value; KO.save(); KO.toast('已更新韓語語音模式'); };
     qs('#setVoice', el).onchange = (e) => { st.voiceURI = e.target.value; KO.save(); };
     qs('#setGoal', el).onchange = (e) => { st.goalMin = +e.target.value; KO.save(); KO.renderProgress(el); };
@@ -30831,8 +30904,23 @@ KO.CUSTOM_LESSONS.forEach(function (l) { l.custom = true; KO.LESSONS.push(l); })
   'use strict';
   const KO = (window.KO = window.KO || {});
   KO.RELEASES_DATA = {
-  "current_version": "2.17.0",
+  "current_version": "2.18.0",
   "releases": [
+    {
+      "version": "2.18.0",
+      "date": "2026-12-17",
+      "bump": "minor",
+      "title": "更新介面互動、校園導覽、核心引擎（共 6 個檔案）",
+      "highlights": [
+        "[視覺樣式] 更新 static/css/app.css：全站排版、四十音卡片與拼音組合表、連音 ruby、漢字詞源標籤與對話氣泡 CSS 樣式（+10 / -0 行）",
+        "[校園導覽] 更新 static/js/campus_nav.js：🏫 校園按鈕：回到開心學園校園地圖（共用片段）（+20 / -5 行）",
+        "[核心引擎] 更新 static/js/core.js：共用工具、學習狀態同步、SM-2 演算法、XP、連續天數與路由引擎（+1 / -0 行）",
+        "[課程閱讀] 更新 static/js/lesson.js：對話閱讀（連音標示／羅馬拼音／中文開關）、逐句播放控制、漢字詞源查字與文法頁（+2 / -0 行）",
+        "[介面互動] 更新 static/js/progress.js：學習進度熱度圖、四十音熟練度、語音設定、資料備份與打包下載（+3 / -0 行）",
+        "[語音引擎] 更新 static/js/speech.js：韓語多重雲端 TTS 備援（NFC 正規化 + 無限重複播放）與聽寫用韓文雙軌（拼寫＋連音讀音）比對評分（+42 / -0 行）"
+      ],
+      "files_count": 6
+    },
     {
       "version": "2.17.0",
       "date": "2026-12-15",
