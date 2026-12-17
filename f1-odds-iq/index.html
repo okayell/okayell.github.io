@@ -1398,8 +1398,19 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
     'wss://broker.hivemq.com:8884/mqtt'
   ];
   var MQTT_PEER_PREFIX = 'okayell/happy_campus/v5/peers/';
+  var MQTT_PEER_WILD = 'okayell/happy_campus/v5/peers/+';
   var MQTT_LIVE_TOPIC = 'okayell/happy_campus/v5/live';
   var MQTT_CTL_TOPIC = 'okayell/happy_campus/v5/ctl';
+  var MQTT_INVITE_PREFIX = 'okayell/happy_campus/v5/invite/';
+  var INVITE_GAMES = {
+    xiangqi: { name: '象棋', icon: '🐘' },
+    weiqi: { name: '圍棋', icon: '⚫' },
+    chess: { name: '西洋棋', icon: '♟️' },
+    'board-games': { name: '經典棋藝', icon: '🎲' },
+  };
+  var INVITE_COOLDOWN_MS = 30000;
+  var INVITE_EXPIRE_SEC = 60;
+  var ONLINE_TTL_SEC = 90;
   var BC_NAME = 'okayell.campus.presence.v1';
   var TABS_KEY = 'okayell.campus.tabs.v1';
   var NAV_TS_KEY = 'okayell.campus.nav_ts.v1';
@@ -2495,6 +2506,16 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
   var _leftSent = false;
   var _idleOfflineSent = false;
   var _presenceLoopBound = false;
+  var _navPeers = {};
+  var _navPeersSubscribed = false;
+  var _navPeerListeners = [];
+  var _navInviteReplyListeners = [];
+  var _navInviteCooldowns = {};
+  var _navSeenInvites = {};
+  var _navSeenInviteOrder = [];
+  var _navLastRollCallMs = 0;
+  var _navInvitePollT = 0;
+  var _navActiveToolId = '';
 
   /* ------------------------------------------------------------ 輕量級原生 MQTT 3.1.1 over WebSocket 編解碼 */
   var _utf8Enc = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
@@ -2914,7 +2935,17 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
           entry.ready = true;
           entry.backoff = 1500;
           try {
-            ws.send(mqttSubscribePkt(entry.pktId++, [MQTT_CTL_TOPIC]));
+            var subs = [MQTT_CTL_TOPIC];
+            var invUid = ensureNavUid();
+            if (invUid) {
+              subs.push(MQTT_INVITE_PREFIX + invUid);
+              entry.invUid = invUid;
+            }
+            if (_navPeersSubscribed) {
+              subs.push(MQTT_PEER_WILD, MQTT_LIVE_TOPIC);
+              entry.peersSub = true;
+            }
+            ws.send(mqttSubscribePkt(entry.pktId++, subs));
           } catch (e) { /* ignore */ }
           if (entry.pingT) clearInterval(entry.pingT);
           entry.pingT = setInterval(function () {
@@ -2927,6 +2958,9 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
           if (!_leftSent && !_idleOfflineSent && !isNavIdleExpired()) {
             sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'join' });
           }
+          if (_navPeersSubscribed) {
+            setTimeout(function () { requestNavRollCall(false); }, 250);
+          }
         } else if (pktType === 3 && body.length >= 2) { // PUBLISH
           var tLen = (body[0] << 8) | body[1];
           var pStart = 2 + tLen;
@@ -2935,6 +2969,7 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
           if (pStart <= body.length) {
             var topicStr = mqttUtf8Decode(body.subarray(2, 2 + tLen));
             var payloadStr = mqttUtf8Decode(body.subarray(pStart));
+            var isRet = (flags & 0x01) === 1;
             if (topicStr === MQTT_CTL_TOPIC && payloadStr) {
               try {
                 var d = JSON.parse(payloadStr);
@@ -2952,6 +2987,10 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
                   }
                 }
               } catch (e) { /* ignore */ }
+            } else if (topicStr && topicStr.indexOf(MQTT_INVITE_PREFIX) === 0 && payloadStr) {
+              try { handleNavInviteMessage(JSON.parse(payloadStr)); } catch (e) { /* ignore */ }
+            } else if (_navPeersSubscribed && payloadStr && (topicStr === MQTT_LIVE_TOPIC || (topicStr && topicStr.indexOf(MQTT_PEER_PREFIX) === 0))) {
+              try { ingestNavPeer(JSON.parse(payloadStr), { retained: isRet, live: !isRet }); } catch (e) { /* ignore */ }
             }
           }
         }
@@ -3042,11 +3081,17 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
         _navBc.onmessage = function (ev) {
           var d = ev && ev.data;
           if (!d) return;
+          if (d._ch === 'game_invite' && d.payload) {
+            handleNavInviteMessage(d.payload);
+            return;
+          }
           if (d.event === 'tab_closed' && d.tabId !== TAB_ID && !document.hidden) {
             sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'join' });
           } else if (d.event === 'ping' && !_idleOfflineSent && !isNavIdleExpired() && Date.now() - _lastPongSentMs >= 3000) {
             _lastPongSentMs = Date.now();
             sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'pong' });
+          } else if (_navPeersSubscribed && d.uid && d.confirmed) {
+            ingestNavPeer(d, { live: true });
           }
         };
       } catch (e) { _navBc = null; }
@@ -3119,6 +3164,8 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
     window.addEventListener('beforeunload', onUnload);
 
     connectAcademyRollCall(toolId);
+    _navActiveToolId = toolId;
+    startNavInvitePoll();
   }
 
   var CSS = [
@@ -3208,7 +3255,36 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
     '.campus-xmas-santa{position:fixed;top:0;left:0;width:176px;height:66px;pointer-events:none;z-index:2147482895;opacity:.88;will-change:transform}',
     '.campus-xmas-santa svg{display:block;width:100%;height:100%;overflow:visible}',
     '@media (max-width:640px){.campus-xmas-santa{width:136px;height:52px}}',
-    '@media print{.campus-home,.campus-acad-bar,.cfb-box,.campus-ach-toast,.campus-name-gate-backdrop,.campus-xmas-snow,.campus-xmas-santa,.ch-xmas-hat{display:none!important}}',
+    '.cn-inv-box{margin-top:12px;padding-top:11px;border-top:1px dashed rgba(148,163,184,.42);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}',
+    '.cn-inv-hd{display:flex;align-items:center;gap:6px;margin-bottom:7px;font-size:12.5px;font-weight:700;line-height:1.3}',
+    '.cn-inv-title{display:inline-flex;align-items:center;gap:4px}',
+    '.cn-inv-cnt{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(16,185,129,.14);color:#047857;border:1px solid rgba(16,185,129,.3)}',
+    '.cn-inv-ref{margin-left:auto;border:1px solid rgba(148,163,184,.45);background:transparent;color:inherit;border-radius:7px;padding:3px 8px;font:600 11.5px/1.2 inherit;cursor:pointer;opacity:.85;transition:opacity .15s,background .15s}',
+    '.cn-inv-ref:hover{opacity:1;background:rgba(148,163,184,.14)}',
+    '.cn-inv-row{display:flex;gap:6px;align-items:stretch}',
+    '.cn-inv-sel{flex:1 1 auto;min-width:0;height:36px;padding:0 8px;border-radius:9px;border:1px solid rgba(148,163,184,.5);background:#fff;color:#0f172a;font:600 13px/1.2 inherit;cursor:pointer}',
+    '.cn-inv-sel:disabled{opacity:.65;cursor:not-allowed}',
+    '.cn-inv-send{flex:none;height:36px;padding:0 13px;border-radius:9px;border:0;background:var(--accent,#b91c1c);color:#fff;font:700 13px/1 inherit;cursor:pointer;white-space:nowrap;transition:opacity .15s,transform .12s}',
+    '.cn-inv-send:hover:not(:disabled){opacity:.92;transform:translateY(-1px)}',
+    '.cn-inv-send:disabled{opacity:.48;cursor:not-allowed;transform:none}',
+    '.cn-inv-msg{margin-top:6px;font-size:12px;line-height:1.45;opacity:.86;min-height:16px}',
+    '.cn-inv-msg.is-ok{color:#047857;opacity:1;font-weight:600}',
+    '.cn-inv-msg.is-warn{color:#b45309;opacity:1;font-weight:600}',
+    '.cn-inv-stack{position:fixed;top:64px;right:14px;z-index:2147483000;display:flex;flex-direction:column;gap:10px;width:min(340px,calc(100vw - 24px));pointer-events:none;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}',
+    '.cn-inv-toast{pointer-events:auto;background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;border-left:4px solid #dc2626;border-radius:14px;padding:12px 13px;box-shadow:0 14px 32px rgba(15,23,42,.22)}',
+    '.cn-inv-t-hd{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:12.5px;font-weight:800;color:#991b1b}',
+    '.cn-inv-t-ttl{margin-left:auto;font-size:11px;font-weight:700;color:#64748b;font-variant-numeric:tabular-nums}',
+    '.cn-inv-t-x{border:0;background:transparent;color:#64748b;font-size:15px;line-height:1;padding:2px 4px;cursor:pointer;border-radius:6px}',
+    '.cn-inv-t-x:hover{background:#f1f5f9;color:#0f172a}',
+    '.cn-inv-t-body{font-size:13.5px;line-height:1.45;color:#1e293b;margin-bottom:4px}',
+    '.cn-inv-t-meta{font-size:12px;color:#64748b;margin-bottom:10px}',
+    '.cn-inv-t-acts{display:flex;gap:8px}',
+    '.cn-inv-t-go{flex:1;height:34px;border:0;border-radius:9px;background:#dc2626;color:#fff;font:700 13px/1 inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px}',
+    '.cn-inv-t-go:hover{background:#b91c1c}',
+    '.cn-inv-t-no{flex:0 0 auto;height:34px;padding:0 14px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc;color:#475569;font:700 13px/1 inherit;cursor:pointer}',
+    '.cn-inv-t-no:hover{background:#e2e8f0;color:#0f172a}',
+    '@media (max-width:640px){.cn-inv-stack{top:56px;right:10px;width:calc(100vw - 20px)}}',
+    '@media print{.campus-home,.campus-acad-bar,.cfb-box,.campus-ach-toast,.campus-name-gate-backdrop,.campus-xmas-snow,.campus-xmas-santa,.ch-xmas-hat,.cn-inv-stack,.cn-inv-box{display:none!important}}',
   ].join('');
 
   var DEFAULT_FB_EMAIL = 'okayell@hotmail.com';
@@ -4292,7 +4368,7 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
     return PUBLIC_CAMPUS + h;
   }
 
-  function showNavToast(msg) {
+  function showNavToast(msg, title, icon) {
     if (!document.body) return;
     var el = document.querySelector('.campus-ach-toast.nav-share-toast');
     if (!el) {
@@ -4300,7 +4376,7 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
       el.className = 'campus-ach-toast nav-share-toast';
       document.body.appendChild(el);
     }
-    el.innerHTML = '<span class="cat-ic">💚</span><span class="cat-body"><b>分享提示</b><span>' + fbEsc(msg) + '</span></span>';
+    el.innerHTML = '<span class="cat-ic">' + fbEsc(icon || '💚') + '</span><span class="cat-body"><b>' + fbEsc(title || '分享提示') + '</b><span>' + fbEsc(msg) + '</span></span>';
     el.classList.add('show');
     clearTimeout(el._t);
     el._t = setTimeout(function () { el.classList.remove('show'); }, 2800);
@@ -4519,6 +4595,7 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
       var gp = document.querySelector('.campus-guest-pill');
       if (gp) gp.remove();
       closeGate();
+      ensureNavInviteSubscribed();
       sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'join' });
     }
 
@@ -4675,6 +4752,550 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
     return unlockInAcademy(st, achId);
   }
 
+  /* ------------------------------------------------------------ 線上學員名單與跨院對戰邀請 */
+  function safeAvatarText(av) {
+    var s = String(av || '').trim();
+    if (!s || /^pkmn:/i.test(s)) return '🐾';
+    return s.slice(0, 6);
+  }
+
+  function readNavStudentRaw() {
+    var lsStu = {}, ckStu = readStuCookie() || {}, legacyStu = {};
+    try { lsStu = JSON.parse(window.localStorage.getItem(STU_KEY) || '{}') || {}; } catch (e) { lsStu = {}; }
+    try { legacyStu = JSON.parse(window.localStorage.getItem('campus_student_v1') || '{}') || {}; } catch (e2) { legacyStu = {}; }
+    return { ls: lsStu, ck: ckStu, legacy: legacyStu };
+  }
+
+  function getStudentName() {
+    var raw = readNavStudentRaw();
+    var cand = String(
+      (raw.ls.confirmed && raw.ls.name) ||
+      (raw.ck.confirmed && raw.ck.name) ||
+      raw.legacy.name || ''
+    ).trim();
+    if (!cand || TEST_NAMES[cand] || /^訪客\s*#/i.test(cand)) return '';
+    return cand.slice(0, 16);
+  }
+
+  function ensureNavUid() {
+    var raw = readNavStudentRaw();
+    var uid = String((raw.ls && raw.ls.uid) || (raw.ck && raw.ck.uid) || (raw.legacy && raw.legacy.id) || '').trim();
+    if (/^[A-Za-z0-9_-]{4,40}$/.test(uid)) return uid;
+    uid = 'stu_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+    try {
+      var next = Object.assign({}, raw.ls, { uid: uid });
+      window.localStorage.setItem(STU_KEY, JSON.stringify(next));
+    } catch (e) { /* ignore */ }
+    return uid;
+  }
+
+  function ensureNavInviteSubscribed() {
+    var uid = ensureNavUid();
+    if (!uid) return;
+    for (var i = 0; i < _navMqttClients.length; i++) {
+      var c = _navMqttClients[i];
+      if (!c || !c.ready || !c.ws || c.ws.readyState !== 1) continue;
+      if (c.invUid === uid) continue;
+      try {
+        c.ws.send(mqttSubscribePkt(c.pktId++, [MQTT_INVITE_PREFIX + uid]));
+        c.invUid = uid;
+      } catch (e) { /* ignore */ }
+    }
+  }
+
+  function isNavPeerOnline(p) {
+    if (!p || !p.uid || !p.confirmed || !p.name) return false;
+    if (p.state === 'offline' || p.action === 'leave' || p.event === 'leave') return false;
+    var now = navNowSec();
+    var ts = +p.ts || 0;
+    if (!ts || now - ts > ONLINE_TTL_SEC) return false;
+    var actTs = +p.activeTs || ts;
+    if (now - actTs >= MAX_AWAY_SEC) return false;
+    return true;
+  }
+
+  function notifyNavPeerListeners() {
+    _navPeerListeners.slice().forEach(function (fn) {
+      try { fn(); } catch (e) { /* ignore */ }
+    });
+  }
+
+  function ingestNavPeer(u, opts) {
+    opts = opts || {};
+    if (!u || typeof u !== 'object') return false;
+    var uid = String(u.uid || '').trim();
+    if (!/^[A-Za-z0-9_-]{4,40}$/.test(uid) || TEST_UID_RE.test(uid)) return false;
+    var name = String(u.name || '').trim().slice(0, 16);
+    if (!u.confirmed || !name || TEST_NAMES[name] || /^訪客\s*#/i.test(name)) return false;
+    var now = navNowSec();
+    var isLeave = (u.action === 'leave' || u.event === 'leave' || u.state === 'offline');
+    var prev = _navPeers[uid];
+    var ts = +u.ts || now;
+    if (ts > 2e10) ts = Math.floor(ts / 1000);
+    if (opts.live) ts = Math.max(ts, now);
+    if (prev && !opts.live && ts < (+prev.ts || 0)) return false;
+    if (isLeave) {
+      if (prev) {
+        prev.state = 'offline';
+        prev.ts = 0;
+        notifyNavPeerListeners();
+      }
+      return true;
+    }
+    var idleSec = (u.idleSec !== undefined && u.idleSec !== null && isFinite(+u.idleSec))
+      ? Math.max(0, Math.min(86400, Math.floor(+u.idleSec)))
+      : null;
+    var actTs = idleSec !== null ? Math.max(0, ts - idleSec) : (+u.activeTs || ts);
+    if (actTs > 2e10) actTs = Math.floor(actTs / 1000);
+    var bId = String(u.buildingId || '').trim();
+    var bName = String(u.buildingName || '').trim();
+    if (!bName && bId && TOOL_MAP[bId]) bName = TOOL_MAP[bId].name;
+    if (!bName) bName = '校園地圖';
+    _navPeers[uid] = {
+      uid: uid,
+      name: name,
+      avatar: safeAvatarText(u.avatar),
+      confirmed: true,
+      buildingId: bId,
+      buildingName: bName,
+      state: u.state === 'away' ? 'away' : 'active',
+      ts: ts,
+      activeTs: actTs,
+    };
+    notifyNavPeerListeners();
+    return true;
+  }
+
+  function getOnlinePeers(currentGameId) {
+    var myUid = ensureNavUid();
+    var myName = getStudentName().toLowerCase();
+    var byName = {};
+    Object.keys(_navPeers).forEach(function (uid) {
+      var p = _navPeers[uid];
+      if (!isNavPeerOnline(p)) return;
+      if (p.uid === myUid) return;
+      var nk = p.name.toLowerCase();
+      if (myName && nk === myName) return;
+      var cur = byName[nk];
+      if (!cur || p.ts > cur.ts) byName[nk] = p;
+    });
+    var list = Object.keys(byName).map(function (k) { return byName[k]; });
+    list.sort(function (a, b) {
+      var aw = (a.state === 'away' ? 1 : 0) - (b.state === 'away' ? 1 : 0);
+      if (aw) return aw;
+      if (currentGameId) {
+        var sa = (a.buildingId === currentGameId ? 0 : 1) - (b.buildingId === currentGameId ? 0 : 1);
+        if (sa) return sa;
+      }
+      return (b.activeTs || b.ts || 0) - (a.activeTs || a.ts || 0) || a.name.localeCompare(b.name);
+    });
+    return list;
+  }
+
+  function fetchCloudtopPeers() {
+    if (isNavBot() || !isCloudtopHost(window.location)) return;
+    try {
+      fetch(campusBase() + 'api/presence', { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+          if (!j) return;
+          if (j.now_sec || j.now) syncNavClock(j.now_sec || j.now);
+          var arr = Array.isArray(j.peers) ? j.peers : (j.peers && typeof j.peers === 'object' ? Object.keys(j.peers).map(function (k) { return j.peers[k]; }) : []);
+          arr.forEach(function (p) { ingestNavPeer(p, { live: false }); });
+        })
+        .catch(function () {});
+    } catch (e) { /* ignore */ }
+  }
+
+  function requestNavRollCall(manual) {
+    var nowMs = Date.now();
+    var gap = manual ? 4000 : 15000;
+    if (nowMs - _navLastRollCallMs < gap) return;
+    _navLastRollCallMs = nowMs;
+    var pingObj = { event: 'ping', uid: ensureNavUid(), ts: navNowSec() };
+    navMqttPublish(MQTT_CTL_TOPIC, JSON.stringify(pingObj), false);
+    if (_navBc) {
+      try { _navBc.postMessage(pingObj); } catch (e) { /* ignore */ }
+    }
+    fetchCloudtopPeers();
+  }
+
+  function subscribeNavPeers() {
+    _navPeersSubscribed = true;
+    var uid = ensureNavUid();
+    for (var i = 0; i < _navMqttClients.length; i++) {
+      var c = _navMqttClients[i];
+      if (!c || !c.ready || !c.ws || c.ws.readyState !== 1) continue;
+      var topics = [];
+      if (!c.peersSub) {
+        topics.push(MQTT_PEER_WILD, MQTT_LIVE_TOPIC);
+        c.peersSub = true;
+      }
+      if (uid && c.invUid !== uid) {
+        topics.push(MQTT_INVITE_PREFIX + uid);
+        c.invUid = uid;
+      }
+      if (topics.length) {
+        try { c.ws.send(mqttSubscribePkt(c.pktId++, topics)); } catch (e) { /* ignore */ }
+      }
+    }
+    requestNavRollCall(false);
+  }
+
+  function publishInvitePacket(toUid, payload) {
+    var topic = MQTT_INVITE_PREFIX + toUid;
+    var raw = JSON.stringify(payload);
+    if (window.__CAMPUS_INVITE_TEST__ && typeof window.__CAMPUS_INVITE_TX__ === 'function') {
+      try { window.__CAMPUS_INVITE_TX__(topic, payload); } catch (e) { /* ignore */ }
+      return;
+    }
+    navMqttPublish(topic, raw, false);
+    if (_navBc) {
+      try { _navBc.postMessage({ _ch: 'game_invite', payload: payload }); } catch (e) { /* ignore */ }
+    }
+    if (!isNavBot() && isCloudtopHost(window.location)) {
+      try {
+        fetch(campusBase() + 'api/game_invite', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ to: toUid, from: payload.fromUid, msg: payload }),
+          keepalive: true,
+        }).catch(function () {});
+      } catch (e) { /* ignore */ }
+    }
+  }
+
+  function pollCloudtopInvites() {
+    if (isNavBot() || document.hidden || !isCloudtopHost(window.location)) return;
+    var uid = ensureNavUid();
+    if (!uid) return;
+    try {
+      fetch(campusBase() + 'api/game_invite?uid=' + encodeURIComponent(uid), { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+          if (!j || !Array.isArray(j.invites)) return;
+          j.invites.forEach(function (m) { handleNavInviteMessage(m); });
+        })
+        .catch(function () {});
+    } catch (e) { /* ignore */ }
+  }
+
+  function startNavInvitePoll() {
+    if (_navInvitePollT || isNavBot() || !isCloudtopHost(window.location)) return;
+    _navInvitePollT = setInterval(pollCloudtopInvites, 4000);
+    setTimeout(pollCloudtopInvites, 900);
+  }
+
+  function markInviteSeen(id) {
+    if (!id || _navSeenInvites[id]) return false;
+    _navSeenInvites[id] = 1;
+    _navSeenInviteOrder.push(id);
+    if (_navSeenInviteOrder.length > 120) {
+      var old = _navSeenInviteOrder.shift();
+      delete _navSeenInvites[old];
+    }
+    return true;
+  }
+
+  function sendGameInvite(opts) {
+    opts = opts || {};
+    var toUid = String(opts.toUid || '').trim();
+    var gameId = String(opts.gameId || '').trim();
+    var rid = String(opts.rid || '').trim().toUpperCase();
+    var gInfo = INVITE_GAMES[gameId];
+    if (!/^[A-Za-z0-9_-]{4,40}$/.test(toUid)) return { ok: false, reason: 'bad_target' };
+    if (!gInfo) return { ok: false, reason: 'bad_game' };
+    if (!/^[A-Z0-9_-]{4,12}$/.test(rid)) return { ok: false, reason: 'bad_room' };
+    var myUid = ensureNavUid();
+    if (toUid === myUid) return { ok: false, reason: 'self' };
+    var nowMs = Date.now();
+    var cdUntil = _navInviteCooldowns[toUid] || 0;
+    if (cdUntil > nowMs) {
+      return { ok: false, reason: 'cooldown', waitSec: Math.ceil((cdUntil - nowMs) / 1000) };
+    }
+    _navInviteCooldowns[toUid] = nowMs + INVITE_COOLDOWN_MS;
+    var raw = readNavStudentRaw();
+    var fromName = getStudentName() || String(opts.fromName || '').trim().slice(0, 16) || '棋友';
+    var fromAvatar = safeAvatarText((raw.ls && raw.ls.avatar) || (raw.ck && raw.ck.avatar) || '🧑‍🎓');
+    var hash = String(opts.hash || ('#/online/' + rid)).trim();
+    if (hash.charAt(0) !== '#') hash = '#/online/' + rid;
+    var msg = {
+      v: 1,
+      k: 'invite',
+      id: 'inv_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+      fromUid: myUid,
+      fromName: fromName,
+      fromAvatar: fromAvatar,
+      toUid: toUid,
+      gameId: gameId,
+      gameName: String(opts.gameName || gInfo.name).trim().slice(0, 20),
+      gameIcon: String(opts.gameIcon || gInfo.icon).trim().slice(0, 6),
+      rid: rid,
+      meta: String(opts.meta || '').trim().slice(0, 40),
+      hash: hash.slice(0, 60),
+      ts: navNowSec(),
+    };
+    publishInvitePacket(toUid, msg);
+    return { ok: true, id: msg.id, msg: msg };
+  }
+
+  function sendGameInviteDecline(inv) {
+    if (!inv || !inv.fromUid || !inv.id) return;
+    var myUid = ensureNavUid();
+    var myName = getStudentName() || '棋友';
+    var reply = {
+      v: 1,
+      k: 'decline',
+      id: 'dec_' + inv.id,
+      refId: inv.id,
+      fromUid: myUid,
+      fromName: myName,
+      toUid: inv.fromUid,
+      gameId: inv.gameId,
+      rid: inv.rid,
+      ts: navNowSec(),
+    };
+    publishInvitePacket(inv.fromUid, reply);
+  }
+
+  function showIncomingInviteToast(msg) {
+    if (!document.body) return;
+    var stack = document.getElementById('campusInviteStack');
+    if (!stack) {
+      stack = document.createElement('div');
+      stack.id = 'campusInviteStack';
+      stack.className = 'cn-inv-stack';
+      stack.setAttribute('aria-live', 'polite');
+      document.body.appendChild(stack);
+    }
+    var card = document.createElement('div');
+    card.className = 'cn-inv-toast';
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('data-invite-id', msg.id);
+    var remain = Math.max(5, Math.min(INVITE_EXPIRE_SEC, INVITE_EXPIRE_SEC - Math.max(0, navNowSec() - (+msg.ts || navNowSec()))));
+    var gInfo = INVITE_GAMES[msg.gameId] || { name: '棋藝', icon: '♟️' };
+    var metaLine = '房號 ' + msg.rid + (msg.meta ? '・' + msg.meta : '');
+    card.innerHTML =
+      '<div class="cn-inv-t-hd">' +
+        '<span>' + fbEsc(msg.gameIcon || gInfo.icon) + ' 對戰邀請</span>' +
+        '<span class="cn-inv-t-ttl">' + remain + 's</span>' +
+        '<button type="button" class="cn-inv-t-x" aria-label="關閉">✕</button>' +
+      '</div>' +
+      '<div class="cn-inv-t-body">' + fbEsc(safeAvatarText(msg.fromAvatar)) + ' <strong>' + fbEsc(msg.fromName) + '</strong> 邀請你一起下 <strong>' + fbEsc(msg.gameName || gInfo.name) + '</strong></div>' +
+      '<div class="cn-inv-t-meta">' + fbEsc(metaLine) + '</div>' +
+      '<div class="cn-inv-t-acts">' +
+        '<button type="button" class="cn-inv-t-go">⚔️ 立即入座</button>' +
+        '<button type="button" class="cn-inv-t-no">婉拒</button>' +
+      '</div>';
+
+    var closed = false;
+    var timer = 0;
+    function dismiss() {
+      if (closed) return;
+      closed = true;
+      if (timer) { clearInterval(timer); timer = 0; }
+      if (card.parentNode) card.parentNode.removeChild(card);
+    }
+
+    var ttlEl = card.querySelector('.cn-inv-t-ttl');
+    timer = setInterval(function () {
+      remain -= 1;
+      if (remain <= 0) { dismiss(); return; }
+      if (ttlEl) ttlEl.textContent = remain + 's';
+    }, 1000);
+
+    var goBtn = card.querySelector('.cn-inv-t-go');
+    var noBtn = card.querySelector('.cn-inv-t-no');
+    var xBtn = card.querySelector('.cn-inv-t-x');
+    if (goBtn) {
+      goBtn.addEventListener('click', function () {
+        dismiss();
+        markInternalNav();
+        var safeHash = (msg.hash && /^#\/online\/[A-Za-z0-9_/-]{4,24}(\?g=[a-z0-9_-]{2,20})?$/.test(msg.hash)) ? msg.hash : ('#/online/' + msg.rid);
+        var dest = toolUrl(msg.gameId, safeHash);
+        if (window.__CAMPUS_INVITE_TEST__ && typeof window.__CAMPUS_INVITE_NAV__ === 'function') {
+          window.__CAMPUS_INVITE_NAV__(dest, msg);
+          return;
+        }
+        window.location.href = dest;
+      });
+    }
+    if (noBtn) {
+      noBtn.addEventListener('click', function () {
+        sendGameInviteDecline(msg);
+        dismiss();
+        showNavToast('已婉拒「' + msg.fromName + '」的對戰邀請', '對戰邀請', '⚔️');
+      });
+    }
+    if (xBtn) xBtn.addEventListener('click', dismiss);
+
+    // 最多同時顯示 3 張邀請卡，避免堆滿畫面
+    while (stack.children.length >= 3) stack.removeChild(stack.firstChild);
+    stack.appendChild(card);
+  }
+
+  function handleNavInviteMessage(msg) {
+    if (!msg || typeof msg !== 'object' || msg.v !== 1) return false;
+    var myUid = ensureNavUid();
+    if (!msg.toUid || msg.toUid !== myUid) return false;
+    if (!msg.fromUid || msg.fromUid === myUid) return false;
+    if (!msg.id || !markInviteSeen(msg.id)) return false;
+    if (!INVITE_GAMES[msg.gameId] || !/^[A-Z0-9_-]{4,12}$/.test(String(msg.rid || ''))) return false;
+    var ts = +msg.ts || 0;
+    if (ts && Math.abs(navNowSec() - ts) > INVITE_EXPIRE_SEC + 15) return false;
+
+    if (msg.k === 'decline') {
+      _navInviteReplyListeners.slice().forEach(function (fn) {
+        try { fn(msg); } catch (e) { /* ignore */ }
+      });
+      return true;
+    }
+    if (msg.k === 'invite') {
+      var curHash = String((window.location && window.location.hash) || '');
+      if (curHash.toUpperCase().indexOf(String(msg.rid).toUpperCase()) >= 0) return false;
+      showIncomingInviteToast(msg);
+      return true;
+    }
+    return false;
+  }
+
+  function mountRoomInvite(containerEl, opts) {
+    if (!containerEl || !opts || !INVITE_GAMES[opts.gameId] || !opts.rid) return function () {};
+    subscribeNavPeers();
+    var gameId = opts.gameId;
+    var rid = String(opts.rid).toUpperCase();
+    var destroyed = false;
+    var pendingSync = false;
+    var userPicked = false;
+    var statusText = '';
+    var statusCls = '';
+
+    containerEl.innerHTML =
+      '<div class="cn-inv-box">' +
+        '<div class="cn-inv-hd">' +
+          '<span class="cn-inv-title">⚔️ 邀請線上學員</span>' +
+          '<span class="cn-inv-cnt">0 人在線</span>' +
+          '<button type="button" class="cn-inv-ref" title="重新整理在線名單">↻ 更新</button>' +
+        '</div>' +
+        '<div class="cn-inv-row">' +
+          '<select class="cn-inv-sel" aria-label="選擇要邀請的線上學員" disabled><option value="">讀取在線名單中…</option></select>' +
+          '<button type="button" class="cn-inv-send" disabled>邀請</button>' +
+        '</div>' +
+        '<div class="cn-inv-msg"></div>' +
+      '</div>';
+
+    var cntEl = containerEl.querySelector('.cn-inv-cnt');
+    var refBtn = containerEl.querySelector('.cn-inv-ref');
+    var selEl = containerEl.querySelector('.cn-inv-sel');
+    var sendBtn = containerEl.querySelector('.cn-inv-send');
+    var msgEl = containerEl.querySelector('.cn-inv-msg');
+
+    function setMsg(text, cls) {
+      statusText = text || '';
+      statusCls = cls || '';
+      if (!msgEl) return;
+      msgEl.textContent = statusText;
+      msgEl.className = 'cn-inv-msg' + (statusCls ? ' ' + statusCls : '');
+    }
+
+    function renderSelect() {
+      if (destroyed || !selEl) return;
+      if (document.activeElement === selEl) {
+        pendingSync = true;
+        return;
+      }
+      pendingSync = false;
+      var peers = getOnlinePeers(gameId);
+      if (cntEl) cntEl.textContent = peers.length + ' 人在線';
+      var prevVal = selEl.value;
+      if (!peers.length) {
+        selEl.innerHTML = '<option value="">目前沒有其他在線學員</option>';
+        selEl.disabled = true;
+        if (sendBtn) sendBtn.disabled = true;
+        if (!statusText) setMsg('僅顯示已在校園取名的在線學員，也可直接複製上方連結邀請朋友。', '');
+        return;
+      }
+      var hasPrev = false;
+      selEl.innerHTML = peers.map(function (p) {
+        if (p.uid === prevVal) hasPrev = true;
+        var dot = p.state === 'away' ? '🟡' : '🟢';
+        var suffix = p.state === 'away' ? '（閒置）' : '';
+        var label = dot + ' ' + p.name + ' · ' + p.buildingName + suffix;
+        return '<option value="' + fbEsc(p.uid) + '">' + fbEsc(label) + '</option>';
+      }).join('');
+      selEl.disabled = false;
+      selEl.value = (userPicked && hasPrev) ? prevVal : peers[0].uid;
+      if (!hasPrev) userPicked = false;
+      if (sendBtn) sendBtn.disabled = !selEl.value;
+      if (!statusCls && statusText.indexOf('僅顯示已在校園取名') === 0) setMsg('', '');
+    }
+
+    selEl.addEventListener('change', function () {
+      userPicked = true;
+    });
+    selEl.addEventListener('blur', function () {
+      if (pendingSync) renderSelect();
+    });
+
+    refBtn.addEventListener('click', function () {
+      requestNavRollCall(true);
+      renderSelect();
+      setMsg('已重新整理在線名單', '');
+    });
+
+    sendBtn.addEventListener('click', function () {
+      var toUid = selEl.value;
+      if (!toUid) return;
+      var peer = _navPeers[toUid];
+      var peerName = (peer && peer.name) || '對方';
+      var hostName = typeof opts.getHostName === 'function' ? opts.getHostName() : (opts.fromName || '');
+      var res = sendGameInvite({
+        toUid: toUid,
+        gameId: gameId,
+        gameName: opts.gameName,
+        gameIcon: opts.gameIcon,
+        rid: rid,
+        meta: opts.meta || '',
+        hash: opts.hash || ('#/online/' + rid),
+        fromName: hostName,
+      });
+      if (!res.ok) {
+        if (res.reason === 'cooldown') {
+          setMsg('請稍候 ' + res.waitSec + ' 秒後再邀請「' + peerName + '」', 'is-warn');
+        } else {
+          setMsg('無法送出邀請，請稍後再試', 'is-warn');
+        }
+        return;
+      }
+      setMsg('✅ 已送出邀請給「' + peerName + '」，等待對方回應…', 'is-ok');
+      if (typeof opts.onToast === 'function') opts.onToast('已送出對戰邀請給 ' + peerName);
+    });
+
+    function onReply(reply) {
+      if (destroyed || !reply || reply.k !== 'decline') return;
+      if (String(reply.rid || '').toUpperCase() !== rid || reply.gameId !== gameId) return;
+      var who = reply.fromName || '對方';
+      setMsg('💬 「' + who + '」目前不方便，已婉拒邀請', 'is-warn');
+      if (typeof opts.onToast === 'function') opts.onToast(who + ' 婉拒了對戰邀請');
+    }
+
+    _navPeerListeners.push(renderSelect);
+    _navInviteReplyListeners.push(onReply);
+    var pruneT = setInterval(renderSelect, 15000);
+    renderSelect();
+
+    return function unmount() {
+      if (destroyed) return;
+      destroyed = true;
+      clearInterval(pruneT);
+      var pi = _navPeerListeners.indexOf(renderSelect);
+      if (pi >= 0) _navPeerListeners.splice(pi, 1);
+      var ri = _navInviteReplyListeners.indexOf(onReply);
+      if (ri >= 0) _navInviteReplyListeners.splice(ri, 1);
+      containerEl.innerHTML = '';
+    };
+  }
+
   wrapFeedbackFetch();
   window.CampusNav = {
     base: campusBase,
@@ -4703,6 +5324,21 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
     shareToLine: shareToLinePublic,
     openNameModal: openAcademyNameModal,
     isClaimed: isStudentClaimed,
+    getStudentName: getStudentName,
+    getOnlinePeers: getOnlinePeers,
+    subscribePeers: subscribeNavPeers,
+    sendGameInvite: sendGameInvite,
+    mountRoomInvite: mountRoomInvite,
+    _inviteTestApi: function () {
+      if (!window.__CAMPUS_INVITE_TEST__) return null;
+      return {
+        ingestPeer: ingestNavPeer,
+        handleMessage: handleNavInviteMessage,
+        clearPeers: function () { _navPeers = {}; _navInviteCooldowns = {}; _navSeenInvites = {}; _navSeenInviteOrder = []; notifyNavPeerListeners(); },
+        getUid: ensureNavUid,
+        getPeers: getOnlinePeers,
+      };
+    },
     getAttribution: navGetUtm,
     trackConversion: function (ev, opts) { return _navTrackConvFn ? _navTrackConvFn(ev, opts) : null; }
   };
@@ -4712,7 +5348,7 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
 
 </script>
 <script>
-window.F1_RELEASES = {"current_version":"1.19.0","releases":[{"version":"1.19.0","date":"2026-12-17","bump":"minor","title":"F1 運彩智庫 v1.19.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +298/-13）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +298/-13）"],"files_count":1},{"version":"1.18.1","date":"2026-12-17","bump":"patch","title":"F1 運彩智庫 v1.18.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-5）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-5）"],"files_count":1},{"version":"1.18.0","date":"2026-12-15","bump":"minor","title":"F1 運彩智庫 v1.18.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +65/-14）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +65/-14）"],"files_count":1},{"version":"1.17.1","date":"2026-12-15","bump":"patch","title":"F1 運彩智庫 v1.17.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +22/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +22/-2）"],"files_count":1},{"version":"1.17.0","date":"2026-12-15","bump":"minor","title":"F1 運彩智庫 v1.17.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +187/-13）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +187/-13）"],"files_count":1},{"version":"1.16.0","date":"2026-12-15","bump":"minor","title":"F1 運彩智庫 v1.16.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +88/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +88/-2）"],"files_count":1},{"version":"1.15.0","date":"2026-12-15","bump":"minor","title":"F1 運彩智庫 v1.15.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +60/-25）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +60/-25）"],"files_count":1},{"version":"1.14.2","date":"2026-12-14","bump":"patch","title":"F1 運彩智庫 v1.14.2 更新","notes":"【部署腳本】systemd 雙服務安裝與啟動腳本（install.sh +7/-23）","highlights":["【部署腳本】systemd 雙服務安裝與啟動腳本（install.sh +7/-23）"],"files_count":1},{"version":"1.14.1","date":"2026-12-14","bump":"patch","title":"F1 運彩智庫 v1.14.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +38/-6）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +38/-6）"],"files_count":1},{"version":"1.14.0","date":"2026-12-04","bump":"minor","title":"F1 運彩智庫 v1.14.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +395/-4）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +395/-4）"],"files_count":1},{"version":"1.13.0","date":"2026-11-26","bump":"minor","title":"F1 運彩智庫 v1.13.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +134/-9）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +134/-9）"],"files_count":1},{"version":"1.12.0","date":"2026-11-19","bump":"minor","title":"F1 運彩智庫 v1.12.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +347/-116）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +347/-116）"],"files_count":1},{"version":"1.11.0","date":"2026-11-17","bump":"minor","title":"F1 運彩智庫 v1.11.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）"],"files_count":1},{"version":"1.10.1","date":"2026-11-16","bump":"patch","title":"F1 運彩智庫 v1.10.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +9/-0）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +9/-0）"],"files_count":1},{"version":"1.10.0","date":"2026-11-15","bump":"minor","title":"F1 運彩智庫 v1.10.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）"],"files_count":1},{"version":"1.9.0","date":"2026-11-12","bump":"minor","title":"F1 運彩智庫 v1.9.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）"],"files_count":1},{"version":"1.8.0","date":"2026-11-12","bump":"minor","title":"F1 運彩智庫 v1.8.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）"],"files_count":1},{"version":"1.7.0","date":"2026-11-09","bump":"minor","title":"F1 運彩智庫 v1.7.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）"],"files_count":1},{"version":"1.6.0","date":"2026-11-08","bump":"minor","title":"F1 運彩智庫 v1.6.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）"],"files_count":1},{"version":"1.5.1","date":"2026-11-08","bump":"patch","title":"F1 運彩智庫 v1.5.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +29/-5）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +29/-5）"],"files_count":1},{"version":"1.5.0","date":"2026-11-08","bump":"minor","title":"F1 運彩智庫 v1.5.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +89/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +89/-2）"],"files_count":1},{"version":"1.4.0","date":"2026-11-07","bump":"minor","title":"F1 運彩智庫 v1.4.0 更新","notes":"【視覺樣式】清爽亮色高密度賽車數據卡片、排行表格與圖表樣式（static/app.css +1/-116）","highlights":["【視覺樣式】清爽亮色高密度賽車數據卡片、排行表格與圖表樣式（static/app.css +1/-116）","【前端核心】路由、IME 安全輸入、單站 22 車遙測彈窗與車手逐站檔案（static/js/app.js +32/-9）","【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +31/-6）","【頁面】下一站／各站車手配對 H2H、奪冠價值與完賽車數大小盤解盤頁（static/js/page_picks.js +2/-2）","【頁面】F1 車手／車隊積分與進階數據排行及領先者專區（static/js/page_stats.js +1/-1）","【頁面】11 支車隊專區：連勝雷達、各站積分與全車隊逐站明細（static/js/page_team.js +2/-2）"],"files_count":7},{"version":"1.3.0","date":"2026-11-06","bump":"minor","title":"F1 運彩智庫 v1.3.0 更新","notes":"【AI 解盤教練】Jetski Direct Connect-RPC 分站配對解盤與賽後檢討教練（ai.py +45/-31）","highlights":["【AI 解盤教練】Jetski Direct Connect-RPC 分站配對解盤與賽後檢討教練（ai.py +45/-31）","【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1302/-176）","【頁面】三欄位極簡意見回饋頁（static/js/page_feedback.js +3/-3）"],"files_count":3},{"version":"1.2.0","date":"2026-10-31","bump":"minor","title":"F1 戰情室 v1.2.0：雙階段抓盤（18:00 初盤首析 ＋ 23:00 尾盤定盤）","notes":"升級每日 18:00 初盤首輪解盤 ＋ 23:00 尾盤定盤重析雙時段機制，同步支援本機校園排程與 GitHub Actions 自動更新。","highlights":["升級每日 18:00 初盤首輪解盤 ＋ 23:00 尾盤定盤重析雙時段機制，同步支援本機校園排程與 GitHub Actions 自動更新。"],"files_count":7},{"version":"1.1.0","date":"2026-10-31","bump":"minor","title":"⚡ GitHub 公開版新增「Jolpica 瀏覽器即時完賽名次／賽程同步」＋ GitHub Actions 全時段防延遲自動更新","notes":"⚡ 打開 GitHub 公開版（okayell.github.io/f1-odds-iq）時，瀏覽器會依台灣時間自動更新練習賽／排位賽完賽狀態，並直接向 Jolpica F1 公開 API 同步最新正賽完賽名次、車手配對 H2H 勝負、完賽台數大小盤與本機注單對獎，同時開放右上角「↻ 即時同步賽果」按鈕。","highlights":["⚡ 打開 GitHub 公開版（okayell.github.io/f1-odds-iq）時，瀏覽器會依台灣時間自動更新練習賽／排位賽完賽狀態，並直接向 Jolpica F1 公開 API 同步最新正賽完賽名次、車手配對 H2H 勝負、完賽台數大小盤與本機注單對獎，同時開放右上角「↻ 即時同步賽果」按鈕。","🛠️ 修復 GitHub Actions 排程延遲導致跳過更新的問題：每次排程觸發一律同步全部運彩實戰館。","🎨 新增專屬學院立體徽章圖示，並同步校園地圖最新版導覽列與道路巡航視窗。"],"files_count":4},{"version":"1.0.3","date":"2026-10-30","bump":"patch","title":"📝 手動新增注單補上欄位標籤與說明","notes":"「📝 注單追蹤」的手動新增表單補上每個欄位的標籤與範例，會依玩法（車手配對／完賽車數／頒獎台）切換提示，並即時試算押中可領回多少；漏填會直接標出欄位。","highlights":["「📝 注單追蹤」的手動新增表單補上每個欄位的標籤與範例，會依玩法（車手配對／完賽車數／頒獎台）切換提示，並即時試算押中可領回多少；漏填會直接標出欄位。","表單上方說明手動注單不會自動對獎、需要正賽結束後自行按「勝／敗」；想自動對獎請從「🎯 本站解盤」卡片按「➕ 加入注單」。","一併發布先前尚未發布的修改：🏫 校園按鈕程式（campus_nav.js）同步，新增 💡 冷知識學院的連結。"],"files_count":4},{"version":"1.0.2","date":"2026-10-30","bump":"patch","title":"📝 加入注單改成三步驟引導：點選押注方向、即時試算可領回金額","notes":"「➕ 加入注單」改成三步驟引導：① 點選你看好的車手（完賽車數盤則點選大／小）→ ② 賠率 → ③ 投注金額；最上方用一句話說明這個玩法怎麼算輸贏，原本看不懂的「盤口類型」「盤口線值 (H2H填0)」「十進位賠率」等欄位拿掉或改成白話說明。","highlights":["「➕ 加入注單」改成三步驟引導：① 點選你看好的車手（完賽車數盤則點選大／小）→ ② 賠率 → ③ 投注金額；最上方用一句話說明這個玩法怎麼算輸贏，原本看不懂的「盤口類型」「盤口線值 (H2H填0)」「十進位賠率」等欄位拿掉或改成白話說明。","點選車手會自動帶入該車手的本站參考賠率，並即時試算「押中可領回多少（含本金、淨賺多少）、沒中損失多少」；投注金額提供 100～5,000 快選，欄位填錯會直接提示並暫停送出。","修正：以前在「下注標的」改填另一位車手，系統仍依模型推薦的車手對獎；現在一律依你點選的方向自動對獎。完賽車數盤會即時說明盤口線怎麼算（例如 17.5 → 18 台以上算大、17 台以下算小；整數盤剛好等於算走水、退回本金）。","GitHub 公開版的注單（只存在這台裝置的瀏覽器）也會在網站更新正賽成績後自動對獎、結算損益。","一併發布先前尚未發布的修改：意見回饋送出時顯示寄送狀態，通知信寄送失敗時提供備援寄送方式（Gmail、Outlook、信箱 App、複製內容、GitHub Issue）。","🏫 校園按鈕程式（campus_nav.js）同步校園地圖最新版：跨工具深連結、校園在線學員狀態與共用回饋寄送。"],"files_count":6},{"version":"1.0.1","date":"2026-10-29","bump":"patch","title":"🏫 校園按鈕：一鍵回到 開心學園校園地圖","notes":"標題列最前面新增「🏫 校園」按鈕，一鍵回到 開心學園校園地圖（https://okayell.github.io/），地圖會標示你剛從 F1 運彩智庫過來；在 Cloudtop 本機版會連到本機的校園地圖。","highlights":["標題列最前面新增「🏫 校園」按鈕，一鍵回到 開心學園校園地圖（https://okayell.github.io/），地圖會標示你剛從 F1 運彩智庫過來；在 Cloudtop 本機版會連到本機的校園地圖。","手機窄螢幕（400px 以下）按鈕縮成圓形圖示，品牌列不會被擠出畫面。"],"files_count":3},{"version":"1.0.0","date":"2026-10-29","bump":"major","title":"F1 運彩智庫 v1.0.0 初版發布","notes":"整合 2026 F1 全賽季各站車手配對盤（H2H）、奪冠／頒獎台合理賠率雷達、完賽車數大小盤、11 支車隊與車手遙測專區、動力單元罰退雷達與逐站自我進化模型。","highlights":["本站大獎賽深度解盤：完整呈現各站台灣時間練習賽／排位賽／正賽時刻表、賽道超車難度與安全車機率、車手配對 H2H 合理賠率 vs 盤口期望值、完賽車數大小盤與奪冠價值雷達。","分站賽果與 11 支車隊／23 位車手專區：一鍵查看每站 22 台賽車起跑位、完賽名次推進、最快單圈與退賽原因，以及車隊雙積分／頒獎台／配對連勝雷達。","動力單元罰退雷達與雙語新聞：結合本季退賽與機械耗損紀錄推估季末罰退風險，並同步聚合 ESPN F1 與中英文即時新聞。","逐站 Walk-Forward 檢討與進化中心：嚴格零偷看（Zero-Lookahead）逐站回測對獎，自動歸納退賽黑天鵝、窄街卡位與熱衰退失誤，動態演進 6 大賽車因子權重。"],"files_count":0}]};
+window.F1_RELEASES = {"current_version":"1.20.0","releases":[{"version":"1.20.0","date":"2026-12-17","bump":"minor","title":"F1 運彩智庫 v1.20.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +640/-4）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +640/-4）"],"files_count":1},{"version":"1.19.0","date":"2026-12-17","bump":"minor","title":"F1 運彩智庫 v1.19.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +298/-13）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +298/-13）"],"files_count":1},{"version":"1.18.1","date":"2026-12-17","bump":"patch","title":"F1 運彩智庫 v1.18.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-5）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-5）"],"files_count":1},{"version":"1.18.0","date":"2026-12-15","bump":"minor","title":"F1 運彩智庫 v1.18.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +65/-14）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +65/-14）"],"files_count":1},{"version":"1.17.1","date":"2026-12-15","bump":"patch","title":"F1 運彩智庫 v1.17.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +22/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +22/-2）"],"files_count":1},{"version":"1.17.0","date":"2026-12-15","bump":"minor","title":"F1 運彩智庫 v1.17.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +187/-13）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +187/-13）"],"files_count":1},{"version":"1.16.0","date":"2026-12-15","bump":"minor","title":"F1 運彩智庫 v1.16.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +88/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +88/-2）"],"files_count":1},{"version":"1.15.0","date":"2026-12-15","bump":"minor","title":"F1 運彩智庫 v1.15.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +60/-25）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +60/-25）"],"files_count":1},{"version":"1.14.2","date":"2026-12-14","bump":"patch","title":"F1 運彩智庫 v1.14.2 更新","notes":"【部署腳本】systemd 雙服務安裝與啟動腳本（install.sh +7/-23）","highlights":["【部署腳本】systemd 雙服務安裝與啟動腳本（install.sh +7/-23）"],"files_count":1},{"version":"1.14.1","date":"2026-12-14","bump":"patch","title":"F1 運彩智庫 v1.14.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +38/-6）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +38/-6）"],"files_count":1},{"version":"1.14.0","date":"2026-12-04","bump":"minor","title":"F1 運彩智庫 v1.14.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +395/-4）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +395/-4）"],"files_count":1},{"version":"1.13.0","date":"2026-11-26","bump":"minor","title":"F1 運彩智庫 v1.13.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +134/-9）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +134/-9）"],"files_count":1},{"version":"1.12.0","date":"2026-11-19","bump":"minor","title":"F1 運彩智庫 v1.12.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +347/-116）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +347/-116）"],"files_count":1},{"version":"1.11.0","date":"2026-11-17","bump":"minor","title":"F1 運彩智庫 v1.11.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）"],"files_count":1},{"version":"1.10.1","date":"2026-11-16","bump":"patch","title":"F1 運彩智庫 v1.10.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +9/-0）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +9/-0）"],"files_count":1},{"version":"1.10.0","date":"2026-11-15","bump":"minor","title":"F1 運彩智庫 v1.10.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）"],"files_count":1},{"version":"1.9.0","date":"2026-11-12","bump":"minor","title":"F1 運彩智庫 v1.9.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）"],"files_count":1},{"version":"1.8.0","date":"2026-11-12","bump":"minor","title":"F1 運彩智庫 v1.8.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）"],"files_count":1},{"version":"1.7.0","date":"2026-11-09","bump":"minor","title":"F1 運彩智庫 v1.7.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）"],"files_count":1},{"version":"1.6.0","date":"2026-11-08","bump":"minor","title":"F1 運彩智庫 v1.6.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）"],"files_count":1},{"version":"1.5.1","date":"2026-11-08","bump":"patch","title":"F1 運彩智庫 v1.5.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +29/-5）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +29/-5）"],"files_count":1},{"version":"1.5.0","date":"2026-11-08","bump":"minor","title":"F1 運彩智庫 v1.5.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +89/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +89/-2）"],"files_count":1},{"version":"1.4.0","date":"2026-11-07","bump":"minor","title":"F1 運彩智庫 v1.4.0 更新","notes":"【視覺樣式】清爽亮色高密度賽車數據卡片、排行表格與圖表樣式（static/app.css +1/-116）","highlights":["【視覺樣式】清爽亮色高密度賽車數據卡片、排行表格與圖表樣式（static/app.css +1/-116）","【前端核心】路由、IME 安全輸入、單站 22 車遙測彈窗與車手逐站檔案（static/js/app.js +32/-9）","【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +31/-6）","【頁面】下一站／各站車手配對 H2H、奪冠價值與完賽車數大小盤解盤頁（static/js/page_picks.js +2/-2）","【頁面】F1 車手／車隊積分與進階數據排行及領先者專區（static/js/page_stats.js +1/-1）","【頁面】11 支車隊專區：連勝雷達、各站積分與全車隊逐站明細（static/js/page_team.js +2/-2）"],"files_count":7},{"version":"1.3.0","date":"2026-11-06","bump":"minor","title":"F1 運彩智庫 v1.3.0 更新","notes":"【AI 解盤教練】Jetski Direct Connect-RPC 分站配對解盤與賽後檢討教練（ai.py +45/-31）","highlights":["【AI 解盤教練】Jetski Direct Connect-RPC 分站配對解盤與賽後檢討教練（ai.py +45/-31）","【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1302/-176）","【頁面】三欄位極簡意見回饋頁（static/js/page_feedback.js +3/-3）"],"files_count":3},{"version":"1.2.0","date":"2026-10-31","bump":"minor","title":"F1 戰情室 v1.2.0：雙階段抓盤（18:00 初盤首析 ＋ 23:00 尾盤定盤）","notes":"升級每日 18:00 初盤首輪解盤 ＋ 23:00 尾盤定盤重析雙時段機制，同步支援本機校園排程與 GitHub Actions 自動更新。","highlights":["升級每日 18:00 初盤首輪解盤 ＋ 23:00 尾盤定盤重析雙時段機制，同步支援本機校園排程與 GitHub Actions 自動更新。"],"files_count":7},{"version":"1.1.0","date":"2026-10-31","bump":"minor","title":"⚡ GitHub 公開版新增「Jolpica 瀏覽器即時完賽名次／賽程同步」＋ GitHub Actions 全時段防延遲自動更新","notes":"⚡ 打開 GitHub 公開版（okayell.github.io/f1-odds-iq）時，瀏覽器會依台灣時間自動更新練習賽／排位賽完賽狀態，並直接向 Jolpica F1 公開 API 同步最新正賽完賽名次、車手配對 H2H 勝負、完賽台數大小盤與本機注單對獎，同時開放右上角「↻ 即時同步賽果」按鈕。","highlights":["⚡ 打開 GitHub 公開版（okayell.github.io/f1-odds-iq）時，瀏覽器會依台灣時間自動更新練習賽／排位賽完賽狀態，並直接向 Jolpica F1 公開 API 同步最新正賽完賽名次、車手配對 H2H 勝負、完賽台數大小盤與本機注單對獎，同時開放右上角「↻ 即時同步賽果」按鈕。","🛠️ 修復 GitHub Actions 排程延遲導致跳過更新的問題：每次排程觸發一律同步全部運彩實戰館。","🎨 新增專屬學院立體徽章圖示，並同步校園地圖最新版導覽列與道路巡航視窗。"],"files_count":4},{"version":"1.0.3","date":"2026-10-30","bump":"patch","title":"📝 手動新增注單補上欄位標籤與說明","notes":"「📝 注單追蹤」的手動新增表單補上每個欄位的標籤與範例，會依玩法（車手配對／完賽車數／頒獎台）切換提示，並即時試算押中可領回多少；漏填會直接標出欄位。","highlights":["「📝 注單追蹤」的手動新增表單補上每個欄位的標籤與範例，會依玩法（車手配對／完賽車數／頒獎台）切換提示，並即時試算押中可領回多少；漏填會直接標出欄位。","表單上方說明手動注單不會自動對獎、需要正賽結束後自行按「勝／敗」；想自動對獎請從「🎯 本站解盤」卡片按「➕ 加入注單」。","一併發布先前尚未發布的修改：🏫 校園按鈕程式（campus_nav.js）同步，新增 💡 冷知識學院的連結。"],"files_count":4},{"version":"1.0.2","date":"2026-10-30","bump":"patch","title":"📝 加入注單改成三步驟引導：點選押注方向、即時試算可領回金額","notes":"「➕ 加入注單」改成三步驟引導：① 點選你看好的車手（完賽車數盤則點選大／小）→ ② 賠率 → ③ 投注金額；最上方用一句話說明這個玩法怎麼算輸贏，原本看不懂的「盤口類型」「盤口線值 (H2H填0)」「十進位賠率」等欄位拿掉或改成白話說明。","highlights":["「➕ 加入注單」改成三步驟引導：① 點選你看好的車手（完賽車數盤則點選大／小）→ ② 賠率 → ③ 投注金額；最上方用一句話說明這個玩法怎麼算輸贏，原本看不懂的「盤口類型」「盤口線值 (H2H填0)」「十進位賠率」等欄位拿掉或改成白話說明。","點選車手會自動帶入該車手的本站參考賠率，並即時試算「押中可領回多少（含本金、淨賺多少）、沒中損失多少」；投注金額提供 100～5,000 快選，欄位填錯會直接提示並暫停送出。","修正：以前在「下注標的」改填另一位車手，系統仍依模型推薦的車手對獎；現在一律依你點選的方向自動對獎。完賽車數盤會即時說明盤口線怎麼算（例如 17.5 → 18 台以上算大、17 台以下算小；整數盤剛好等於算走水、退回本金）。","GitHub 公開版的注單（只存在這台裝置的瀏覽器）也會在網站更新正賽成績後自動對獎、結算損益。","一併發布先前尚未發布的修改：意見回饋送出時顯示寄送狀態，通知信寄送失敗時提供備援寄送方式（Gmail、Outlook、信箱 App、複製內容、GitHub Issue）。","🏫 校園按鈕程式（campus_nav.js）同步校園地圖最新版：跨工具深連結、校園在線學員狀態與共用回饋寄送。"],"files_count":6},{"version":"1.0.1","date":"2026-10-29","bump":"patch","title":"🏫 校園按鈕：一鍵回到 開心學園校園地圖","notes":"標題列最前面新增「🏫 校園」按鈕，一鍵回到 開心學園校園地圖（https://okayell.github.io/），地圖會標示你剛從 F1 運彩智庫過來；在 Cloudtop 本機版會連到本機的校園地圖。","highlights":["標題列最前面新增「🏫 校園」按鈕，一鍵回到 開心學園校園地圖（https://okayell.github.io/），地圖會標示你剛從 F1 運彩智庫過來；在 Cloudtop 本機版會連到本機的校園地圖。","手機窄螢幕（400px 以下）按鈕縮成圓形圖示，品牌列不會被擠出畫面。"],"files_count":3},{"version":"1.0.0","date":"2026-10-29","bump":"major","title":"F1 運彩智庫 v1.0.0 初版發布","notes":"整合 2026 F1 全賽季各站車手配對盤（H2H）、奪冠／頒獎台合理賠率雷達、完賽車數大小盤、11 支車隊與車手遙測專區、動力單元罰退雷達與逐站自我進化模型。","highlights":["本站大獎賽深度解盤：完整呈現各站台灣時間練習賽／排位賽／正賽時刻表、賽道超車難度與安全車機率、車手配對 H2H 合理賠率 vs 盤口期望值、完賽車數大小盤與奪冠價值雷達。","分站賽果與 11 支車隊／23 位車手專區：一鍵查看每站 22 台賽車起跑位、完賽名次推進、最快單圈與退賽原因，以及車隊雙積分／頒獎台／配對連勝雷達。","動力單元罰退雷達與雙語新聞：結合本季退賽與機械耗損紀錄推估季末罰退風險，並同步聚合 ESPN F1 與中英文即時新聞。","逐站 Walk-Forward 檢討與進化中心：嚴格零偷看（Zero-Lookahead）逐站回測對獎，自動歸納退賽黑天鵝、窄街卡位與熱衰退失誤，動態演進 6 大賽車因子權重。"],"files_count":0}]};
 
 </script>
 <script>

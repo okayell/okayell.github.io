@@ -982,8 +982,19 @@ a.cat-badge:hover { filter: brightness(0.96); }
     'wss://broker.hivemq.com:8884/mqtt'
   ];
   var MQTT_PEER_PREFIX = 'okayell/happy_campus/v5/peers/';
+  var MQTT_PEER_WILD = 'okayell/happy_campus/v5/peers/+';
   var MQTT_LIVE_TOPIC = 'okayell/happy_campus/v5/live';
   var MQTT_CTL_TOPIC = 'okayell/happy_campus/v5/ctl';
+  var MQTT_INVITE_PREFIX = 'okayell/happy_campus/v5/invite/';
+  var INVITE_GAMES = {
+    xiangqi: { name: '象棋', icon: '🐘' },
+    weiqi: { name: '圍棋', icon: '⚫' },
+    chess: { name: '西洋棋', icon: '♟️' },
+    'board-games': { name: '經典棋藝', icon: '🎲' },
+  };
+  var INVITE_COOLDOWN_MS = 30000;
+  var INVITE_EXPIRE_SEC = 60;
+  var ONLINE_TTL_SEC = 90;
   var BC_NAME = 'okayell.campus.presence.v1';
   var TABS_KEY = 'okayell.campus.tabs.v1';
   var NAV_TS_KEY = 'okayell.campus.nav_ts.v1';
@@ -2079,6 +2090,16 @@ a.cat-badge:hover { filter: brightness(0.96); }
   var _leftSent = false;
   var _idleOfflineSent = false;
   var _presenceLoopBound = false;
+  var _navPeers = {};
+  var _navPeersSubscribed = false;
+  var _navPeerListeners = [];
+  var _navInviteReplyListeners = [];
+  var _navInviteCooldowns = {};
+  var _navSeenInvites = {};
+  var _navSeenInviteOrder = [];
+  var _navLastRollCallMs = 0;
+  var _navInvitePollT = 0;
+  var _navActiveToolId = '';
 
   /* ------------------------------------------------------------ 輕量級原生 MQTT 3.1.1 over WebSocket 編解碼 */
   var _utf8Enc = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
@@ -2498,7 +2519,17 @@ a.cat-badge:hover { filter: brightness(0.96); }
           entry.ready = true;
           entry.backoff = 1500;
           try {
-            ws.send(mqttSubscribePkt(entry.pktId++, [MQTT_CTL_TOPIC]));
+            var subs = [MQTT_CTL_TOPIC];
+            var invUid = ensureNavUid();
+            if (invUid) {
+              subs.push(MQTT_INVITE_PREFIX + invUid);
+              entry.invUid = invUid;
+            }
+            if (_navPeersSubscribed) {
+              subs.push(MQTT_PEER_WILD, MQTT_LIVE_TOPIC);
+              entry.peersSub = true;
+            }
+            ws.send(mqttSubscribePkt(entry.pktId++, subs));
           } catch (e) { /* ignore */ }
           if (entry.pingT) clearInterval(entry.pingT);
           entry.pingT = setInterval(function () {
@@ -2511,6 +2542,9 @@ a.cat-badge:hover { filter: brightness(0.96); }
           if (!_leftSent && !_idleOfflineSent && !isNavIdleExpired()) {
             sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'join' });
           }
+          if (_navPeersSubscribed) {
+            setTimeout(function () { requestNavRollCall(false); }, 250);
+          }
         } else if (pktType === 3 && body.length >= 2) { // PUBLISH
           var tLen = (body[0] << 8) | body[1];
           var pStart = 2 + tLen;
@@ -2519,6 +2553,7 @@ a.cat-badge:hover { filter: brightness(0.96); }
           if (pStart <= body.length) {
             var topicStr = mqttUtf8Decode(body.subarray(2, 2 + tLen));
             var payloadStr = mqttUtf8Decode(body.subarray(pStart));
+            var isRet = (flags & 0x01) === 1;
             if (topicStr === MQTT_CTL_TOPIC && payloadStr) {
               try {
                 var d = JSON.parse(payloadStr);
@@ -2536,6 +2571,10 @@ a.cat-badge:hover { filter: brightness(0.96); }
                   }
                 }
               } catch (e) { /* ignore */ }
+            } else if (topicStr && topicStr.indexOf(MQTT_INVITE_PREFIX) === 0 && payloadStr) {
+              try { handleNavInviteMessage(JSON.parse(payloadStr)); } catch (e) { /* ignore */ }
+            } else if (_navPeersSubscribed && payloadStr && (topicStr === MQTT_LIVE_TOPIC || (topicStr && topicStr.indexOf(MQTT_PEER_PREFIX) === 0))) {
+              try { ingestNavPeer(JSON.parse(payloadStr), { retained: isRet, live: !isRet }); } catch (e) { /* ignore */ }
             }
           }
         }
@@ -2626,11 +2665,17 @@ a.cat-badge:hover { filter: brightness(0.96); }
         _navBc.onmessage = function (ev) {
           var d = ev && ev.data;
           if (!d) return;
+          if (d._ch === 'game_invite' && d.payload) {
+            handleNavInviteMessage(d.payload);
+            return;
+          }
           if (d.event === 'tab_closed' && d.tabId !== TAB_ID && !document.hidden) {
             sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'join' });
           } else if (d.event === 'ping' && !_idleOfflineSent && !isNavIdleExpired() && Date.now() - _lastPongSentMs >= 3000) {
             _lastPongSentMs = Date.now();
             sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'pong' });
+          } else if (_navPeersSubscribed && d.uid && d.confirmed) {
+            ingestNavPeer(d, { live: true });
           }
         };
       } catch (e) { _navBc = null; }
@@ -2703,6 +2748,8 @@ a.cat-badge:hover { filter: brightness(0.96); }
     window.addEventListener('beforeunload', onUnload);
 
     connectAcademyRollCall(toolId);
+    _navActiveToolId = toolId;
+    startNavInvitePoll();
   }
 
   var CSS = [
@@ -2792,7 +2839,36 @@ a.cat-badge:hover { filter: brightness(0.96); }
     '.campus-xmas-santa{position:fixed;top:0;left:0;width:176px;height:66px;pointer-events:none;z-index:2147482895;opacity:.88;will-change:transform}',
     '.campus-xmas-santa svg{display:block;width:100%;height:100%;overflow:visible}',
     '@media (max-width:640px){.campus-xmas-santa{width:136px;height:52px}}',
-    '@media print{.campus-home,.campus-acad-bar,.cfb-box,.campus-ach-toast,.campus-name-gate-backdrop,.campus-xmas-snow,.campus-xmas-santa,.ch-xmas-hat{display:none!important}}',
+    '.cn-inv-box{margin-top:12px;padding-top:11px;border-top:1px dashed rgba(148,163,184,.42);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}',
+    '.cn-inv-hd{display:flex;align-items:center;gap:6px;margin-bottom:7px;font-size:12.5px;font-weight:700;line-height:1.3}',
+    '.cn-inv-title{display:inline-flex;align-items:center;gap:4px}',
+    '.cn-inv-cnt{font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px;background:rgba(16,185,129,.14);color:#047857;border:1px solid rgba(16,185,129,.3)}',
+    '.cn-inv-ref{margin-left:auto;border:1px solid rgba(148,163,184,.45);background:transparent;color:inherit;border-radius:7px;padding:3px 8px;font:600 11.5px/1.2 inherit;cursor:pointer;opacity:.85;transition:opacity .15s,background .15s}',
+    '.cn-inv-ref:hover{opacity:1;background:rgba(148,163,184,.14)}',
+    '.cn-inv-row{display:flex;gap:6px;align-items:stretch}',
+    '.cn-inv-sel{flex:1 1 auto;min-width:0;height:36px;padding:0 8px;border-radius:9px;border:1px solid rgba(148,163,184,.5);background:#fff;color:#0f172a;font:600 13px/1.2 inherit;cursor:pointer}',
+    '.cn-inv-sel:disabled{opacity:.65;cursor:not-allowed}',
+    '.cn-inv-send{flex:none;height:36px;padding:0 13px;border-radius:9px;border:0;background:var(--accent,#b91c1c);color:#fff;font:700 13px/1 inherit;cursor:pointer;white-space:nowrap;transition:opacity .15s,transform .12s}',
+    '.cn-inv-send:hover:not(:disabled){opacity:.92;transform:translateY(-1px)}',
+    '.cn-inv-send:disabled{opacity:.48;cursor:not-allowed;transform:none}',
+    '.cn-inv-msg{margin-top:6px;font-size:12px;line-height:1.45;opacity:.86;min-height:16px}',
+    '.cn-inv-msg.is-ok{color:#047857;opacity:1;font-weight:600}',
+    '.cn-inv-msg.is-warn{color:#b45309;opacity:1;font-weight:600}',
+    '.cn-inv-stack{position:fixed;top:64px;right:14px;z-index:2147483000;display:flex;flex-direction:column;gap:10px;width:min(340px,calc(100vw - 24px));pointer-events:none;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}',
+    '.cn-inv-toast{pointer-events:auto;background:#ffffff;color:#0f172a;border:1px solid #cbd5e1;border-left:4px solid #dc2626;border-radius:14px;padding:12px 13px;box-shadow:0 14px 32px rgba(15,23,42,.22)}',
+    '.cn-inv-t-hd{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:12.5px;font-weight:800;color:#991b1b}',
+    '.cn-inv-t-ttl{margin-left:auto;font-size:11px;font-weight:700;color:#64748b;font-variant-numeric:tabular-nums}',
+    '.cn-inv-t-x{border:0;background:transparent;color:#64748b;font-size:15px;line-height:1;padding:2px 4px;cursor:pointer;border-radius:6px}',
+    '.cn-inv-t-x:hover{background:#f1f5f9;color:#0f172a}',
+    '.cn-inv-t-body{font-size:13.5px;line-height:1.45;color:#1e293b;margin-bottom:4px}',
+    '.cn-inv-t-meta{font-size:12px;color:#64748b;margin-bottom:10px}',
+    '.cn-inv-t-acts{display:flex;gap:8px}',
+    '.cn-inv-t-go{flex:1;height:34px;border:0;border-radius:9px;background:#dc2626;color:#fff;font:700 13px/1 inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px}',
+    '.cn-inv-t-go:hover{background:#b91c1c}',
+    '.cn-inv-t-no{flex:0 0 auto;height:34px;padding:0 14px;border:1px solid #cbd5e1;border-radius:9px;background:#f8fafc;color:#475569;font:700 13px/1 inherit;cursor:pointer}',
+    '.cn-inv-t-no:hover{background:#e2e8f0;color:#0f172a}',
+    '@media (max-width:640px){.cn-inv-stack{top:56px;right:10px;width:calc(100vw - 20px)}}',
+    '@media print{.campus-home,.campus-acad-bar,.cfb-box,.campus-ach-toast,.campus-name-gate-backdrop,.campus-xmas-snow,.campus-xmas-santa,.ch-xmas-hat,.cn-inv-stack,.cn-inv-box{display:none!important}}',
   ].join('');
 
   var DEFAULT_FB_EMAIL = 'okayell@hotmail.com';
@@ -3876,7 +3952,7 @@ a.cat-badge:hover { filter: brightness(0.96); }
     return PUBLIC_CAMPUS + h;
   }
 
-  function showNavToast(msg) {
+  function showNavToast(msg, title, icon) {
     if (!document.body) return;
     var el = document.querySelector('.campus-ach-toast.nav-share-toast');
     if (!el) {
@@ -3884,7 +3960,7 @@ a.cat-badge:hover { filter: brightness(0.96); }
       el.className = 'campus-ach-toast nav-share-toast';
       document.body.appendChild(el);
     }
-    el.innerHTML = '<span class="cat-ic">💚</span><span class="cat-body"><b>分享提示</b><span>' + fbEsc(msg) + '</span></span>';
+    el.innerHTML = '<span class="cat-ic">' + fbEsc(icon || '💚') + '</span><span class="cat-body"><b>' + fbEsc(title || '分享提示') + '</b><span>' + fbEsc(msg) + '</span></span>';
     el.classList.add('show');
     clearTimeout(el._t);
     el._t = setTimeout(function () { el.classList.remove('show'); }, 2800);
@@ -4103,6 +4179,7 @@ a.cat-badge:hover { filter: brightness(0.96); }
       var gp = document.querySelector('.campus-guest-pill');
       if (gp) gp.remove();
       closeGate();
+      ensureNavInviteSubscribed();
       sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'join' });
     }
 
@@ -4259,6 +4336,550 @@ a.cat-badge:hover { filter: brightness(0.96); }
     return unlockInAcademy(st, achId);
   }
 
+  /* ------------------------------------------------------------ 線上學員名單與跨院對戰邀請 */
+  function safeAvatarText(av) {
+    var s = String(av || '').trim();
+    if (!s || /^pkmn:/i.test(s)) return '🐾';
+    return s.slice(0, 6);
+  }
+
+  function readNavStudentRaw() {
+    var lsStu = {}, ckStu = readStuCookie() || {}, legacyStu = {};
+    try { lsStu = JSON.parse(window.localStorage.getItem(STU_KEY) || '{}') || {}; } catch (e) { lsStu = {}; }
+    try { legacyStu = JSON.parse(window.localStorage.getItem('campus_student_v1') || '{}') || {}; } catch (e2) { legacyStu = {}; }
+    return { ls: lsStu, ck: ckStu, legacy: legacyStu };
+  }
+
+  function getStudentName() {
+    var raw = readNavStudentRaw();
+    var cand = String(
+      (raw.ls.confirmed && raw.ls.name) ||
+      (raw.ck.confirmed && raw.ck.name) ||
+      raw.legacy.name || ''
+    ).trim();
+    if (!cand || TEST_NAMES[cand] || /^訪客\s*#/i.test(cand)) return '';
+    return cand.slice(0, 16);
+  }
+
+  function ensureNavUid() {
+    var raw = readNavStudentRaw();
+    var uid = String((raw.ls && raw.ls.uid) || (raw.ck && raw.ck.uid) || (raw.legacy && raw.legacy.id) || '').trim();
+    if (/^[A-Za-z0-9_-]{4,40}$/.test(uid)) return uid;
+    uid = 'stu_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+    try {
+      var next = Object.assign({}, raw.ls, { uid: uid });
+      window.localStorage.setItem(STU_KEY, JSON.stringify(next));
+    } catch (e) { /* ignore */ }
+    return uid;
+  }
+
+  function ensureNavInviteSubscribed() {
+    var uid = ensureNavUid();
+    if (!uid) return;
+    for (var i = 0; i < _navMqttClients.length; i++) {
+      var c = _navMqttClients[i];
+      if (!c || !c.ready || !c.ws || c.ws.readyState !== 1) continue;
+      if (c.invUid === uid) continue;
+      try {
+        c.ws.send(mqttSubscribePkt(c.pktId++, [MQTT_INVITE_PREFIX + uid]));
+        c.invUid = uid;
+      } catch (e) { /* ignore */ }
+    }
+  }
+
+  function isNavPeerOnline(p) {
+    if (!p || !p.uid || !p.confirmed || !p.name) return false;
+    if (p.state === 'offline' || p.action === 'leave' || p.event === 'leave') return false;
+    var now = navNowSec();
+    var ts = +p.ts || 0;
+    if (!ts || now - ts > ONLINE_TTL_SEC) return false;
+    var actTs = +p.activeTs || ts;
+    if (now - actTs >= MAX_AWAY_SEC) return false;
+    return true;
+  }
+
+  function notifyNavPeerListeners() {
+    _navPeerListeners.slice().forEach(function (fn) {
+      try { fn(); } catch (e) { /* ignore */ }
+    });
+  }
+
+  function ingestNavPeer(u, opts) {
+    opts = opts || {};
+    if (!u || typeof u !== 'object') return false;
+    var uid = String(u.uid || '').trim();
+    if (!/^[A-Za-z0-9_-]{4,40}$/.test(uid) || TEST_UID_RE.test(uid)) return false;
+    var name = String(u.name || '').trim().slice(0, 16);
+    if (!u.confirmed || !name || TEST_NAMES[name] || /^訪客\s*#/i.test(name)) return false;
+    var now = navNowSec();
+    var isLeave = (u.action === 'leave' || u.event === 'leave' || u.state === 'offline');
+    var prev = _navPeers[uid];
+    var ts = +u.ts || now;
+    if (ts > 2e10) ts = Math.floor(ts / 1000);
+    if (opts.live) ts = Math.max(ts, now);
+    if (prev && !opts.live && ts < (+prev.ts || 0)) return false;
+    if (isLeave) {
+      if (prev) {
+        prev.state = 'offline';
+        prev.ts = 0;
+        notifyNavPeerListeners();
+      }
+      return true;
+    }
+    var idleSec = (u.idleSec !== undefined && u.idleSec !== null && isFinite(+u.idleSec))
+      ? Math.max(0, Math.min(86400, Math.floor(+u.idleSec)))
+      : null;
+    var actTs = idleSec !== null ? Math.max(0, ts - idleSec) : (+u.activeTs || ts);
+    if (actTs > 2e10) actTs = Math.floor(actTs / 1000);
+    var bId = String(u.buildingId || '').trim();
+    var bName = String(u.buildingName || '').trim();
+    if (!bName && bId && TOOL_MAP[bId]) bName = TOOL_MAP[bId].name;
+    if (!bName) bName = '校園地圖';
+    _navPeers[uid] = {
+      uid: uid,
+      name: name,
+      avatar: safeAvatarText(u.avatar),
+      confirmed: true,
+      buildingId: bId,
+      buildingName: bName,
+      state: u.state === 'away' ? 'away' : 'active',
+      ts: ts,
+      activeTs: actTs,
+    };
+    notifyNavPeerListeners();
+    return true;
+  }
+
+  function getOnlinePeers(currentGameId) {
+    var myUid = ensureNavUid();
+    var myName = getStudentName().toLowerCase();
+    var byName = {};
+    Object.keys(_navPeers).forEach(function (uid) {
+      var p = _navPeers[uid];
+      if (!isNavPeerOnline(p)) return;
+      if (p.uid === myUid) return;
+      var nk = p.name.toLowerCase();
+      if (myName && nk === myName) return;
+      var cur = byName[nk];
+      if (!cur || p.ts > cur.ts) byName[nk] = p;
+    });
+    var list = Object.keys(byName).map(function (k) { return byName[k]; });
+    list.sort(function (a, b) {
+      var aw = (a.state === 'away' ? 1 : 0) - (b.state === 'away' ? 1 : 0);
+      if (aw) return aw;
+      if (currentGameId) {
+        var sa = (a.buildingId === currentGameId ? 0 : 1) - (b.buildingId === currentGameId ? 0 : 1);
+        if (sa) return sa;
+      }
+      return (b.activeTs || b.ts || 0) - (a.activeTs || a.ts || 0) || a.name.localeCompare(b.name);
+    });
+    return list;
+  }
+
+  function fetchCloudtopPeers() {
+    if (isNavBot() || !isCloudtopHost(window.location)) return;
+    try {
+      fetch(campusBase() + 'api/presence', { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+          if (!j) return;
+          if (j.now_sec || j.now) syncNavClock(j.now_sec || j.now);
+          var arr = Array.isArray(j.peers) ? j.peers : (j.peers && typeof j.peers === 'object' ? Object.keys(j.peers).map(function (k) { return j.peers[k]; }) : []);
+          arr.forEach(function (p) { ingestNavPeer(p, { live: false }); });
+        })
+        .catch(function () {});
+    } catch (e) { /* ignore */ }
+  }
+
+  function requestNavRollCall(manual) {
+    var nowMs = Date.now();
+    var gap = manual ? 4000 : 15000;
+    if (nowMs - _navLastRollCallMs < gap) return;
+    _navLastRollCallMs = nowMs;
+    var pingObj = { event: 'ping', uid: ensureNavUid(), ts: navNowSec() };
+    navMqttPublish(MQTT_CTL_TOPIC, JSON.stringify(pingObj), false);
+    if (_navBc) {
+      try { _navBc.postMessage(pingObj); } catch (e) { /* ignore */ }
+    }
+    fetchCloudtopPeers();
+  }
+
+  function subscribeNavPeers() {
+    _navPeersSubscribed = true;
+    var uid = ensureNavUid();
+    for (var i = 0; i < _navMqttClients.length; i++) {
+      var c = _navMqttClients[i];
+      if (!c || !c.ready || !c.ws || c.ws.readyState !== 1) continue;
+      var topics = [];
+      if (!c.peersSub) {
+        topics.push(MQTT_PEER_WILD, MQTT_LIVE_TOPIC);
+        c.peersSub = true;
+      }
+      if (uid && c.invUid !== uid) {
+        topics.push(MQTT_INVITE_PREFIX + uid);
+        c.invUid = uid;
+      }
+      if (topics.length) {
+        try { c.ws.send(mqttSubscribePkt(c.pktId++, topics)); } catch (e) { /* ignore */ }
+      }
+    }
+    requestNavRollCall(false);
+  }
+
+  function publishInvitePacket(toUid, payload) {
+    var topic = MQTT_INVITE_PREFIX + toUid;
+    var raw = JSON.stringify(payload);
+    if (window.__CAMPUS_INVITE_TEST__ && typeof window.__CAMPUS_INVITE_TX__ === 'function') {
+      try { window.__CAMPUS_INVITE_TX__(topic, payload); } catch (e) { /* ignore */ }
+      return;
+    }
+    navMqttPublish(topic, raw, false);
+    if (_navBc) {
+      try { _navBc.postMessage({ _ch: 'game_invite', payload: payload }); } catch (e) { /* ignore */ }
+    }
+    if (!isNavBot() && isCloudtopHost(window.location)) {
+      try {
+        fetch(campusBase() + 'api/game_invite', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ to: toUid, from: payload.fromUid, msg: payload }),
+          keepalive: true,
+        }).catch(function () {});
+      } catch (e) { /* ignore */ }
+    }
+  }
+
+  function pollCloudtopInvites() {
+    if (isNavBot() || document.hidden || !isCloudtopHost(window.location)) return;
+    var uid = ensureNavUid();
+    if (!uid) return;
+    try {
+      fetch(campusBase() + 'api/game_invite?uid=' + encodeURIComponent(uid), { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+          if (!j || !Array.isArray(j.invites)) return;
+          j.invites.forEach(function (m) { handleNavInviteMessage(m); });
+        })
+        .catch(function () {});
+    } catch (e) { /* ignore */ }
+  }
+
+  function startNavInvitePoll() {
+    if (_navInvitePollT || isNavBot() || !isCloudtopHost(window.location)) return;
+    _navInvitePollT = setInterval(pollCloudtopInvites, 4000);
+    setTimeout(pollCloudtopInvites, 900);
+  }
+
+  function markInviteSeen(id) {
+    if (!id || _navSeenInvites[id]) return false;
+    _navSeenInvites[id] = 1;
+    _navSeenInviteOrder.push(id);
+    if (_navSeenInviteOrder.length > 120) {
+      var old = _navSeenInviteOrder.shift();
+      delete _navSeenInvites[old];
+    }
+    return true;
+  }
+
+  function sendGameInvite(opts) {
+    opts = opts || {};
+    var toUid = String(opts.toUid || '').trim();
+    var gameId = String(opts.gameId || '').trim();
+    var rid = String(opts.rid || '').trim().toUpperCase();
+    var gInfo = INVITE_GAMES[gameId];
+    if (!/^[A-Za-z0-9_-]{4,40}$/.test(toUid)) return { ok: false, reason: 'bad_target' };
+    if (!gInfo) return { ok: false, reason: 'bad_game' };
+    if (!/^[A-Z0-9_-]{4,12}$/.test(rid)) return { ok: false, reason: 'bad_room' };
+    var myUid = ensureNavUid();
+    if (toUid === myUid) return { ok: false, reason: 'self' };
+    var nowMs = Date.now();
+    var cdUntil = _navInviteCooldowns[toUid] || 0;
+    if (cdUntil > nowMs) {
+      return { ok: false, reason: 'cooldown', waitSec: Math.ceil((cdUntil - nowMs) / 1000) };
+    }
+    _navInviteCooldowns[toUid] = nowMs + INVITE_COOLDOWN_MS;
+    var raw = readNavStudentRaw();
+    var fromName = getStudentName() || String(opts.fromName || '').trim().slice(0, 16) || '棋友';
+    var fromAvatar = safeAvatarText((raw.ls && raw.ls.avatar) || (raw.ck && raw.ck.avatar) || '🧑‍🎓');
+    var hash = String(opts.hash || ('#/online/' + rid)).trim();
+    if (hash.charAt(0) !== '#') hash = '#/online/' + rid;
+    var msg = {
+      v: 1,
+      k: 'invite',
+      id: 'inv_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
+      fromUid: myUid,
+      fromName: fromName,
+      fromAvatar: fromAvatar,
+      toUid: toUid,
+      gameId: gameId,
+      gameName: String(opts.gameName || gInfo.name).trim().slice(0, 20),
+      gameIcon: String(opts.gameIcon || gInfo.icon).trim().slice(0, 6),
+      rid: rid,
+      meta: String(opts.meta || '').trim().slice(0, 40),
+      hash: hash.slice(0, 60),
+      ts: navNowSec(),
+    };
+    publishInvitePacket(toUid, msg);
+    return { ok: true, id: msg.id, msg: msg };
+  }
+
+  function sendGameInviteDecline(inv) {
+    if (!inv || !inv.fromUid || !inv.id) return;
+    var myUid = ensureNavUid();
+    var myName = getStudentName() || '棋友';
+    var reply = {
+      v: 1,
+      k: 'decline',
+      id: 'dec_' + inv.id,
+      refId: inv.id,
+      fromUid: myUid,
+      fromName: myName,
+      toUid: inv.fromUid,
+      gameId: inv.gameId,
+      rid: inv.rid,
+      ts: navNowSec(),
+    };
+    publishInvitePacket(inv.fromUid, reply);
+  }
+
+  function showIncomingInviteToast(msg) {
+    if (!document.body) return;
+    var stack = document.getElementById('campusInviteStack');
+    if (!stack) {
+      stack = document.createElement('div');
+      stack.id = 'campusInviteStack';
+      stack.className = 'cn-inv-stack';
+      stack.setAttribute('aria-live', 'polite');
+      document.body.appendChild(stack);
+    }
+    var card = document.createElement('div');
+    card.className = 'cn-inv-toast';
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('data-invite-id', msg.id);
+    var remain = Math.max(5, Math.min(INVITE_EXPIRE_SEC, INVITE_EXPIRE_SEC - Math.max(0, navNowSec() - (+msg.ts || navNowSec()))));
+    var gInfo = INVITE_GAMES[msg.gameId] || { name: '棋藝', icon: '♟️' };
+    var metaLine = '房號 ' + msg.rid + (msg.meta ? '・' + msg.meta : '');
+    card.innerHTML =
+      '<div class="cn-inv-t-hd">' +
+        '<span>' + fbEsc(msg.gameIcon || gInfo.icon) + ' 對戰邀請</span>' +
+        '<span class="cn-inv-t-ttl">' + remain + 's</span>' +
+        '<button type="button" class="cn-inv-t-x" aria-label="關閉">✕</button>' +
+      '</div>' +
+      '<div class="cn-inv-t-body">' + fbEsc(safeAvatarText(msg.fromAvatar)) + ' <strong>' + fbEsc(msg.fromName) + '</strong> 邀請你一起下 <strong>' + fbEsc(msg.gameName || gInfo.name) + '</strong></div>' +
+      '<div class="cn-inv-t-meta">' + fbEsc(metaLine) + '</div>' +
+      '<div class="cn-inv-t-acts">' +
+        '<button type="button" class="cn-inv-t-go">⚔️ 立即入座</button>' +
+        '<button type="button" class="cn-inv-t-no">婉拒</button>' +
+      '</div>';
+
+    var closed = false;
+    var timer = 0;
+    function dismiss() {
+      if (closed) return;
+      closed = true;
+      if (timer) { clearInterval(timer); timer = 0; }
+      if (card.parentNode) card.parentNode.removeChild(card);
+    }
+
+    var ttlEl = card.querySelector('.cn-inv-t-ttl');
+    timer = setInterval(function () {
+      remain -= 1;
+      if (remain <= 0) { dismiss(); return; }
+      if (ttlEl) ttlEl.textContent = remain + 's';
+    }, 1000);
+
+    var goBtn = card.querySelector('.cn-inv-t-go');
+    var noBtn = card.querySelector('.cn-inv-t-no');
+    var xBtn = card.querySelector('.cn-inv-t-x');
+    if (goBtn) {
+      goBtn.addEventListener('click', function () {
+        dismiss();
+        markInternalNav();
+        var safeHash = (msg.hash && /^#\/online\/[A-Za-z0-9_/-]{4,24}(\?g=[a-z0-9_-]{2,20})?$/.test(msg.hash)) ? msg.hash : ('#/online/' + msg.rid);
+        var dest = toolUrl(msg.gameId, safeHash);
+        if (window.__CAMPUS_INVITE_TEST__ && typeof window.__CAMPUS_INVITE_NAV__ === 'function') {
+          window.__CAMPUS_INVITE_NAV__(dest, msg);
+          return;
+        }
+        window.location.href = dest;
+      });
+    }
+    if (noBtn) {
+      noBtn.addEventListener('click', function () {
+        sendGameInviteDecline(msg);
+        dismiss();
+        showNavToast('已婉拒「' + msg.fromName + '」的對戰邀請', '對戰邀請', '⚔️');
+      });
+    }
+    if (xBtn) xBtn.addEventListener('click', dismiss);
+
+    // 最多同時顯示 3 張邀請卡，避免堆滿畫面
+    while (stack.children.length >= 3) stack.removeChild(stack.firstChild);
+    stack.appendChild(card);
+  }
+
+  function handleNavInviteMessage(msg) {
+    if (!msg || typeof msg !== 'object' || msg.v !== 1) return false;
+    var myUid = ensureNavUid();
+    if (!msg.toUid || msg.toUid !== myUid) return false;
+    if (!msg.fromUid || msg.fromUid === myUid) return false;
+    if (!msg.id || !markInviteSeen(msg.id)) return false;
+    if (!INVITE_GAMES[msg.gameId] || !/^[A-Z0-9_-]{4,12}$/.test(String(msg.rid || ''))) return false;
+    var ts = +msg.ts || 0;
+    if (ts && Math.abs(navNowSec() - ts) > INVITE_EXPIRE_SEC + 15) return false;
+
+    if (msg.k === 'decline') {
+      _navInviteReplyListeners.slice().forEach(function (fn) {
+        try { fn(msg); } catch (e) { /* ignore */ }
+      });
+      return true;
+    }
+    if (msg.k === 'invite') {
+      var curHash = String((window.location && window.location.hash) || '');
+      if (curHash.toUpperCase().indexOf(String(msg.rid).toUpperCase()) >= 0) return false;
+      showIncomingInviteToast(msg);
+      return true;
+    }
+    return false;
+  }
+
+  function mountRoomInvite(containerEl, opts) {
+    if (!containerEl || !opts || !INVITE_GAMES[opts.gameId] || !opts.rid) return function () {};
+    subscribeNavPeers();
+    var gameId = opts.gameId;
+    var rid = String(opts.rid).toUpperCase();
+    var destroyed = false;
+    var pendingSync = false;
+    var userPicked = false;
+    var statusText = '';
+    var statusCls = '';
+
+    containerEl.innerHTML =
+      '<div class="cn-inv-box">' +
+        '<div class="cn-inv-hd">' +
+          '<span class="cn-inv-title">⚔️ 邀請線上學員</span>' +
+          '<span class="cn-inv-cnt">0 人在線</span>' +
+          '<button type="button" class="cn-inv-ref" title="重新整理在線名單">↻ 更新</button>' +
+        '</div>' +
+        '<div class="cn-inv-row">' +
+          '<select class="cn-inv-sel" aria-label="選擇要邀請的線上學員" disabled><option value="">讀取在線名單中…</option></select>' +
+          '<button type="button" class="cn-inv-send" disabled>邀請</button>' +
+        '</div>' +
+        '<div class="cn-inv-msg"></div>' +
+      '</div>';
+
+    var cntEl = containerEl.querySelector('.cn-inv-cnt');
+    var refBtn = containerEl.querySelector('.cn-inv-ref');
+    var selEl = containerEl.querySelector('.cn-inv-sel');
+    var sendBtn = containerEl.querySelector('.cn-inv-send');
+    var msgEl = containerEl.querySelector('.cn-inv-msg');
+
+    function setMsg(text, cls) {
+      statusText = text || '';
+      statusCls = cls || '';
+      if (!msgEl) return;
+      msgEl.textContent = statusText;
+      msgEl.className = 'cn-inv-msg' + (statusCls ? ' ' + statusCls : '');
+    }
+
+    function renderSelect() {
+      if (destroyed || !selEl) return;
+      if (document.activeElement === selEl) {
+        pendingSync = true;
+        return;
+      }
+      pendingSync = false;
+      var peers = getOnlinePeers(gameId);
+      if (cntEl) cntEl.textContent = peers.length + ' 人在線';
+      var prevVal = selEl.value;
+      if (!peers.length) {
+        selEl.innerHTML = '<option value="">目前沒有其他在線學員</option>';
+        selEl.disabled = true;
+        if (sendBtn) sendBtn.disabled = true;
+        if (!statusText) setMsg('僅顯示已在校園取名的在線學員，也可直接複製上方連結邀請朋友。', '');
+        return;
+      }
+      var hasPrev = false;
+      selEl.innerHTML = peers.map(function (p) {
+        if (p.uid === prevVal) hasPrev = true;
+        var dot = p.state === 'away' ? '🟡' : '🟢';
+        var suffix = p.state === 'away' ? '（閒置）' : '';
+        var label = dot + ' ' + p.name + ' · ' + p.buildingName + suffix;
+        return '<option value="' + fbEsc(p.uid) + '">' + fbEsc(label) + '</option>';
+      }).join('');
+      selEl.disabled = false;
+      selEl.value = (userPicked && hasPrev) ? prevVal : peers[0].uid;
+      if (!hasPrev) userPicked = false;
+      if (sendBtn) sendBtn.disabled = !selEl.value;
+      if (!statusCls && statusText.indexOf('僅顯示已在校園取名') === 0) setMsg('', '');
+    }
+
+    selEl.addEventListener('change', function () {
+      userPicked = true;
+    });
+    selEl.addEventListener('blur', function () {
+      if (pendingSync) renderSelect();
+    });
+
+    refBtn.addEventListener('click', function () {
+      requestNavRollCall(true);
+      renderSelect();
+      setMsg('已重新整理在線名單', '');
+    });
+
+    sendBtn.addEventListener('click', function () {
+      var toUid = selEl.value;
+      if (!toUid) return;
+      var peer = _navPeers[toUid];
+      var peerName = (peer && peer.name) || '對方';
+      var hostName = typeof opts.getHostName === 'function' ? opts.getHostName() : (opts.fromName || '');
+      var res = sendGameInvite({
+        toUid: toUid,
+        gameId: gameId,
+        gameName: opts.gameName,
+        gameIcon: opts.gameIcon,
+        rid: rid,
+        meta: opts.meta || '',
+        hash: opts.hash || ('#/online/' + rid),
+        fromName: hostName,
+      });
+      if (!res.ok) {
+        if (res.reason === 'cooldown') {
+          setMsg('請稍候 ' + res.waitSec + ' 秒後再邀請「' + peerName + '」', 'is-warn');
+        } else {
+          setMsg('無法送出邀請，請稍後再試', 'is-warn');
+        }
+        return;
+      }
+      setMsg('✅ 已送出邀請給「' + peerName + '」，等待對方回應…', 'is-ok');
+      if (typeof opts.onToast === 'function') opts.onToast('已送出對戰邀請給 ' + peerName);
+    });
+
+    function onReply(reply) {
+      if (destroyed || !reply || reply.k !== 'decline') return;
+      if (String(reply.rid || '').toUpperCase() !== rid || reply.gameId !== gameId) return;
+      var who = reply.fromName || '對方';
+      setMsg('💬 「' + who + '」目前不方便，已婉拒邀請', 'is-warn');
+      if (typeof opts.onToast === 'function') opts.onToast(who + ' 婉拒了對戰邀請');
+    }
+
+    _navPeerListeners.push(renderSelect);
+    _navInviteReplyListeners.push(onReply);
+    var pruneT = setInterval(renderSelect, 15000);
+    renderSelect();
+
+    return function unmount() {
+      if (destroyed) return;
+      destroyed = true;
+      clearInterval(pruneT);
+      var pi = _navPeerListeners.indexOf(renderSelect);
+      if (pi >= 0) _navPeerListeners.splice(pi, 1);
+      var ri = _navInviteReplyListeners.indexOf(onReply);
+      if (ri >= 0) _navInviteReplyListeners.splice(ri, 1);
+      containerEl.innerHTML = '';
+    };
+  }
+
   wrapFeedbackFetch();
   window.CampusNav = {
     base: campusBase,
@@ -4287,6 +4908,21 @@ a.cat-badge:hover { filter: brightness(0.96); }
     shareToLine: shareToLinePublic,
     openNameModal: openAcademyNameModal,
     isClaimed: isStudentClaimed,
+    getStudentName: getStudentName,
+    getOnlinePeers: getOnlinePeers,
+    subscribePeers: subscribeNavPeers,
+    sendGameInvite: sendGameInvite,
+    mountRoomInvite: mountRoomInvite,
+    _inviteTestApi: function () {
+      if (!window.__CAMPUS_INVITE_TEST__) return null;
+      return {
+        ingestPeer: ingestNavPeer,
+        handleMessage: handleNavInviteMessage,
+        clearPeers: function () { _navPeers = {}; _navInviteCooldowns = {}; _navSeenInvites = {}; _navSeenInviteOrder = []; notifyNavPeerListeners(); },
+        getUid: ensureNavUid,
+        getPeers: getOnlinePeers,
+      };
+    },
     getAttribution: navGetUtm,
     trackConversion: function (ev, opts) { return _navTrackConvFn ? _navTrackConvFn(ev, opts) : null; }
   };
@@ -12774,7 +13410,7 @@ TRV.FACTS.push({
 (function () {
   'use strict';
   var TRV = (window.TRV = window.TRV || {});
-  TRV.RELEASES_DATA = {"current_version":"2.16.0","releases":[{"version":"2.16.0","date":"2026-12-17","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+298 / -13 行）"],"files_count":1},{"version":"2.15.1","date":"2026-12-17","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -5 行）"],"files_count":1},{"version":"2.15.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+65 / -14 行）"],"files_count":1},{"version":"2.14.1","date":"2026-12-15","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+22 / -2 行）"],"files_count":1},{"version":"2.14.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+189 / -15 行）"],"files_count":1},{"version":"2.13.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+88 / -2 行）"],"files_count":1},{"version":"2.12.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+60 / -25 行）"],"files_count":1},{"version":"2.11.1","date":"2026-12-14","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+38 / -6 行）"],"files_count":1},{"version":"2.11.0","date":"2026-12-04","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+395 / -4 行）"],"files_count":1},{"version":"2.10.0","date":"2026-11-26","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+134 / -9 行）"],"files_count":1},{"version":"2.9.0","date":"2026-11-19","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+348 / -117 行）"],"files_count":1},{"version":"2.8.0","date":"2026-11-17","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+10 / -1 行）"],"files_count":1},{"version":"2.7.1","date":"2026-11-16","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+9 / -0 行）"],"files_count":1},{"version":"2.7.0","date":"2026-11-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -2 行）"],"files_count":1},{"version":"2.6.0","date":"2026-11-12","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1 / -1 行）"],"files_count":1},{"version":"2.5.0","date":"2026-11-12","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -2 行）"],"files_count":1},{"version":"2.4.0","date":"2026-11-09","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1 / -1 行）"],"files_count":1},{"version":"2.3.0","date":"2026-11-08","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+10 / -1 行）"],"files_count":1},{"version":"2.2.1","date":"2026-11-08","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+29 / -5 行）"],"files_count":1},{"version":"2.2.0","date":"2026-11-08","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+89 / -2 行）"],"files_count":1},{"version":"2.1.0","date":"2026-11-07","bump":"minor","title":"更新學院頁面、意見回饋、應用啟動（共 8 個檔案）","highlights":["[視覺樣式] 更新 static/css/app.css：冷知識學院靛藍＋燈泡黃淺色樣式、十八大分類主題色與零水平捲軸響應式版面（+82 / -80 行）","[應用啟動] 更新 static/js/app.js：全站搜尋、頂部學習統計與路由分發（+7 / -4 行）","[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+32 / -7 行）","[核心引擎] 更新 static/js/core.js：路由、冷知識索引、每日一則、已讀／收藏／反應與 XP 儲存（trv.* 前綴）、IME 安全輸入（+14 / -4 行）","[意見回饋] 更新 static/js/feedback.js：三欄位意見回饋與歷史紀錄（+1 / -3 行）","[學院頁面] 更新 static/js/pages.js：學院大廳、冷知識圖書館（分類／標籤／冷度／搜尋）、單則冷知識與我的冷知識（+20 / -3 行）"],"files_count":8},{"version":"2.0.0","date":"2026-11-06","bump":"major","title":"更新意見回饋、校園導覽、讀者投稿（共 4 個檔案）","highlights":["[頁面骨架] 更新 static/index.html：冷知識學院頁面結構、頂部與行動導覽列與腳本載入清單（+3 / -1 行）","[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1555 / -110 行）","[意見回饋] 更新 static/js/feedback.js：三欄位意見回饋與歷史紀錄（+22 / -3 行）","[讀者投稿] 更新 tools/ai_draft.py：🤖 AI 查證並把投稿整理成冷知識卡（Jetski 直連）（+16 / -2 行）"],"files_count":4},{"version":"1.1.1","date":"2026-10-30","bump":"patch","title":"修正轉送站重複匯入：記住已處理的訊息，刪除的投稿不會再回來","highlights":["ntfy 轉送站的 since 參數以秒為單位，同一秒的訊息會被重送；改為記住已處理的訊息編號，不再重複匯入","刪除的投稿會留下墓碑紀錄，轉送站重送或重複貼上 Email 匯入代碼都不會讓它復活"],"files_count":1},{"version":"1.1.0","date":"2026-10-30","bump":"minor","title":"📮 讀者投稿上線：投稿表單＋自動收件＋🛡️ 審核台（AI 查證整理、一鍵收錄掛名）","highlights":["新增「📮 投稿冷知識」頁：分類、一句話冷知識、詳細說明、出處與暱稱署名；邊打字邊提示相似的既有冷知識並即時預覽卡片，「我的投稿」在收錄上架後自動變成 🎉 已收錄","投稿雙通道不漏接：公開版同時送到轉送站（Cloudtop 每 5 分鐘自動收進審核佇列）與站長信箱（信內附匯入代碼，可一鍵匯入），本機版直接進佇列；網路都失敗時才改用一鍵寄信","Cloudtop 專用「🛡️ 投稿審核台」：🤖 AI 上網查證並整理成完整冷知識卡（附查證摘要）、人工編修、即時格式檢查與相似題比對、✅ 一鍵收錄寫入分類檔（自動編號、✍️ 掛名、驗證失敗自動還原）、不收錄與刪除垃圾訊息","冷知識卡片顯示 ✍️ 投稿者署名，圖書館新增「✍️ 讀者投稿」篩選；大廳新增投稿邀請，本機版頂部顯示「🛡️ 待審 N」提醒"],"files_count":12},{"version":"1.0.0","date":"2026-10-30","bump":"major","title":"冷知識學院 v1.0.0 新開幕（十八大分類 · 580 則五花八門冷知識）","highlights":["十八大分類共 580 則冷知識：動物、植物與自然、人體、宇宙、物理化學、歷史、世界各國、台灣在地、美食、生活、語言、科技、運動、影視藝術、數學、心理、品牌經濟與迷思破解；每類再以標籤細分子分類","每則冷知識都有「猜猜看」提問、答案、背後原因、標籤、冷度 🧊 分級與真假挑戰題；全部內容經撰寫員查證與獨立事實查核兩道把關","🏠 每日一則冷知識、📚 冷知識圖書館（分類／子分類標籤／冷度／搜尋／排序）、🎰 轉蛋抽卡與 🤔 真的假的？是非挑戰（含錯題本）","⭐ 收藏、🤯 長知識／😎 早就知道、已讀進度、18 枚分類徽章、稱號與學習日曆（localStorage，免登入）；💬 意見回饋可直接投稿冷知識"],"files_count":34}]};
+  TRV.RELEASES_DATA = {"current_version":"2.17.0","releases":[{"version":"2.17.0","date":"2026-12-17","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+640 / -4 行）"],"files_count":1},{"version":"2.16.0","date":"2026-12-17","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+298 / -13 行）"],"files_count":1},{"version":"2.15.1","date":"2026-12-17","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -5 行）"],"files_count":1},{"version":"2.15.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+65 / -14 行）"],"files_count":1},{"version":"2.14.1","date":"2026-12-15","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+22 / -2 行）"],"files_count":1},{"version":"2.14.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+189 / -15 行）"],"files_count":1},{"version":"2.13.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+88 / -2 行）"],"files_count":1},{"version":"2.12.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+60 / -25 行）"],"files_count":1},{"version":"2.11.1","date":"2026-12-14","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+38 / -6 行）"],"files_count":1},{"version":"2.11.0","date":"2026-12-04","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+395 / -4 行）"],"files_count":1},{"version":"2.10.0","date":"2026-11-26","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+134 / -9 行）"],"files_count":1},{"version":"2.9.0","date":"2026-11-19","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+348 / -117 行）"],"files_count":1},{"version":"2.8.0","date":"2026-11-17","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+10 / -1 行）"],"files_count":1},{"version":"2.7.1","date":"2026-11-16","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+9 / -0 行）"],"files_count":1},{"version":"2.7.0","date":"2026-11-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -2 行）"],"files_count":1},{"version":"2.6.0","date":"2026-11-12","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1 / -1 行）"],"files_count":1},{"version":"2.5.0","date":"2026-11-12","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -2 行）"],"files_count":1},{"version":"2.4.0","date":"2026-11-09","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1 / -1 行）"],"files_count":1},{"version":"2.3.0","date":"2026-11-08","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+10 / -1 行）"],"files_count":1},{"version":"2.2.1","date":"2026-11-08","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+29 / -5 行）"],"files_count":1},{"version":"2.2.0","date":"2026-11-08","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+89 / -2 行）"],"files_count":1},{"version":"2.1.0","date":"2026-11-07","bump":"minor","title":"更新學院頁面、意見回饋、應用啟動（共 8 個檔案）","highlights":["[視覺樣式] 更新 static/css/app.css：冷知識學院靛藍＋燈泡黃淺色樣式、十八大分類主題色與零水平捲軸響應式版面（+82 / -80 行）","[應用啟動] 更新 static/js/app.js：全站搜尋、頂部學習統計與路由分發（+7 / -4 行）","[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+32 / -7 行）","[核心引擎] 更新 static/js/core.js：路由、冷知識索引、每日一則、已讀／收藏／反應與 XP 儲存（trv.* 前綴）、IME 安全輸入（+14 / -4 行）","[意見回饋] 更新 static/js/feedback.js：三欄位意見回饋與歷史紀錄（+1 / -3 行）","[學院頁面] 更新 static/js/pages.js：學院大廳、冷知識圖書館（分類／標籤／冷度／搜尋）、單則冷知識與我的冷知識（+20 / -3 行）"],"files_count":8},{"version":"2.0.0","date":"2026-11-06","bump":"major","title":"更新意見回饋、校園導覽、讀者投稿（共 4 個檔案）","highlights":["[頁面骨架] 更新 static/index.html：冷知識學院頁面結構、頂部與行動導覽列與腳本載入清單（+3 / -1 行）","[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1555 / -110 行）","[意見回饋] 更新 static/js/feedback.js：三欄位意見回饋與歷史紀錄（+22 / -3 行）","[讀者投稿] 更新 tools/ai_draft.py：🤖 AI 查證並把投稿整理成冷知識卡（Jetski 直連）（+16 / -2 行）"],"files_count":4},{"version":"1.1.1","date":"2026-10-30","bump":"patch","title":"修正轉送站重複匯入：記住已處理的訊息，刪除的投稿不會再回來","highlights":["ntfy 轉送站的 since 參數以秒為單位，同一秒的訊息會被重送；改為記住已處理的訊息編號，不再重複匯入","刪除的投稿會留下墓碑紀錄，轉送站重送或重複貼上 Email 匯入代碼都不會讓它復活"],"files_count":1},{"version":"1.1.0","date":"2026-10-30","bump":"minor","title":"📮 讀者投稿上線：投稿表單＋自動收件＋🛡️ 審核台（AI 查證整理、一鍵收錄掛名）","highlights":["新增「📮 投稿冷知識」頁：分類、一句話冷知識、詳細說明、出處與暱稱署名；邊打字邊提示相似的既有冷知識並即時預覽卡片，「我的投稿」在收錄上架後自動變成 🎉 已收錄","投稿雙通道不漏接：公開版同時送到轉送站（Cloudtop 每 5 分鐘自動收進審核佇列）與站長信箱（信內附匯入代碼，可一鍵匯入），本機版直接進佇列；網路都失敗時才改用一鍵寄信","Cloudtop 專用「🛡️ 投稿審核台」：🤖 AI 上網查證並整理成完整冷知識卡（附查證摘要）、人工編修、即時格式檢查與相似題比對、✅ 一鍵收錄寫入分類檔（自動編號、✍️ 掛名、驗證失敗自動還原）、不收錄與刪除垃圾訊息","冷知識卡片顯示 ✍️ 投稿者署名，圖書館新增「✍️ 讀者投稿」篩選；大廳新增投稿邀請，本機版頂部顯示「🛡️ 待審 N」提醒"],"files_count":12},{"version":"1.0.0","date":"2026-10-30","bump":"major","title":"冷知識學院 v1.0.0 新開幕（十八大分類 · 580 則五花八門冷知識）","highlights":["十八大分類共 580 則冷知識：動物、植物與自然、人體、宇宙、物理化學、歷史、世界各國、台灣在地、美食、生活、語言、科技、運動、影視藝術、數學、心理、品牌經濟與迷思破解；每類再以標籤細分子分類","每則冷知識都有「猜猜看」提問、答案、背後原因、標籤、冷度 🧊 分級與真假挑戰題；全部內容經撰寫員查證與獨立事實查核兩道把關","🏠 每日一則冷知識、📚 冷知識圖書館（分類／子分類標籤／冷度／搜尋／排序）、🎰 轉蛋抽卡與 🤔 真的假的？是非挑戰（含錯題本）","⭐ 收藏、🤯 長知識／😎 早就知道、已讀進度、18 枚分類徽章、稱號與學習日曆（localStorage，免登入）；💬 意見回饋可直接投稿冷知識"],"files_count":34}]};
 
   var BUMP = {
     major: { badge: 'Major 大改版', cls: 'bad', desc: '進第 1 位數（X.0.0）：整體架構大改版、跨模組大規模升級' },
