@@ -1472,6 +1472,210 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
   var TAB_ID = 't_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
   var TEST_UID_RE = /^(u-verify|stu_test|test_|bot_|e2e_|headless_)/i;
   var TEST_NAMES = { '學員': 1, '開心學員': 1, '測試學員': 1, 'TestUser': 1 };
+  /* [CAMPUS_TRACKING_CFG_START] */
+  var ADS_CFG = {
+    metaPixelId: '', // 填入 Meta Pixel ID（10~20 位數字）即啟用；留空則不載入外部腳本
+    ga4Id: '',       // 填入 GA4 Measurement ID（G-XXXXXXXXXX）即啟用；留空則不載入外部腳本
+  };
+  /* [CAMPUS_TRACKING_CFG_END] */
+  var UTM_KEY = 'okayell.campus.utm.v1';
+  var UTM_TTL_MS = 7 * 86400000;
+  var _navUtmDebugOn = false;
+  var _navDebugEvents = [];
+  var _navPixelBooted = false;
+  var _navGa4Booted = false;
+  var _navTrackConvFn = null;
+  function navCleanUtm(v, maxLen) {
+    return String(v || '').trim().toLowerCase().replace(/[^a-z0-9_.:/-]+/g, '').slice(0, maxLen || 48);
+  }
+  function navParseRefUtm() {
+    try {
+      var ref = String(document.referrer || '').trim();
+      if (!ref) return null;
+      var u = new URL(ref);
+      var h = String(u.hostname || '').toLowerCase();
+      var curH = String((window.location && window.location.hostname) || '').toLowerCase();
+      if (!h || h === curH || h === 'localhost' || h === '127.0.0.1' || /(^|\.)(happycampushub\.com|okayell\.github\.io)$/i.test(h)) return null;
+      if (/(^|\.)(facebook|fb)\.com$/i.test(h)) return { utm_source: 'facebook', utm_medium: 'social' };
+      if (/(^|\.)threads\.(net|com)$/i.test(h)) return { utm_source: 'threads', utm_medium: 'social' };
+      if (/(^|\.)instagram\.com$/i.test(h)) return { utm_source: 'instagram', utm_medium: 'social' };
+      if (/(^|\.)line\.me$/i.test(h)) return { utm_source: 'line', utm_medium: 'social' };
+      if (/(^|\.)(t\.co|x\.com|twitter\.com)$/i.test(h)) return { utm_source: 'x', utm_medium: 'social' };
+      if (/(^|\.)(youtube\.com|youtu\.be)$/i.test(h)) return { utm_source: 'youtube', utm_medium: 'video' };
+      if (/(^|\.)google\./i.test(h)) return { utm_source: 'google', utm_medium: 'organic' };
+      if (/(^|\.)(ptt\.cc|dcard\.tw|mobile01\.com)$/i.test(h)) return { utm_source: navCleanUtm(h.replace(/^www\./, ''), 32), utm_medium: 'community' };
+      return { utm_source: navCleanUtm(h.replace(/^www\./, ''), 48), utm_medium: 'referral' };
+    } catch (e) { return null; }
+  }
+  function navReadUtm(storage) {
+    try {
+      var raw = storage && storage.getItem(UTM_KEY);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (!o || typeof o !== 'object') return null;
+      if (o.ts && (Date.now() - o.ts) > UTM_TTL_MS) return null;
+      if (!o.utm_source && !o.utm_campaign) return null;
+      return {
+        utm_source: navCleanUtm(o.utm_source, 48),
+        utm_medium: navCleanUtm(o.utm_medium, 48),
+        utm_campaign: navCleanUtm(o.utm_campaign, 64),
+        utm_content: navCleanUtm(o.utm_content, 64),
+        landing: String(o.landing || '').slice(0, 120),
+        ts: +o.ts || Date.now()
+      };
+    } catch (e) { return null; }
+  }
+  function navSaveUtm(obj) {
+    var txt = JSON.stringify(obj);
+    try { window.sessionStorage.setItem(UTM_KEY, txt); } catch (e0) { /* ignore */ }
+    try { window.localStorage.setItem(UTM_KEY, txt); } catch (e1) { /* ignore */ }
+  }
+  function navCaptureUtm() {
+    var empty = { utm_source: '', utm_medium: '', utm_campaign: '', utm_content: '', landing: '' };
+    try {
+      var sp = new URLSearchParams((window.location && window.location.search) || '');
+      if (sp.get('utm_debug') === '1') {
+        _navUtmDebugOn = true;
+        try { window.sessionStorage.setItem('okayell.campus.utm_debug', '1'); } catch (e0) { /* ignore */ }
+      } else {
+        try { if (window.sessionStorage.getItem('okayell.campus.utm_debug') === '1') _navUtmDebugOn = true; } catch (e1) { /* ignore */ }
+      }
+      var s = navCleanUtm(sp.get('utm_source'), 48);
+      var m = navCleanUtm(sp.get('utm_medium'), 48);
+      var c = navCleanUtm(sp.get('utm_campaign'), 64);
+      var ct = navCleanUtm(sp.get('utm_content'), 64);
+      if (s || c) {
+        var fresh = {
+          utm_source: s || 'tagged',
+          utm_medium: m,
+          utm_campaign: c,
+          utm_content: ct,
+          landing: String((window.location && window.location.pathname) || '/').slice(0, 120),
+          ts: Date.now()
+        };
+        navSaveUtm(fresh);
+        return fresh;
+      }
+      var ses = navReadUtm(window.sessionStorage);
+      if (ses) return ses;
+      var refObj = navParseRefUtm();
+      if (refObj && refObj.utm_source) {
+        var fromRef = {
+          utm_source: refObj.utm_source,
+          utm_medium: refObj.utm_medium || 'referral',
+          utm_campaign: '',
+          utm_content: '',
+          landing: String((window.location && window.location.pathname) || '/').slice(0, 120),
+          ts: Date.now()
+        };
+        navSaveUtm(fromRef);
+        return fromRef;
+      }
+      var loc = navReadUtm(window.localStorage);
+      if (loc) return loc;
+    } catch (e) { /* ignore */ }
+    return empty;
+  }
+  var _navCurrentUtm = navCaptureUtm();
+  function navGetUtm() { return _navCurrentUtm || navCaptureUtm(); }
+  function navRenderUtmDebug(toolId) {
+    if (!_navUtmDebugOn || typeof document === 'undefined' || !document.body) return;
+    var el = document.getElementById('campusUtmDebugBadge');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'campusUtmDebugBadge';
+      el.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:2147483000;max-width:340px;padding:8px 10px;border-radius:10px;background:rgba(15,23,42,.92);color:#f8fafc;font:11.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;box-shadow:0 8px 24px rgba(0,0,0,.35);border:1px solid rgba(56,189,248,.45)';
+      document.body.appendChild(el);
+    }
+    var u = navGetUtm();
+    var evTxt = _navDebugEvents.slice(-4).map(function (ev) {
+      return ev.name + (ev.surface ? '(' + ev.surface + ')' : '') + ' [' + ev.status + ']';
+    }).join(' → ') || '尚無轉換事件（停留 60s + 3 互動觸發 deep_engage）';
+    el.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">' +
+        '<b style="color:#38bdf8">🔍 UTM 偵錯 · ' + fbEsc(toolId || '') + '</b>' +
+        '<button type="button" id="campusUtmDbgClose" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:12px;padding:0 2px">✕</button>' +
+      '</div>' +
+      '<div>src: <b>' + fbEsc(u.utm_source || '(direct)') + '</b> · med: ' + fbEsc(u.utm_medium || '-') + '</div>' +
+      '<div>camp: ' + fbEsc(u.utm_campaign || '-') + ' · cont: ' + fbEsc(u.utm_content || '-') + '</div>' +
+      '<div>Meta Pixel: ' + (ADS_CFG.metaPixelId ? '✅ ' + fbEsc(ADS_CFG.metaPixelId) : '⚪ 未設定') + ' · GA4: ' + (ADS_CFG.ga4Id ? '✅ ' + fbEsc(ADS_CFG.ga4Id) : '⚪ 未設定') + '</div>' +
+      '<div style="margin-top:3px;color:#a7f3d0">事件：' + fbEsc(evTxt) + '</div>';
+    var xBtn = document.getElementById('campusUtmDbgClose');
+    if (xBtn) xBtn.onclick = function () {
+      _navUtmDebugOn = false;
+      try { window.sessionStorage.removeItem('okayell.campus.utm_debug'); } catch (e) { /* ignore */ }
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+    };
+  }
+  function navInitAdPixels(canRunRemote) {
+    if (!canRunRemote || typeof document === 'undefined') return;
+    var pxId = String(ADS_CFG.metaPixelId || '').trim();
+    if (/^\d{10,20}$/.test(pxId) && !_navPixelBooted) {
+      _navPixelBooted = true;
+      try {
+        if (!window.fbq) {
+          var n = window.fbq = function () {
+            n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+          };
+          if (!window._fbq) window._fbq = n;
+          n.push = n; n.loaded = true; n.version = '2.0'; n.queue = [];
+          var s = document.createElement('script');
+          s.async = true;
+          s.src = 'https://connect.facebook.net/en_US/fbevents.js';
+          document.head.appendChild(s);
+        }
+        window.fbq('init', pxId);
+        window.fbq('track', 'PageView');
+      } catch (e) { /* ignore */ }
+    }
+    var gId = String(ADS_CFG.ga4Id || '').trim();
+    if (/^G-[A-Z0-9]{6,14}$/i.test(gId) && !_navGa4Booted) {
+      _navGa4Booted = true;
+      try {
+        window.dataLayer = window.dataLayer || [];
+        if (!window.gtag) window.gtag = function () { window.dataLayer.push(arguments); };
+        var gs = document.createElement('script');
+        gs.async = true;
+        gs.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(gId);
+        document.head.appendChild(gs);
+        window.gtag('js', new Date());
+        window.gtag('config', gId, { anonymize_ip: true });
+      } catch (e) { /* ignore */ }
+    }
+  }
+  function navFirePixels(eventName, meta) {
+    var u = navGetUtm();
+    var base = {
+      academy_id: meta.academyId || '',
+      surface: meta.surface || '',
+      utm_source: u.utm_source || '',
+      utm_medium: u.utm_medium || '',
+      utm_campaign: u.utm_campaign || '',
+      utm_content: u.utm_content || ''
+    };
+    try {
+      if (typeof window.fbq === 'function' && _navPixelBooted) {
+        if (eventName === 'deep_engage') {
+          window.fbq('track', 'ViewContent', { content_name: base.academy_id, content_category: 'deep_engage', utm_campaign: base.utm_campaign });
+          window.fbq('trackCustom', 'DeepEngage', base);
+        } else if (eventName === 'sign_up') {
+          window.fbq('track', 'CompleteRegistration', { content_name: base.surface || 'account', status: true, utm_campaign: base.utm_campaign });
+        } else if (eventName === 'sponsor_click') {
+          window.fbq('track', 'InitiateCheckout', { content_name: 'sponsor_coffee', content_category: base.surface || 'other', utm_campaign: base.utm_campaign });
+        } else if (eventName === 'newsletter_sub') {
+          window.fbq('track', 'Lead', { content_name: 'weekly_newsletter', utm_campaign: base.utm_campaign });
+        }
+      }
+    } catch (e) { /* ignore */ }
+    try {
+      if (typeof window.gtag === 'function' && _navGa4Booted) {
+        if (eventName === 'deep_engage') window.gtag('event', 'deep_engage', base);
+        else if (eventName === 'sign_up') window.gtag('event', 'sign_up', Object.assign({ method: base.surface || 'account' }, base));
+        else if (eventName === 'sponsor_click') window.gtag('event', 'begin_checkout', Object.assign({ item_name: 'sponsor_coffee' }, base));
+        else if (eventName === 'newsletter_sub') window.gtag('event', 'generate_lead', Object.assign({ lead_type: 'newsletter' }, base));
+      }
+    } catch (e) { /* ignore */ }
+  }
   // 已知爬蟲／連結預覽／監測工具 UA，僅用於使用量統計上報（需與 static/js/cloud_sync.js 的 TELEM_BOT_UA_RE、
   // supabase/admin_analytics_schema.sql 的 v_bot_re 保持一致）。刻意不用泛用的 "bot" 比對，避免誤傷 CUBOT 等手機品牌。
   var TELEM_BOT_UA_RE = /(?:google|bing|msn|duckduck|duckassist|yandex|apple|pinterest|reddit|twitter|linkedin|slack|discord|telegram|gpt|oai-search|claude|perplexity|cc|amazon|ahrefs|semrush|mj12|dot|petal|seznam|dataforseo|imagesift|you|timpi|diff|ads|store|uptime)bot|google-inspectiontool|googleother|mediapartners-google|apis-google|feedfetcher|google-read-aloud|lighthouse|page ?speed|bingpreview|slurp|baiduspider|bytespider|exabot|facebot|facebookexternalhit|meta-externalagent|chatgpt-user|claude-web|anthropic-ai|perplexity-user|cohere-ai|ia_archiver|archive\.org_bot|crawler|spider|scrapy|headlesschrome|phantomjs|playwright|puppeteer|slimerjs|ptst\/|gtmetrix|pingdom|statuscake|site24x7|python-requests|python-urllib|aiohttp|httpx|curl\/|wget\/|node-fetch|axios\/|go-http-client|okhttp|libwww|java\//i;
@@ -3822,6 +4026,7 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
 
     // 輕量學習使用量統計（僅於正式公開站點運作，免載入任何外部 SDK；資料庫端 RLS 嚴格限制僅站長可查閱）
     var TELEM_URL = 'https://iquqalutsrdguuzafupk.supabase.co/rest/v1/rpc/record_academy_usage';
+    var CONV_URL = 'https://iquqalutsrdguuzafupk.supabase.co/rest/v1/rpc/record_campus_event';
     var TELEM_KEY = 'sb_publishable_Az6mJt8DTdjxkZOOckdkTw_lFs-Cj59';
     var TELEM_AUTH_LS = 'sb-iquqalutsrdguuzafupk-auth-token';
     var TELEM_ACTOR_LS = 'okayell.campus.telem_actor.v1';
@@ -3837,7 +4042,12 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
       !TELEM_BOT_UA_RE.test((typeof navigator !== 'undefined' && navigator.userAgent) || '') &&
       typeof fetch === 'function'
     );
+    navInitAdPixels(telemEnabled);
+    if (_navUtmDebugOn) setTimeout(function () { navRenderUtmDebug(toolId); }, 200);
     var tVisits = 1, tSec = 0, tActs = 0;
+    var cumSec = 0, cumActs = 0, deepEngageSent = false;
+    var utmRpcLegacy = false, convRpcMissing = false;
+    try { if (window.sessionStorage.getItem('okayell.campus.ev_de_' + toolId) === '1') deepEngageSent = true; } catch (e0) { /* ignore */ }
     var fallbackActorId = '';
     // 真人訊號閘門：偵測到第一個使用者親自觸發的輸入事件前不上報（多數爬蟲載入頁面後不會有任何輸入）。
     // 不監聽 scroll：程式自動捲動也會觸發受信任的 scroll 事件。
@@ -3890,21 +4100,34 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
       try { window.localStorage.setItem(TELEM_ACTOR_LS, fallbackActorId); } catch (e1) { /* ignore */ }
       return fallbackActorId;
     }
-    function postTelemetry(payload, jwt) {
+    function postTelemetry(url, payload, jwt, legacyPayload) {
       var headers = {
         'Content-Type': 'application/json',
         'apikey': TELEM_KEY,
         'Authorization': 'Bearer ' + (jwt || TELEM_KEY)
       };
-      return fetch(TELEM_URL, {
+      return fetch(url, {
         method: 'POST',
         headers: headers,
         body: payload,
         keepalive: true
       }).then(function (r) {
+        if (r && r.status === 404) {
+          if (legacyPayload) {
+            utmRpcLegacy = true;
+            return fetch(url, {
+              method: 'POST',
+              headers: headers,
+              body: legacyPayload,
+              keepalive: true
+            }).catch(function () {});
+          }
+          if (url === CONV_URL) convRpcMissing = true;
+          return;
+        }
         // 若本地 JWT 剛好失效或過期被拒（401），立即改用匿名金鑰重送，確保不掉單
         if (r && r.status === 401 && jwt) {
-          return fetch(TELEM_URL, {
+          return fetch(url, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -3916,6 +4139,53 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
           }).catch(function () {});
         }
       }).catch(function () {});
+    }
+    function resolveNavActor() {
+      var lsStu = {};
+      try { lsStu = JSON.parse(window.localStorage.getItem(STU_KEY) || '{}') || {}; } catch (e0) { lsStu = {}; }
+      var ckStu = readStuCookie() || {};
+      var stu = (lsStu && lsStu.uid) ? lsStu : (ckStu && ckStu.uid) ? ckStu : lsStu;
+      var actorId = String(stu.uid || '').trim() || getStableAnonActorId();
+      return { stu: stu, actorId: actorId };
+    }
+    function trackNavConversion(eventName, opts) {
+      opts = opts || {};
+      var ev = String(eventName || '').trim().toLowerCase();
+      if (ev !== 'deep_engage' && ev !== 'sign_up' && ev !== 'sponsor_click' && ev !== 'newsletter_sub') return;
+      var acadId = String(opts.academyId || toolId || '').slice(0, 40);
+      var surface = String(opts.surface || '').slice(0, 40);
+      var info = resolveNavActor();
+      var u = navGetUtm();
+      var devKind = (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (window.innerWidth && window.innerWidth <= 820)) ? 'mobile' : 'desktop';
+      navFirePixels(ev, { academyId: acadId, surface: surface });
+      var canSend = !!(telemEnabled && (humanSeen || opts.forceHuman) && !convRpcMissing && !TEST_UID_RE.test(info.actorId));
+      _navDebugEvents.push({ name: ev, academyId: acadId, surface: surface, utm: u, ts: Date.now(), status: canSend ? 'sent' : 'local' });
+      if (_navDebugEvents.length > 20) _navDebugEvents.shift();
+      if (_navUtmDebugOn) navRenderUtmDebug(toolId);
+      if (!canSend) return;
+      var jwt = readSbJwt();
+      var payload = JSON.stringify({
+        p_actor_id: info.actorId,
+        p_event_name: ev,
+        p_academy_id: acadId,
+        p_surface: surface,
+        p_utm_source: u.utm_source || '',
+        p_utm_medium: u.utm_medium || '',
+        p_utm_campaign: u.utm_campaign || '',
+        p_utm_content: u.utm_content || '',
+        p_landing_path: u.landing || String((window.location && window.location.pathname) || '/').slice(0, 120),
+        p_device_kind: devKind
+      });
+      postTelemetry(CONV_URL, payload, jwt, null);
+    }
+    _navTrackConvFn = trackNavConversion;
+    function maybeTriggerNavDeepEngage() {
+      if (deepEngageSent || !humanSeen) return;
+      if (cumSec >= 60 && cumActs >= 3) {
+        deepEngageSent = true;
+        try { window.sessionStorage.setItem('okayell.campus.ev_de_' + toolId, '1'); } catch (e0) { /* ignore */ }
+        trackNavConversion('deep_engage', { academyId: toolId, surface: 'auto_60s_3acts' });
+      }
     }
     function countAcadAchs(funSt) {
       var pref = (TOOL_MAP[toolId] && TOOL_MAP[toolId].achPrefix) || '';
@@ -3934,12 +4204,9 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
       var sendV = tVisits, sendS = tSec, sendA = tActs;
       tVisits = 0; tSec = 0; tActs = 0;
       try {
-        var lsStu = {};
-        try { lsStu = JSON.parse(window.localStorage.getItem(STU_KEY) || '{}') || {}; } catch (e0) { lsStu = {}; }
-        var ckStu = readStuCookie() || {};
-        var stu = (lsStu && lsStu.uid) ? lsStu : (ckStu && ckStu.uid) ? ckStu : lsStu;
-        var actorId = String(stu.uid || '').trim();
-        if (!actorId) actorId = getStableAnonActorId();
+        var info = resolveNavActor();
+        var stu = info.stu;
+        var actorId = info.actorId;
         if (TEST_UID_RE.test(actorId)) return;
         var sName = (stu.confirmed === true && stu.name) ? String(stu.name).trim().slice(0, 24) : '';
         if (sName && TEST_NAMES[sName]) return;
@@ -3947,7 +4214,7 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
         var devKind = (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (window.innerWidth && window.innerWidth <= 820)) ? 'mobile' : 'desktop';
         var curFun = loadFunState();
         var jwt = readSbJwt();
-        var payload = JSON.stringify({
+        var baseObj = {
           p_actor_id: actorId,
           p_academy_id: toolId,
           p_student_name: sName,
@@ -3957,8 +4224,20 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
           p_add_acts: sendA,
           p_ach_count: countAcadAchs(curFun),
           p_device_kind: devKind
-        });
-        postTelemetry(payload, jwt);
+        };
+        var legacyPayload = JSON.stringify(baseObj);
+        if (utmRpcLegacy) {
+          postTelemetry(TELEM_URL, legacyPayload, jwt, null);
+        } else {
+          var u = navGetUtm();
+          var fullPayload = JSON.stringify(Object.assign({}, baseObj, {
+            p_utm_source: u.utm_source || '',
+            p_utm_medium: u.utm_medium || '',
+            p_utm_campaign: u.utm_campaign || '',
+            p_utm_content: u.utm_content || ''
+          }));
+          postTelemetry(TELEM_URL, fullPayload, jwt, legacyPayload);
+        }
       } catch (e) { /* 靜默忽略網路或無痕錯誤 */ }
     }
     if (telemEnabled) {
@@ -3971,6 +4250,8 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
     setInterval(function () {
       if (document.hidden) return;
       tSec += 5;
+      cumSec += 5;
+      maybeTriggerNavDeepEngage();
       var cur = loadFunState();
       cur.studySec = (cur.studySec || 0) + 5;
       cur.academySec[toolId] = (cur.academySec[toolId] || 0) + 5;
@@ -3994,6 +4275,8 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
       actTimer = 0;
       if (!pendingActs && !pendingTrivia) return;
       tActs += pendingActs;
+      cumActs += pendingActs;
+      maybeTriggerNavDeepEngage();
       var cur = loadFunState();
       cur.academyActs[toolId] = (cur.academyActs[toolId] || 0) + pendingActs;
       if (cur.daily) cur.daily.acts = (+cur.daily.acts || 0) + pendingActs;
@@ -4483,7 +4766,9 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
     share: sharePublic,
     shareToLine: shareToLinePublic,
     openNameModal: openAcademyNameModal,
-    isClaimed: isStudentClaimed
+    isClaimed: isStudentClaimed,
+    getAttribution: navGetUtm,
+    trackConversion: function (ev, opts) { return _navTrackConvFn ? _navTrackConvFn(ev, opts) : null; }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
@@ -4491,7 +4776,7 @@ table.nba-stats-tbl tbody tr:nth-child(even) td.sticky-pl { background: #fafbfd;
 
 </script>
 <script>
-window.EPL_RELEASES = {"current_version":"1.18.1","releases":[{"version":"1.18.1","date":"2026-12-17","bump":"patch","title":"英超運彩智庫 v1.18.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-5）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-5）"],"files_count":1},{"version":"1.18.0","date":"2026-12-15","bump":"minor","title":"英超運彩智庫 v1.18.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +65/-14）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +65/-14）"],"files_count":1},{"version":"1.17.1","date":"2026-12-15","bump":"patch","title":"英超運彩智庫 v1.17.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +22/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +22/-2）"],"files_count":1},{"version":"1.17.0","date":"2026-12-15","bump":"minor","title":"英超運彩智庫 v1.17.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +187/-13）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +187/-13）"],"files_count":1},{"version":"1.16.0","date":"2026-12-15","bump":"minor","title":"英超運彩智庫 v1.16.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +88/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +88/-2）"],"files_count":1},{"version":"1.15.0","date":"2026-12-15","bump":"minor","title":"英超運彩智庫 v1.15.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +60/-25）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +60/-25）"],"files_count":1},{"version":"1.14.2","date":"2026-12-14","bump":"patch","title":"英超運彩智庫 v1.14.2 更新","notes":"【部署腳本】systemd 雙服務安裝與啟動腳本（install.sh +7/-23）","highlights":["【部署腳本】systemd 雙服務安裝與啟動腳本（install.sh +7/-23）"],"files_count":1},{"version":"1.14.1","date":"2026-12-14","bump":"patch","title":"英超運彩智庫 v1.14.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +38/-6）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +38/-6）"],"files_count":1},{"version":"1.14.0","date":"2026-12-04","bump":"minor","title":"英超運彩智庫 v1.14.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +395/-4）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +395/-4）"],"files_count":1},{"version":"1.13.0","date":"2026-11-26","bump":"minor","title":"英超運彩智庫 v1.13.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +134/-9）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +134/-9）"],"files_count":1},{"version":"1.12.0","date":"2026-11-19","bump":"minor","title":"英超運彩智庫 v1.12.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +347/-116）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +347/-116）"],"files_count":1},{"version":"1.11.0","date":"2026-11-17","bump":"minor","title":"英超運彩智庫 v1.11.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）"],"files_count":1},{"version":"1.10.1","date":"2026-11-16","bump":"patch","title":"英超運彩智庫 v1.10.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +9/-0）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +9/-0）"],"files_count":1},{"version":"1.10.0","date":"2026-11-15","bump":"minor","title":"英超運彩智庫 v1.10.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）"],"files_count":1},{"version":"1.9.0","date":"2026-11-12","bump":"minor","title":"英超運彩智庫 v1.9.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）"],"files_count":1},{"version":"1.8.0","date":"2026-11-12","bump":"minor","title":"英超運彩智庫 v1.8.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）"],"files_count":1},{"version":"1.7.0","date":"2026-11-09","bump":"minor","title":"英超運彩智庫 v1.7.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）"],"files_count":1},{"version":"1.6.0","date":"2026-11-08","bump":"minor","title":"英超運彩智庫 v1.6.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）"],"files_count":1},{"version":"1.5.1","date":"2026-11-08","bump":"patch","title":"英超運彩智庫 v1.5.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +29/-5）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +29/-5）"],"files_count":1},{"version":"1.5.0","date":"2026-11-08","bump":"minor","title":"英超運彩智庫 v1.5.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +89/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +89/-2）"],"files_count":1},{"version":"1.4.0","date":"2026-11-07","bump":"minor","title":"英超運彩智庫 v1.4.0 更新","notes":"【視覺樣式】清爽亮色高密度足球數據卡片、英超排行表格與圖表樣式（static/app.css +1/-42）","highlights":["【視覺樣式】清爽亮色高密度足球數據卡片、英超排行表格與圖表樣式（static/app.css +1/-42）","【前端核心】路由、IME 安全輸入、單場球員 Boxscore 與個人 xG 檔案彈窗（static/js/app.js +59/-12）","【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +31/-6）","【頁面】官方 FPL 傷停禁賽出賽機率雷達與雙語新聞專區（static/js/page_news.js +2/-10）","【頁面】跨場不重複最佳串關推薦（2串1／3串1／3串4）與自選串關試算頁（static/js/page_parlay.js +2/-2）","【頁面】本輪／隔日英超讓球盤、大小球、1X2 主和客與 BTTS 解盤頁（static/js/page_picks.js +3/-14）"],"files_count":9},{"version":"1.3.0","date":"2026-11-06","bump":"minor","title":"英超運彩智庫 v1.3.0 更新","notes":"【AI 解盤教練】Jetski Direct Connect-RPC 單場英超深度解盤與賽後檢討教練（ai.py +45/-31）","highlights":["【AI 解盤教練】Jetski Direct Connect-RPC 單場英超深度解盤與賽後檢討教練（ai.py +45/-31）","【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1302/-176）","【頁面】三欄位極簡意見回饋頁（static/js/page_feedback.js +2/-2）"],"files_count":3},{"version":"1.2.0","date":"2026-10-31","bump":"minor","title":"英超戰情室 v1.2.0：雙階段抓盤（18:00 初盤首析 ＋ 23:00 尾盤變盤重析）","notes":"新增每日 18:00 台灣時間初盤擷取與第一輪泊松解盤（週六 19:30／20:30 早場開踢前即完整鎖定賽前盤口，不再受晚盤覆蓋）。","highlights":["新增每日 18:00 台灣時間初盤擷取與第一輪泊松解盤（週六 19:30／20:30 早場開踢前即完整鎖定賽前盤口，不再受晚盤覆蓋）。","保留 18:00 初盤基準線，23:00 針對未開踢賽事再抓尾盤並依 5 小時亞洲讓球／大小球升退盤幅度重新推演推薦與注碼。","同步升級 GitHub Actions 自動排程與跨午夜週期（now_tw - 5h）防漏機制。"],"files_count":8},{"version":"1.1.0","date":"2026-10-31","bump":"minor","title":"⚡ GitHub 公開版新增「ESPN 瀏覽器即時比分／對獎同步」＋ GitHub Actions 全時段防延遲自動更新","notes":"⚡ 打開 GitHub 公開版（okayell.github.io/epl-odds-iq）時，瀏覽器會直接向 ESPN 英超公開 API 同步近一週即時進球比分、比賽狀態與獨贏／讓球／大小球／雙進對獎結果，每 90 秒自動刷新並開放右上角「↻ 即時同步比分」按鈕。","highlights":["⚡ 打開 GitHub 公開版（okayell.github.io/epl-odds-iq）時，瀏覽器會直接向 ESPN 英超公開 API 同步近一週即時進球比分、比賽狀態與獨贏／讓球／大小球／雙進對獎結果，每 90 秒自動刷新並開放右上角「↻ 即時同步比分」按鈕。","🛠️ 修復 GitHub Actions 排程延遲導致跳過更新的問題：每次排程觸發一律同步全部運彩實戰館，跨午夜亦自動補抓盤口。","🎨 新增專屬學院立體徽章圖示，並同步校園地圖最新版導覽列與道路巡航視窗。"],"files_count":4},{"version":"1.0.2","date":"2026-10-30","bump":"patch","title":"📝 記讓球單／記大小球單改成三步驟引導，新增獨贏 1X2","notes":"「➕ 記讓球單」「➕ 記大小球單」改成三步驟引導，上方可切換「讓球盤／大小球／獨贏 1X2」；原本要自己輸入 HOME／AWAY／DRAW 等代碼的方向欄位改成點選卡片。","highlights":["「➕ 記讓球單」「➕ 記大小球單」改成三步驟引導，上方可切換「讓球盤／大小球／獨贏 1X2」；原本要自己輸入 HOME／AWAY／DRAW 等代碼的方向欄位改成點選卡片。","讓球盤卡片直接寫出輸贏條件（例如押 −0.5「贏球就算過盤」、押 +0.5「贏球或和局就算過盤」），整數盤會提醒走水；盤口只接受 0.5 的倍數，避免 −0.75 這類四分之一盤對獎錯誤。","新增獨贏 1X2：主勝／和局／客勝各自帶入本站參考賠率與模型機率，並標出有正期望值（EV）的選項；所有玩法都會即時試算押中可領回多少。","修正：移除選了也不會對獎的「雙方皆進球 (BTTS)」；GitHub 公開版的注單（只存在這台裝置的瀏覽器）也會在網站更新賽果後自動對獎。","一併發布先前尚未發布的修改：意見回饋送出時顯示寄送狀態，通知信寄送失敗時提供備援寄送方式（Gmail、Outlook、信箱 App、複製內容、GitHub Issue）。","🏫 校園按鈕程式（campus_nav.js）同步校園地圖最新版：跨工具深連結、校園在線學員狀態、共用回饋寄送，以及 🎵 音樂學院、💡 冷知識學院的連結。"],"files_count":6},{"version":"1.0.1","date":"2026-10-29","bump":"patch","title":"🏫 校園按鈕：一鍵回到 開心學園校園地圖","notes":"標題列最前面新增「🏫 校園」按鈕，一鍵回到 開心學園校園地圖（https://okayell.github.io/），地圖會標示你剛從英超運彩智庫過來；在 Cloudtop 本機版會連到本機的校園地圖。","highlights":["標題列最前面新增「🏫 校園」按鈕，一鍵回到 開心學園校園地圖（https://okayell.github.io/），地圖會標示你剛從英超運彩智庫過來；在 Cloudtop 本機版會連到本機的校園地圖。","手機窄螢幕（400px 以下）按鈕縮成圓形圖示，品牌列不會被擠出畫面。"],"files_count":3},{"version":"1.0.0","date":"2026-10-29","bump":"major","title":"英超運彩智庫 v1.0.0 初版發布","notes":"整合 2026-27 英格蘭超級聯賽讓球盤、大小球 2.5、1X2 主和客與雙方進球（BTTS）泊松模型分析、官方 FPL 傷停禁賽雷達、20 支俱樂部專區與賽後自動檢討進化引擎。","highlights":["本輪／隔日英超解盤：完整對照初盤與臨場讓球盤、大小球 2.5、1X2 三項獨贏賠率與 Dixon-Coles 泊松期望進球 λ，標示和局防呆警示與分級推薦（🔥 強推精選／✅ 順勢推薦／⚖️ 觀望不碰）。","完賽過盤帳本與 20 支俱樂部專區：自動結算半全場比分、讓球過盤、大小球與 BTTS，提供全聯盟連過盤／連大球雷達與單場先發替補球員射門／進球明細。","官方 FPL 傷停禁賽雷達與 xG 數據榜：串接英超官方 Fantasy 資料庫，即時顯示 20 隊傷兵與紅黃牌禁賽球員下一輪上場機率（0%–75%）及 xG / xA / xGI 進階排行。","自我檢討與勝率進化中心：嚴格依時間序（Walk-Forward）逐場賽後對獎，自動歸納紅牌、90+補時絕殺、鐵桶陣悶和與歐戰體能失誤，動態演進 13 項足球量化因子權重。"],"files_count":0}]};
+window.EPL_RELEASES = {"current_version":"1.19.0","releases":[{"version":"1.19.0","date":"2026-12-17","bump":"minor","title":"英超運彩智庫 v1.19.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +298/-13）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +298/-13）"],"files_count":1},{"version":"1.18.1","date":"2026-12-17","bump":"patch","title":"英超運彩智庫 v1.18.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-5）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-5）"],"files_count":1},{"version":"1.18.0","date":"2026-12-15","bump":"minor","title":"英超運彩智庫 v1.18.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +65/-14）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +65/-14）"],"files_count":1},{"version":"1.17.1","date":"2026-12-15","bump":"patch","title":"英超運彩智庫 v1.17.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +22/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +22/-2）"],"files_count":1},{"version":"1.17.0","date":"2026-12-15","bump":"minor","title":"英超運彩智庫 v1.17.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +187/-13）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +187/-13）"],"files_count":1},{"version":"1.16.0","date":"2026-12-15","bump":"minor","title":"英超運彩智庫 v1.16.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +88/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +88/-2）"],"files_count":1},{"version":"1.15.0","date":"2026-12-15","bump":"minor","title":"英超運彩智庫 v1.15.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +60/-25）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +60/-25）"],"files_count":1},{"version":"1.14.2","date":"2026-12-14","bump":"patch","title":"英超運彩智庫 v1.14.2 更新","notes":"【部署腳本】systemd 雙服務安裝與啟動腳本（install.sh +7/-23）","highlights":["【部署腳本】systemd 雙服務安裝與啟動腳本（install.sh +7/-23）"],"files_count":1},{"version":"1.14.1","date":"2026-12-14","bump":"patch","title":"英超運彩智庫 v1.14.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +38/-6）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +38/-6）"],"files_count":1},{"version":"1.14.0","date":"2026-12-04","bump":"minor","title":"英超運彩智庫 v1.14.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +395/-4）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +395/-4）"],"files_count":1},{"version":"1.13.0","date":"2026-11-26","bump":"minor","title":"英超運彩智庫 v1.13.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +134/-9）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +134/-9）"],"files_count":1},{"version":"1.12.0","date":"2026-11-19","bump":"minor","title":"英超運彩智庫 v1.12.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +347/-116）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +347/-116）"],"files_count":1},{"version":"1.11.0","date":"2026-11-17","bump":"minor","title":"英超運彩智庫 v1.11.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）"],"files_count":1},{"version":"1.10.1","date":"2026-11-16","bump":"patch","title":"英超運彩智庫 v1.10.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +9/-0）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +9/-0）"],"files_count":1},{"version":"1.10.0","date":"2026-11-15","bump":"minor","title":"英超運彩智庫 v1.10.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）"],"files_count":1},{"version":"1.9.0","date":"2026-11-12","bump":"minor","title":"英超運彩智庫 v1.9.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）"],"files_count":1},{"version":"1.8.0","date":"2026-11-12","bump":"minor","title":"英超運彩智庫 v1.8.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +20/-2）"],"files_count":1},{"version":"1.7.0","date":"2026-11-09","bump":"minor","title":"英超運彩智庫 v1.7.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1/-1）"],"files_count":1},{"version":"1.6.0","date":"2026-11-08","bump":"minor","title":"英超運彩智庫 v1.6.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +10/-1）"],"files_count":1},{"version":"1.5.1","date":"2026-11-08","bump":"patch","title":"英超運彩智庫 v1.5.1 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +29/-5）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +29/-5）"],"files_count":1},{"version":"1.5.0","date":"2026-11-08","bump":"minor","title":"英超運彩智庫 v1.5.0 更新","notes":"【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +89/-2）","highlights":["【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +89/-2）"],"files_count":1},{"version":"1.4.0","date":"2026-11-07","bump":"minor","title":"英超運彩智庫 v1.4.0 更新","notes":"【視覺樣式】清爽亮色高密度足球數據卡片、英超排行表格與圖表樣式（static/app.css +1/-42）","highlights":["【視覺樣式】清爽亮色高密度足球數據卡片、英超排行表格與圖表樣式（static/app.css +1/-42）","【前端核心】路由、IME 安全輸入、單場球員 Boxscore 與個人 xG 檔案彈窗（static/js/app.js +59/-12）","【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +31/-6）","【頁面】官方 FPL 傷停禁賽出賽機率雷達與雙語新聞專區（static/js/page_news.js +2/-10）","【頁面】跨場不重複最佳串關推薦（2串1／3串1／3串4）與自選串關試算頁（static/js/page_parlay.js +2/-2）","【頁面】本輪／隔日英超讓球盤、大小球、1X2 主和客與 BTTS 解盤頁（static/js/page_picks.js +3/-14）"],"files_count":9},{"version":"1.3.0","date":"2026-11-06","bump":"minor","title":"英超運彩智庫 v1.3.0 更新","notes":"【AI 解盤教練】Jetski Direct Connect-RPC 單場英超深度解盤與賽後檢討教練（ai.py +45/-31）","highlights":["【AI 解盤教練】Jetski Direct Connect-RPC 單場英超深度解盤與賽後檢討教練（ai.py +45/-31）","【專案檔案】static/js/campus_nav.js（static/js/campus_nav.js +1302/-176）","【頁面】三欄位極簡意見回饋頁（static/js/page_feedback.js +2/-2）"],"files_count":3},{"version":"1.2.0","date":"2026-10-31","bump":"minor","title":"英超戰情室 v1.2.0：雙階段抓盤（18:00 初盤首析 ＋ 23:00 尾盤變盤重析）","notes":"新增每日 18:00 台灣時間初盤擷取與第一輪泊松解盤（週六 19:30／20:30 早場開踢前即完整鎖定賽前盤口，不再受晚盤覆蓋）。","highlights":["新增每日 18:00 台灣時間初盤擷取與第一輪泊松解盤（週六 19:30／20:30 早場開踢前即完整鎖定賽前盤口，不再受晚盤覆蓋）。","保留 18:00 初盤基準線，23:00 針對未開踢賽事再抓尾盤並依 5 小時亞洲讓球／大小球升退盤幅度重新推演推薦與注碼。","同步升級 GitHub Actions 自動排程與跨午夜週期（now_tw - 5h）防漏機制。"],"files_count":8},{"version":"1.1.0","date":"2026-10-31","bump":"minor","title":"⚡ GitHub 公開版新增「ESPN 瀏覽器即時比分／對獎同步」＋ GitHub Actions 全時段防延遲自動更新","notes":"⚡ 打開 GitHub 公開版（okayell.github.io/epl-odds-iq）時，瀏覽器會直接向 ESPN 英超公開 API 同步近一週即時進球比分、比賽狀態與獨贏／讓球／大小球／雙進對獎結果，每 90 秒自動刷新並開放右上角「↻ 即時同步比分」按鈕。","highlights":["⚡ 打開 GitHub 公開版（okayell.github.io/epl-odds-iq）時，瀏覽器會直接向 ESPN 英超公開 API 同步近一週即時進球比分、比賽狀態與獨贏／讓球／大小球／雙進對獎結果，每 90 秒自動刷新並開放右上角「↻ 即時同步比分」按鈕。","🛠️ 修復 GitHub Actions 排程延遲導致跳過更新的問題：每次排程觸發一律同步全部運彩實戰館，跨午夜亦自動補抓盤口。","🎨 新增專屬學院立體徽章圖示，並同步校園地圖最新版導覽列與道路巡航視窗。"],"files_count":4},{"version":"1.0.2","date":"2026-10-30","bump":"patch","title":"📝 記讓球單／記大小球單改成三步驟引導，新增獨贏 1X2","notes":"「➕ 記讓球單」「➕ 記大小球單」改成三步驟引導，上方可切換「讓球盤／大小球／獨贏 1X2」；原本要自己輸入 HOME／AWAY／DRAW 等代碼的方向欄位改成點選卡片。","highlights":["「➕ 記讓球單」「➕ 記大小球單」改成三步驟引導，上方可切換「讓球盤／大小球／獨贏 1X2」；原本要自己輸入 HOME／AWAY／DRAW 等代碼的方向欄位改成點選卡片。","讓球盤卡片直接寫出輸贏條件（例如押 −0.5「贏球就算過盤」、押 +0.5「贏球或和局就算過盤」），整數盤會提醒走水；盤口只接受 0.5 的倍數，避免 −0.75 這類四分之一盤對獎錯誤。","新增獨贏 1X2：主勝／和局／客勝各自帶入本站參考賠率與模型機率，並標出有正期望值（EV）的選項；所有玩法都會即時試算押中可領回多少。","修正：移除選了也不會對獎的「雙方皆進球 (BTTS)」；GitHub 公開版的注單（只存在這台裝置的瀏覽器）也會在網站更新賽果後自動對獎。","一併發布先前尚未發布的修改：意見回饋送出時顯示寄送狀態，通知信寄送失敗時提供備援寄送方式（Gmail、Outlook、信箱 App、複製內容、GitHub Issue）。","🏫 校園按鈕程式（campus_nav.js）同步校園地圖最新版：跨工具深連結、校園在線學員狀態、共用回饋寄送，以及 🎵 音樂學院、💡 冷知識學院的連結。"],"files_count":6},{"version":"1.0.1","date":"2026-10-29","bump":"patch","title":"🏫 校園按鈕：一鍵回到 開心學園校園地圖","notes":"標題列最前面新增「🏫 校園」按鈕，一鍵回到 開心學園校園地圖（https://okayell.github.io/），地圖會標示你剛從英超運彩智庫過來；在 Cloudtop 本機版會連到本機的校園地圖。","highlights":["標題列最前面新增「🏫 校園」按鈕，一鍵回到 開心學園校園地圖（https://okayell.github.io/），地圖會標示你剛從英超運彩智庫過來；在 Cloudtop 本機版會連到本機的校園地圖。","手機窄螢幕（400px 以下）按鈕縮成圓形圖示，品牌列不會被擠出畫面。"],"files_count":3},{"version":"1.0.0","date":"2026-10-29","bump":"major","title":"英超運彩智庫 v1.0.0 初版發布","notes":"整合 2026-27 英格蘭超級聯賽讓球盤、大小球 2.5、1X2 主和客與雙方進球（BTTS）泊松模型分析、官方 FPL 傷停禁賽雷達、20 支俱樂部專區與賽後自動檢討進化引擎。","highlights":["本輪／隔日英超解盤：完整對照初盤與臨場讓球盤、大小球 2.5、1X2 三項獨贏賠率與 Dixon-Coles 泊松期望進球 λ，標示和局防呆警示與分級推薦（🔥 強推精選／✅ 順勢推薦／⚖️ 觀望不碰）。","完賽過盤帳本與 20 支俱樂部專區：自動結算半全場比分、讓球過盤、大小球與 BTTS，提供全聯盟連過盤／連大球雷達與單場先發替補球員射門／進球明細。","官方 FPL 傷停禁賽雷達與 xG 數據榜：串接英超官方 Fantasy 資料庫，即時顯示 20 隊傷兵與紅黃牌禁賽球員下一輪上場機率（0%–75%）及 xG / xA / xGI 進階排行。","自我檢討與勝率進化中心：嚴格依時間序（Walk-Forward）逐場賽後對獎，自動歸納紅牌、90+補時絕殺、鐵桶陣悶和與歐戰體能失誤，動態演進 13 項足球量化因子權重。"],"files_count":0}]};
 
 </script>
 <script>

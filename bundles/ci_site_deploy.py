@@ -23,27 +23,31 @@ import json
 import lzma
 import os
 import shutil
+import signal
 import sqlite3
 import subprocess
 import sys
 import tarfile
 import tempfile
+import time
 from typing import Any
 
 TZ_TW = dt.timezone(dt.timedelta(hours=8))
 
-ARENAS: dict[str, dict[str, str]] = {
-    'tw-stock-insight': {'db': 'stock.db', 'kind': 'stock', 'seed': 'seed-stock.json.xz'},
-    'us-stock-insight': {'db': 'stock.db', 'kind': 'stock', 'seed': 'seed-us-stock.json.xz'},
-    'nba-betting-iq': {'db': 'nba_betting.db', 'kind': 'sports'},
-    'epl-odds-iq': {'db': 'epl_betting.sqlite3', 'kind': 'sports'},
-    'f1-odds-iq': {'db': 'f1_betting.sqlite3', 'kind': 'sports'},
-    'tw-basketball': {'db': 'tw_basketball.db', 'kind': 'sports'},
-    'cinema': {'db': 'now_playing.json', 'kind': 'cinema'},
-    'series': {'db': 'now_streaming.json', 'kind': 'cinema'},
-    'anime': {'db': 'seasonal.json', 'kind': 'cinema'},
-    'crypto': {'db': 'prices.json', 'kind': 'cinema'},  # JSON snapshot with `updatedAt`, same flow as cinema
-    'futures': {'db': 'prices.json', 'kind': 'cinema'},
+ARENA_REBUILD_TIMEOUT = 120
+
+ARENAS: dict[str, dict[str, Any]] = {
+    'tw-stock-insight': {'db': 'stock.db', 'kind': 'stock', 'seed': 'seed-stock.json.xz', 'timeout': 420},
+    'us-stock-insight': {'db': 'stock.db', 'kind': 'stock', 'seed': 'seed-us-stock.json.xz', 'timeout': 420},
+    'nba-betting-iq': {'db': 'nba_betting.db', 'kind': 'sports', 'timeout': 180},
+    'epl-odds-iq': {'db': 'epl_betting.sqlite3', 'kind': 'sports', 'timeout': 180},
+    'f1-odds-iq': {'db': 'f1_betting.sqlite3', 'kind': 'sports', 'timeout': 180},
+    'tw-basketball': {'db': 'tw_basketball.db', 'kind': 'sports', 'timeout': 180},
+    'cinema': {'db': 'now_playing.json', 'kind': 'cinema', 'timeout': 240},
+    'series': {'db': 'now_streaming.json', 'kind': 'cinema', 'timeout': 240},
+    'anime': {'db': 'seasonal.json', 'kind': 'cinema', 'timeout': 240},
+    'crypto': {'db': 'prices.json', 'kind': 'cinema', 'timeout': 180},  # JSON snapshot with `updatedAt`, same flow as cinema
+    'futures': {'db': 'prices.json', 'kind': 'cinema', 'timeout': 180},
 }
 
 
@@ -276,29 +280,87 @@ def _effective_mode(arena: str, mode: str) -> str:
   return mode
 
 
-def _run_arena_ci(work_arena: str, mode: str, out_dir: str, schedule: str = '') -> bool:
+def _kill_proc_group(proc: subprocess.Popen[Any]) -> None:
+  try:
+    os.killpg(proc.pid, signal.SIGTERM)
+  except OSError:
+    try:
+      proc.terminate()
+    except OSError:
+      return
+  try:
+    proc.wait(timeout=5)
+    return
+  except subprocess.TimeoutExpired:
+    pass
+  try:
+    os.killpg(proc.pid, signal.SIGKILL)
+  except OSError:
+    try:
+      proc.kill()
+    except OSError:
+      pass
+  try:
+    proc.wait(timeout=3)
+  except subprocess.TimeoutExpired:
+    pass
+
+
+def _run_arena_ci(
+    work_arena: str,
+    mode: str,
+    out_dir: str,
+    schedule: str = '',
+    arena: str = '',
+    timeout_sec: int = 300,
+) -> tuple[bool, bool]:
+  """Runs one arena's `ci_update.py` with a hard process-group timeout.
+
+  Returns `(built, timed_out)` so callers never copy half-written DBs after a timeout.
+  """
+  label = arena or os.path.basename(work_arena)
   with tempfile.NamedTemporaryFile('w+', encoding='utf-8', delete=False) as tf:
     out_path = tf.name
   env = dict(os.environ)
   env['GITHUB_OUTPUT'] = out_path
   env['TZ'] = 'Asia/Taipei'
+  env['PYTHONUNBUFFERED'] = '1'
   if schedule:
     env['GITHUB_CRON_SCHEDULE'] = schedule.strip()
+  t0 = time.monotonic()
+  print(f'[deploy] >>> start {label} (mode={mode}, timeout={timeout_sec}s)', flush=True)
+  proc: subprocess.Popen[Any] | None = None
   try:
-    res = subprocess.run(
+    proc = subprocess.Popen(
         [sys.executable, os.path.join(work_arena, 'ci_update.py'), '--mode', mode, '--out', out_dir],
         cwd=work_arena,
         env=env,
-        check=False,
+        start_new_session=True,
     )
+    try:
+      rc = proc.wait(timeout=timeout_sec)
+    except subprocess.TimeoutExpired:
+      _kill_proc_group(proc)
+      elapsed = time.monotonic() - t0
+      print(
+          f'[deploy] WARN {label} timed out after {elapsed:.1f}s (limit {timeout_sec}s)'
+          ' — killed process group & kept cached page',
+          flush=True,
+      )
+      return False, True
     kv = {}
     with open(out_path, encoding='utf-8') as f:
       for line in f:
         if '=' in line:
           k, v = line.strip().split('=', 1)
           kv[k] = v
-    return res.returncode == 0 and kv.get('deploy') == 'true'
+    elapsed = time.monotonic() - t0
+    dep = kv.get('deploy', 'false')
+    print(f'[deploy] <<< done {label} in {elapsed:.1f}s (rc={rc}, deploy={dep})', flush=True)
+    return (rc == 0 and dep == 'true'), False
   finally:
+    if proc is not None and proc.poll() is None:
+      _kill_proc_group(proc)
     if os.path.exists(out_path):
       os.remove(out_path)
 
@@ -403,8 +465,10 @@ def main() -> int:
         w_arena = os.path.join(work_dir, arena)
         _unpack_arena(tar_path, w_arena)
         _copy_data_dir(c_data, os.path.join(w_arena, 'data'))
-        built = _run_arena_ci(w_arena, 'rebuild', out_arena)
-        if built:
+        built, timed_out = _run_arena_ci(
+            w_arena, 'rebuild', out_arena, arena=arena, timeout_sec=ARENA_REBUILD_TIMEOUT,
+        )
+        if built and not timed_out:
           _copy_data_dir(os.path.join(w_arena, 'data'), c_data)
       else:
         print(f'[deploy] {arena}: keeping pre-built HTML (bundle={b_fresh or "n/a"}, cache={c_fresh or "empty"})')
@@ -482,9 +546,17 @@ def main() -> int:
 
     eff_mode = _effective_mode(arena, sched_mode)
     out_arena = os.path.join(site_dir, arena)
-    built = _run_arena_ci(w_arena, eff_mode, out_arena, schedule=args.schedule)
-    _copy_data_dir(w_data, c_data)
-    if built and os.path.isfile(os.path.join(out_arena, 'index.html')):
+    arena_timeout = ARENA_REBUILD_TIMEOUT if eff_mode == 'rebuild' else int(info.get('timeout') or 300)
+    try:
+      built, timed_out = _run_arena_ci(
+          w_arena, eff_mode, out_arena, schedule=args.schedule, arena=arena, timeout_sec=arena_timeout,
+      )
+    except Exception as exc:
+      print(f'[deploy] WARN {arena} unexpected error ({exc}) — skipped', flush=True)
+      built, timed_out = False, True
+    if not timed_out:
+      _copy_data_dir(w_data, c_data)
+    if built and not timed_out and os.path.isfile(os.path.join(out_arena, 'index.html')):
       any_built = True
       os.makedirs(c_arena, exist_ok=True)
       shutil.copy2(os.path.join(out_arena, 'index.html'), os.path.join(c_arena, 'latest_index.html'))

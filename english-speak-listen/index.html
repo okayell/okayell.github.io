@@ -890,7 +890,7 @@ input:disabled, textarea:disabled { background: var(--surface-2); color: var(--t
           <span class="brand-logo">🎓</span>
           <span class="brand-txt"><b>英語學院</b><small>聽・讀・單字 一次學齊</small></span>
         </a>
-        <button type="button" class="ver-badge" id="verBadgeBtn" title="點擊查看 Release Notes 與未發布檔案修改檢測">v3.18.0</button>
+        <button type="button" class="ver-badge" id="verBadgeBtn" title="點擊查看 Release Notes 與未發布檔案修改檢測">v3.19.0</button>
       </div>
       <nav class="main-nav" id="mainNav" aria-label="主要導覽"></nav>
       <div class="header-right" id="headerStats"></div>
@@ -1078,6 +1078,210 @@ input:disabled, textarea:disabled { background: var(--surface-2); color: var(--t
   var TAB_ID = 't_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
   var TEST_UID_RE = /^(u-verify|stu_test|test_|bot_|e2e_|headless_)/i;
   var TEST_NAMES = { '學員': 1, '開心學員': 1, '測試學員': 1, 'TestUser': 1 };
+  /* [CAMPUS_TRACKING_CFG_START] */
+  var ADS_CFG = {
+    metaPixelId: '', // 填入 Meta Pixel ID（10~20 位數字）即啟用；留空則不載入外部腳本
+    ga4Id: '',       // 填入 GA4 Measurement ID（G-XXXXXXXXXX）即啟用；留空則不載入外部腳本
+  };
+  /* [CAMPUS_TRACKING_CFG_END] */
+  var UTM_KEY = 'okayell.campus.utm.v1';
+  var UTM_TTL_MS = 7 * 86400000;
+  var _navUtmDebugOn = false;
+  var _navDebugEvents = [];
+  var _navPixelBooted = false;
+  var _navGa4Booted = false;
+  var _navTrackConvFn = null;
+  function navCleanUtm(v, maxLen) {
+    return String(v || '').trim().toLowerCase().replace(/[^a-z0-9_.:/-]+/g, '').slice(0, maxLen || 48);
+  }
+  function navParseRefUtm() {
+    try {
+      var ref = String(document.referrer || '').trim();
+      if (!ref) return null;
+      var u = new URL(ref);
+      var h = String(u.hostname || '').toLowerCase();
+      var curH = String((window.location && window.location.hostname) || '').toLowerCase();
+      if (!h || h === curH || h === 'localhost' || h === '127.0.0.1' || /(^|\.)(happycampushub\.com|okayell\.github\.io)$/i.test(h)) return null;
+      if (/(^|\.)(facebook|fb)\.com$/i.test(h)) return { utm_source: 'facebook', utm_medium: 'social' };
+      if (/(^|\.)threads\.(net|com)$/i.test(h)) return { utm_source: 'threads', utm_medium: 'social' };
+      if (/(^|\.)instagram\.com$/i.test(h)) return { utm_source: 'instagram', utm_medium: 'social' };
+      if (/(^|\.)line\.me$/i.test(h)) return { utm_source: 'line', utm_medium: 'social' };
+      if (/(^|\.)(t\.co|x\.com|twitter\.com)$/i.test(h)) return { utm_source: 'x', utm_medium: 'social' };
+      if (/(^|\.)(youtube\.com|youtu\.be)$/i.test(h)) return { utm_source: 'youtube', utm_medium: 'video' };
+      if (/(^|\.)google\./i.test(h)) return { utm_source: 'google', utm_medium: 'organic' };
+      if (/(^|\.)(ptt\.cc|dcard\.tw|mobile01\.com)$/i.test(h)) return { utm_source: navCleanUtm(h.replace(/^www\./, ''), 32), utm_medium: 'community' };
+      return { utm_source: navCleanUtm(h.replace(/^www\./, ''), 48), utm_medium: 'referral' };
+    } catch (e) { return null; }
+  }
+  function navReadUtm(storage) {
+    try {
+      var raw = storage && storage.getItem(UTM_KEY);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (!o || typeof o !== 'object') return null;
+      if (o.ts && (Date.now() - o.ts) > UTM_TTL_MS) return null;
+      if (!o.utm_source && !o.utm_campaign) return null;
+      return {
+        utm_source: navCleanUtm(o.utm_source, 48),
+        utm_medium: navCleanUtm(o.utm_medium, 48),
+        utm_campaign: navCleanUtm(o.utm_campaign, 64),
+        utm_content: navCleanUtm(o.utm_content, 64),
+        landing: String(o.landing || '').slice(0, 120),
+        ts: +o.ts || Date.now()
+      };
+    } catch (e) { return null; }
+  }
+  function navSaveUtm(obj) {
+    var txt = JSON.stringify(obj);
+    try { window.sessionStorage.setItem(UTM_KEY, txt); } catch (e0) { /* ignore */ }
+    try { window.localStorage.setItem(UTM_KEY, txt); } catch (e1) { /* ignore */ }
+  }
+  function navCaptureUtm() {
+    var empty = { utm_source: '', utm_medium: '', utm_campaign: '', utm_content: '', landing: '' };
+    try {
+      var sp = new URLSearchParams((window.location && window.location.search) || '');
+      if (sp.get('utm_debug') === '1') {
+        _navUtmDebugOn = true;
+        try { window.sessionStorage.setItem('okayell.campus.utm_debug', '1'); } catch (e0) { /* ignore */ }
+      } else {
+        try { if (window.sessionStorage.getItem('okayell.campus.utm_debug') === '1') _navUtmDebugOn = true; } catch (e1) { /* ignore */ }
+      }
+      var s = navCleanUtm(sp.get('utm_source'), 48);
+      var m = navCleanUtm(sp.get('utm_medium'), 48);
+      var c = navCleanUtm(sp.get('utm_campaign'), 64);
+      var ct = navCleanUtm(sp.get('utm_content'), 64);
+      if (s || c) {
+        var fresh = {
+          utm_source: s || 'tagged',
+          utm_medium: m,
+          utm_campaign: c,
+          utm_content: ct,
+          landing: String((window.location && window.location.pathname) || '/').slice(0, 120),
+          ts: Date.now()
+        };
+        navSaveUtm(fresh);
+        return fresh;
+      }
+      var ses = navReadUtm(window.sessionStorage);
+      if (ses) return ses;
+      var refObj = navParseRefUtm();
+      if (refObj && refObj.utm_source) {
+        var fromRef = {
+          utm_source: refObj.utm_source,
+          utm_medium: refObj.utm_medium || 'referral',
+          utm_campaign: '',
+          utm_content: '',
+          landing: String((window.location && window.location.pathname) || '/').slice(0, 120),
+          ts: Date.now()
+        };
+        navSaveUtm(fromRef);
+        return fromRef;
+      }
+      var loc = navReadUtm(window.localStorage);
+      if (loc) return loc;
+    } catch (e) { /* ignore */ }
+    return empty;
+  }
+  var _navCurrentUtm = navCaptureUtm();
+  function navGetUtm() { return _navCurrentUtm || navCaptureUtm(); }
+  function navRenderUtmDebug(toolId) {
+    if (!_navUtmDebugOn || typeof document === 'undefined' || !document.body) return;
+    var el = document.getElementById('campusUtmDebugBadge');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'campusUtmDebugBadge';
+      el.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:2147483000;max-width:340px;padding:8px 10px;border-radius:10px;background:rgba(15,23,42,.92);color:#f8fafc;font:11.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;box-shadow:0 8px 24px rgba(0,0,0,.35);border:1px solid rgba(56,189,248,.45)';
+      document.body.appendChild(el);
+    }
+    var u = navGetUtm();
+    var evTxt = _navDebugEvents.slice(-4).map(function (ev) {
+      return ev.name + (ev.surface ? '(' + ev.surface + ')' : '') + ' [' + ev.status + ']';
+    }).join(' → ') || '尚無轉換事件（停留 60s + 3 互動觸發 deep_engage）';
+    el.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">' +
+        '<b style="color:#38bdf8">🔍 UTM 偵錯 · ' + fbEsc(toolId || '') + '</b>' +
+        '<button type="button" id="campusUtmDbgClose" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:12px;padding:0 2px">✕</button>' +
+      '</div>' +
+      '<div>src: <b>' + fbEsc(u.utm_source || '(direct)') + '</b> · med: ' + fbEsc(u.utm_medium || '-') + '</div>' +
+      '<div>camp: ' + fbEsc(u.utm_campaign || '-') + ' · cont: ' + fbEsc(u.utm_content || '-') + '</div>' +
+      '<div>Meta Pixel: ' + (ADS_CFG.metaPixelId ? '✅ ' + fbEsc(ADS_CFG.metaPixelId) : '⚪ 未設定') + ' · GA4: ' + (ADS_CFG.ga4Id ? '✅ ' + fbEsc(ADS_CFG.ga4Id) : '⚪ 未設定') + '</div>' +
+      '<div style="margin-top:3px;color:#a7f3d0">事件：' + fbEsc(evTxt) + '</div>';
+    var xBtn = document.getElementById('campusUtmDbgClose');
+    if (xBtn) xBtn.onclick = function () {
+      _navUtmDebugOn = false;
+      try { window.sessionStorage.removeItem('okayell.campus.utm_debug'); } catch (e) { /* ignore */ }
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+    };
+  }
+  function navInitAdPixels(canRunRemote) {
+    if (!canRunRemote || typeof document === 'undefined') return;
+    var pxId = String(ADS_CFG.metaPixelId || '').trim();
+    if (/^\d{10,20}$/.test(pxId) && !_navPixelBooted) {
+      _navPixelBooted = true;
+      try {
+        if (!window.fbq) {
+          var n = window.fbq = function () {
+            n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+          };
+          if (!window._fbq) window._fbq = n;
+          n.push = n; n.loaded = true; n.version = '2.0'; n.queue = [];
+          var s = document.createElement('script');
+          s.async = true;
+          s.src = 'https://connect.facebook.net/en_US/fbevents.js';
+          document.head.appendChild(s);
+        }
+        window.fbq('init', pxId);
+        window.fbq('track', 'PageView');
+      } catch (e) { /* ignore */ }
+    }
+    var gId = String(ADS_CFG.ga4Id || '').trim();
+    if (/^G-[A-Z0-9]{6,14}$/i.test(gId) && !_navGa4Booted) {
+      _navGa4Booted = true;
+      try {
+        window.dataLayer = window.dataLayer || [];
+        if (!window.gtag) window.gtag = function () { window.dataLayer.push(arguments); };
+        var gs = document.createElement('script');
+        gs.async = true;
+        gs.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(gId);
+        document.head.appendChild(gs);
+        window.gtag('js', new Date());
+        window.gtag('config', gId, { anonymize_ip: true });
+      } catch (e) { /* ignore */ }
+    }
+  }
+  function navFirePixels(eventName, meta) {
+    var u = navGetUtm();
+    var base = {
+      academy_id: meta.academyId || '',
+      surface: meta.surface || '',
+      utm_source: u.utm_source || '',
+      utm_medium: u.utm_medium || '',
+      utm_campaign: u.utm_campaign || '',
+      utm_content: u.utm_content || ''
+    };
+    try {
+      if (typeof window.fbq === 'function' && _navPixelBooted) {
+        if (eventName === 'deep_engage') {
+          window.fbq('track', 'ViewContent', { content_name: base.academy_id, content_category: 'deep_engage', utm_campaign: base.utm_campaign });
+          window.fbq('trackCustom', 'DeepEngage', base);
+        } else if (eventName === 'sign_up') {
+          window.fbq('track', 'CompleteRegistration', { content_name: base.surface || 'account', status: true, utm_campaign: base.utm_campaign });
+        } else if (eventName === 'sponsor_click') {
+          window.fbq('track', 'InitiateCheckout', { content_name: 'sponsor_coffee', content_category: base.surface || 'other', utm_campaign: base.utm_campaign });
+        } else if (eventName === 'newsletter_sub') {
+          window.fbq('track', 'Lead', { content_name: 'weekly_newsletter', utm_campaign: base.utm_campaign });
+        }
+      }
+    } catch (e) { /* ignore */ }
+    try {
+      if (typeof window.gtag === 'function' && _navGa4Booted) {
+        if (eventName === 'deep_engage') window.gtag('event', 'deep_engage', base);
+        else if (eventName === 'sign_up') window.gtag('event', 'sign_up', Object.assign({ method: base.surface || 'account' }, base));
+        else if (eventName === 'sponsor_click') window.gtag('event', 'begin_checkout', Object.assign({ item_name: 'sponsor_coffee' }, base));
+        else if (eventName === 'newsletter_sub') window.gtag('event', 'generate_lead', Object.assign({ lead_type: 'newsletter' }, base));
+      }
+    } catch (e) { /* ignore */ }
+  }
   // 已知爬蟲／連結預覽／監測工具 UA，僅用於使用量統計上報（需與 static/js/cloud_sync.js 的 TELEM_BOT_UA_RE、
   // supabase/admin_analytics_schema.sql 的 v_bot_re 保持一致）。刻意不用泛用的 "bot" 比對，避免誤傷 CUBOT 等手機品牌。
   var TELEM_BOT_UA_RE = /(?:google|bing|msn|duckduck|duckassist|yandex|apple|pinterest|reddit|twitter|linkedin|slack|discord|telegram|gpt|oai-search|claude|perplexity|cc|amazon|ahrefs|semrush|mj12|dot|petal|seznam|dataforseo|imagesift|you|timpi|diff|ads|store|uptime)bot|google-inspectiontool|googleother|mediapartners-google|apis-google|feedfetcher|google-read-aloud|lighthouse|page ?speed|bingpreview|slurp|baiduspider|bytespider|exabot|facebot|facebookexternalhit|meta-externalagent|chatgpt-user|claude-web|anthropic-ai|perplexity-user|cohere-ai|ia_archiver|archive\.org_bot|crawler|spider|scrapy|headlesschrome|phantomjs|playwright|puppeteer|slimerjs|ptst\/|gtmetrix|pingdom|statuscake|site24x7|python-requests|python-urllib|aiohttp|httpx|curl\/|wget\/|node-fetch|axios\/|go-http-client|okhttp|libwww|java\//i;
@@ -3428,6 +3632,7 @@ input:disabled, textarea:disabled { background: var(--surface-2); color: var(--t
 
     // 輕量學習使用量統計（僅於正式公開站點運作，免載入任何外部 SDK；資料庫端 RLS 嚴格限制僅站長可查閱）
     var TELEM_URL = 'https://iquqalutsrdguuzafupk.supabase.co/rest/v1/rpc/record_academy_usage';
+    var CONV_URL = 'https://iquqalutsrdguuzafupk.supabase.co/rest/v1/rpc/record_campus_event';
     var TELEM_KEY = 'sb_publishable_Az6mJt8DTdjxkZOOckdkTw_lFs-Cj59';
     var TELEM_AUTH_LS = 'sb-iquqalutsrdguuzafupk-auth-token';
     var TELEM_ACTOR_LS = 'okayell.campus.telem_actor.v1';
@@ -3443,7 +3648,12 @@ input:disabled, textarea:disabled { background: var(--surface-2); color: var(--t
       !TELEM_BOT_UA_RE.test((typeof navigator !== 'undefined' && navigator.userAgent) || '') &&
       typeof fetch === 'function'
     );
+    navInitAdPixels(telemEnabled);
+    if (_navUtmDebugOn) setTimeout(function () { navRenderUtmDebug(toolId); }, 200);
     var tVisits = 1, tSec = 0, tActs = 0;
+    var cumSec = 0, cumActs = 0, deepEngageSent = false;
+    var utmRpcLegacy = false, convRpcMissing = false;
+    try { if (window.sessionStorage.getItem('okayell.campus.ev_de_' + toolId) === '1') deepEngageSent = true; } catch (e0) { /* ignore */ }
     var fallbackActorId = '';
     // 真人訊號閘門：偵測到第一個使用者親自觸發的輸入事件前不上報（多數爬蟲載入頁面後不會有任何輸入）。
     // 不監聽 scroll：程式自動捲動也會觸發受信任的 scroll 事件。
@@ -3496,21 +3706,34 @@ input:disabled, textarea:disabled { background: var(--surface-2); color: var(--t
       try { window.localStorage.setItem(TELEM_ACTOR_LS, fallbackActorId); } catch (e1) { /* ignore */ }
       return fallbackActorId;
     }
-    function postTelemetry(payload, jwt) {
+    function postTelemetry(url, payload, jwt, legacyPayload) {
       var headers = {
         'Content-Type': 'application/json',
         'apikey': TELEM_KEY,
         'Authorization': 'Bearer ' + (jwt || TELEM_KEY)
       };
-      return fetch(TELEM_URL, {
+      return fetch(url, {
         method: 'POST',
         headers: headers,
         body: payload,
         keepalive: true
       }).then(function (r) {
+        if (r && r.status === 404) {
+          if (legacyPayload) {
+            utmRpcLegacy = true;
+            return fetch(url, {
+              method: 'POST',
+              headers: headers,
+              body: legacyPayload,
+              keepalive: true
+            }).catch(function () {});
+          }
+          if (url === CONV_URL) convRpcMissing = true;
+          return;
+        }
         // 若本地 JWT 剛好失效或過期被拒（401），立即改用匿名金鑰重送，確保不掉單
         if (r && r.status === 401 && jwt) {
-          return fetch(TELEM_URL, {
+          return fetch(url, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -3522,6 +3745,53 @@ input:disabled, textarea:disabled { background: var(--surface-2); color: var(--t
           }).catch(function () {});
         }
       }).catch(function () {});
+    }
+    function resolveNavActor() {
+      var lsStu = {};
+      try { lsStu = JSON.parse(window.localStorage.getItem(STU_KEY) || '{}') || {}; } catch (e0) { lsStu = {}; }
+      var ckStu = readStuCookie() || {};
+      var stu = (lsStu && lsStu.uid) ? lsStu : (ckStu && ckStu.uid) ? ckStu : lsStu;
+      var actorId = String(stu.uid || '').trim() || getStableAnonActorId();
+      return { stu: stu, actorId: actorId };
+    }
+    function trackNavConversion(eventName, opts) {
+      opts = opts || {};
+      var ev = String(eventName || '').trim().toLowerCase();
+      if (ev !== 'deep_engage' && ev !== 'sign_up' && ev !== 'sponsor_click' && ev !== 'newsletter_sub') return;
+      var acadId = String(opts.academyId || toolId || '').slice(0, 40);
+      var surface = String(opts.surface || '').slice(0, 40);
+      var info = resolveNavActor();
+      var u = navGetUtm();
+      var devKind = (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (window.innerWidth && window.innerWidth <= 820)) ? 'mobile' : 'desktop';
+      navFirePixels(ev, { academyId: acadId, surface: surface });
+      var canSend = !!(telemEnabled && (humanSeen || opts.forceHuman) && !convRpcMissing && !TEST_UID_RE.test(info.actorId));
+      _navDebugEvents.push({ name: ev, academyId: acadId, surface: surface, utm: u, ts: Date.now(), status: canSend ? 'sent' : 'local' });
+      if (_navDebugEvents.length > 20) _navDebugEvents.shift();
+      if (_navUtmDebugOn) navRenderUtmDebug(toolId);
+      if (!canSend) return;
+      var jwt = readSbJwt();
+      var payload = JSON.stringify({
+        p_actor_id: info.actorId,
+        p_event_name: ev,
+        p_academy_id: acadId,
+        p_surface: surface,
+        p_utm_source: u.utm_source || '',
+        p_utm_medium: u.utm_medium || '',
+        p_utm_campaign: u.utm_campaign || '',
+        p_utm_content: u.utm_content || '',
+        p_landing_path: u.landing || String((window.location && window.location.pathname) || '/').slice(0, 120),
+        p_device_kind: devKind
+      });
+      postTelemetry(CONV_URL, payload, jwt, null);
+    }
+    _navTrackConvFn = trackNavConversion;
+    function maybeTriggerNavDeepEngage() {
+      if (deepEngageSent || !humanSeen) return;
+      if (cumSec >= 60 && cumActs >= 3) {
+        deepEngageSent = true;
+        try { window.sessionStorage.setItem('okayell.campus.ev_de_' + toolId, '1'); } catch (e0) { /* ignore */ }
+        trackNavConversion('deep_engage', { academyId: toolId, surface: 'auto_60s_3acts' });
+      }
     }
     function countAcadAchs(funSt) {
       var pref = (TOOL_MAP[toolId] && TOOL_MAP[toolId].achPrefix) || '';
@@ -3540,12 +3810,9 @@ input:disabled, textarea:disabled { background: var(--surface-2); color: var(--t
       var sendV = tVisits, sendS = tSec, sendA = tActs;
       tVisits = 0; tSec = 0; tActs = 0;
       try {
-        var lsStu = {};
-        try { lsStu = JSON.parse(window.localStorage.getItem(STU_KEY) || '{}') || {}; } catch (e0) { lsStu = {}; }
-        var ckStu = readStuCookie() || {};
-        var stu = (lsStu && lsStu.uid) ? lsStu : (ckStu && ckStu.uid) ? ckStu : lsStu;
-        var actorId = String(stu.uid || '').trim();
-        if (!actorId) actorId = getStableAnonActorId();
+        var info = resolveNavActor();
+        var stu = info.stu;
+        var actorId = info.actorId;
         if (TEST_UID_RE.test(actorId)) return;
         var sName = (stu.confirmed === true && stu.name) ? String(stu.name).trim().slice(0, 24) : '';
         if (sName && TEST_NAMES[sName]) return;
@@ -3553,7 +3820,7 @@ input:disabled, textarea:disabled { background: var(--surface-2); color: var(--t
         var devKind = (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (window.innerWidth && window.innerWidth <= 820)) ? 'mobile' : 'desktop';
         var curFun = loadFunState();
         var jwt = readSbJwt();
-        var payload = JSON.stringify({
+        var baseObj = {
           p_actor_id: actorId,
           p_academy_id: toolId,
           p_student_name: sName,
@@ -3563,8 +3830,20 @@ input:disabled, textarea:disabled { background: var(--surface-2); color: var(--t
           p_add_acts: sendA,
           p_ach_count: countAcadAchs(curFun),
           p_device_kind: devKind
-        });
-        postTelemetry(payload, jwt);
+        };
+        var legacyPayload = JSON.stringify(baseObj);
+        if (utmRpcLegacy) {
+          postTelemetry(TELEM_URL, legacyPayload, jwt, null);
+        } else {
+          var u = navGetUtm();
+          var fullPayload = JSON.stringify(Object.assign({}, baseObj, {
+            p_utm_source: u.utm_source || '',
+            p_utm_medium: u.utm_medium || '',
+            p_utm_campaign: u.utm_campaign || '',
+            p_utm_content: u.utm_content || ''
+          }));
+          postTelemetry(TELEM_URL, fullPayload, jwt, legacyPayload);
+        }
       } catch (e) { /* 靜默忽略網路或無痕錯誤 */ }
     }
     if (telemEnabled) {
@@ -3577,6 +3856,8 @@ input:disabled, textarea:disabled { background: var(--surface-2); color: var(--t
     setInterval(function () {
       if (document.hidden) return;
       tSec += 5;
+      cumSec += 5;
+      maybeTriggerNavDeepEngage();
       var cur = loadFunState();
       cur.studySec = (cur.studySec || 0) + 5;
       cur.academySec[toolId] = (cur.academySec[toolId] || 0) + 5;
@@ -3600,6 +3881,8 @@ input:disabled, textarea:disabled { background: var(--surface-2); color: var(--t
       actTimer = 0;
       if (!pendingActs && !pendingTrivia) return;
       tActs += pendingActs;
+      cumActs += pendingActs;
+      maybeTriggerNavDeepEngage();
       var cur = loadFunState();
       cur.academyActs[toolId] = (cur.academyActs[toolId] || 0) + pendingActs;
       if (cur.daily) cur.daily.acts = (+cur.daily.acts || 0) + pendingActs;
@@ -4089,7 +4372,9 @@ input:disabled, textarea:disabled { background: var(--surface-2); color: var(--t
     share: sharePublic,
     shareToLine: shareToLinePublic,
     openNameModal: openAcademyNameModal,
-    isClaimed: isStudentClaimed
+    isClaimed: isStudentClaimed,
+    getAttribution: navGetUtm,
+    trackConversion: function (ev, opts) { return _navTrackConvFn ? _navTrackConvFn(ev, opts) : null; }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
@@ -21937,8 +22222,18 @@ ES.WORDS.push(
   'use strict';
   const ES = (window.ES = window.ES || {});
   ES.RELEASES_DATA = {
-  "current_version": "3.18.0",
+  "current_version": "3.19.0",
   "releases": [
+    {
+      "version": "3.19.0",
+      "date": "2026-12-17",
+      "bump": "minor",
+      "title": "更新校園導覽（共 1 個檔案）",
+      "highlights": [
+        "[校園導覽] 更新 static/js/campus_nav.js：🏫 校園按鈕：回到開心學園校園地圖（共用片段）（+298 / -13 行）"
+      ],
+      "files_count": 1
+    },
     {
       "version": "3.18.0",
       "date": "2026-12-17",

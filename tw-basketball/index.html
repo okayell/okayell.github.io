@@ -593,6 +593,210 @@ textarea.inp { width: 100%; resize: vertical; }
   var TAB_ID = 't_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
   var TEST_UID_RE = /^(u-verify|stu_test|test_|bot_|e2e_|headless_)/i;
   var TEST_NAMES = { '學員': 1, '開心學員': 1, '測試學員': 1, 'TestUser': 1 };
+  /* [CAMPUS_TRACKING_CFG_START] */
+  var ADS_CFG = {
+    metaPixelId: '', // 填入 Meta Pixel ID（10~20 位數字）即啟用；留空則不載入外部腳本
+    ga4Id: '',       // 填入 GA4 Measurement ID（G-XXXXXXXXXX）即啟用；留空則不載入外部腳本
+  };
+  /* [CAMPUS_TRACKING_CFG_END] */
+  var UTM_KEY = 'okayell.campus.utm.v1';
+  var UTM_TTL_MS = 7 * 86400000;
+  var _navUtmDebugOn = false;
+  var _navDebugEvents = [];
+  var _navPixelBooted = false;
+  var _navGa4Booted = false;
+  var _navTrackConvFn = null;
+  function navCleanUtm(v, maxLen) {
+    return String(v || '').trim().toLowerCase().replace(/[^a-z0-9_.:/-]+/g, '').slice(0, maxLen || 48);
+  }
+  function navParseRefUtm() {
+    try {
+      var ref = String(document.referrer || '').trim();
+      if (!ref) return null;
+      var u = new URL(ref);
+      var h = String(u.hostname || '').toLowerCase();
+      var curH = String((window.location && window.location.hostname) || '').toLowerCase();
+      if (!h || h === curH || h === 'localhost' || h === '127.0.0.1' || /(^|\.)(happycampushub\.com|okayell\.github\.io)$/i.test(h)) return null;
+      if (/(^|\.)(facebook|fb)\.com$/i.test(h)) return { utm_source: 'facebook', utm_medium: 'social' };
+      if (/(^|\.)threads\.(net|com)$/i.test(h)) return { utm_source: 'threads', utm_medium: 'social' };
+      if (/(^|\.)instagram\.com$/i.test(h)) return { utm_source: 'instagram', utm_medium: 'social' };
+      if (/(^|\.)line\.me$/i.test(h)) return { utm_source: 'line', utm_medium: 'social' };
+      if (/(^|\.)(t\.co|x\.com|twitter\.com)$/i.test(h)) return { utm_source: 'x', utm_medium: 'social' };
+      if (/(^|\.)(youtube\.com|youtu\.be)$/i.test(h)) return { utm_source: 'youtube', utm_medium: 'video' };
+      if (/(^|\.)google\./i.test(h)) return { utm_source: 'google', utm_medium: 'organic' };
+      if (/(^|\.)(ptt\.cc|dcard\.tw|mobile01\.com)$/i.test(h)) return { utm_source: navCleanUtm(h.replace(/^www\./, ''), 32), utm_medium: 'community' };
+      return { utm_source: navCleanUtm(h.replace(/^www\./, ''), 48), utm_medium: 'referral' };
+    } catch (e) { return null; }
+  }
+  function navReadUtm(storage) {
+    try {
+      var raw = storage && storage.getItem(UTM_KEY);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (!o || typeof o !== 'object') return null;
+      if (o.ts && (Date.now() - o.ts) > UTM_TTL_MS) return null;
+      if (!o.utm_source && !o.utm_campaign) return null;
+      return {
+        utm_source: navCleanUtm(o.utm_source, 48),
+        utm_medium: navCleanUtm(o.utm_medium, 48),
+        utm_campaign: navCleanUtm(o.utm_campaign, 64),
+        utm_content: navCleanUtm(o.utm_content, 64),
+        landing: String(o.landing || '').slice(0, 120),
+        ts: +o.ts || Date.now()
+      };
+    } catch (e) { return null; }
+  }
+  function navSaveUtm(obj) {
+    var txt = JSON.stringify(obj);
+    try { window.sessionStorage.setItem(UTM_KEY, txt); } catch (e0) { /* ignore */ }
+    try { window.localStorage.setItem(UTM_KEY, txt); } catch (e1) { /* ignore */ }
+  }
+  function navCaptureUtm() {
+    var empty = { utm_source: '', utm_medium: '', utm_campaign: '', utm_content: '', landing: '' };
+    try {
+      var sp = new URLSearchParams((window.location && window.location.search) || '');
+      if (sp.get('utm_debug') === '1') {
+        _navUtmDebugOn = true;
+        try { window.sessionStorage.setItem('okayell.campus.utm_debug', '1'); } catch (e0) { /* ignore */ }
+      } else {
+        try { if (window.sessionStorage.getItem('okayell.campus.utm_debug') === '1') _navUtmDebugOn = true; } catch (e1) { /* ignore */ }
+      }
+      var s = navCleanUtm(sp.get('utm_source'), 48);
+      var m = navCleanUtm(sp.get('utm_medium'), 48);
+      var c = navCleanUtm(sp.get('utm_campaign'), 64);
+      var ct = navCleanUtm(sp.get('utm_content'), 64);
+      if (s || c) {
+        var fresh = {
+          utm_source: s || 'tagged',
+          utm_medium: m,
+          utm_campaign: c,
+          utm_content: ct,
+          landing: String((window.location && window.location.pathname) || '/').slice(0, 120),
+          ts: Date.now()
+        };
+        navSaveUtm(fresh);
+        return fresh;
+      }
+      var ses = navReadUtm(window.sessionStorage);
+      if (ses) return ses;
+      var refObj = navParseRefUtm();
+      if (refObj && refObj.utm_source) {
+        var fromRef = {
+          utm_source: refObj.utm_source,
+          utm_medium: refObj.utm_medium || 'referral',
+          utm_campaign: '',
+          utm_content: '',
+          landing: String((window.location && window.location.pathname) || '/').slice(0, 120),
+          ts: Date.now()
+        };
+        navSaveUtm(fromRef);
+        return fromRef;
+      }
+      var loc = navReadUtm(window.localStorage);
+      if (loc) return loc;
+    } catch (e) { /* ignore */ }
+    return empty;
+  }
+  var _navCurrentUtm = navCaptureUtm();
+  function navGetUtm() { return _navCurrentUtm || navCaptureUtm(); }
+  function navRenderUtmDebug(toolId) {
+    if (!_navUtmDebugOn || typeof document === 'undefined' || !document.body) return;
+    var el = document.getElementById('campusUtmDebugBadge');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'campusUtmDebugBadge';
+      el.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:2147483000;max-width:340px;padding:8px 10px;border-radius:10px;background:rgba(15,23,42,.92);color:#f8fafc;font:11.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;box-shadow:0 8px 24px rgba(0,0,0,.35);border:1px solid rgba(56,189,248,.45)';
+      document.body.appendChild(el);
+    }
+    var u = navGetUtm();
+    var evTxt = _navDebugEvents.slice(-4).map(function (ev) {
+      return ev.name + (ev.surface ? '(' + ev.surface + ')' : '') + ' [' + ev.status + ']';
+    }).join(' → ') || '尚無轉換事件（停留 60s + 3 互動觸發 deep_engage）';
+    el.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px">' +
+        '<b style="color:#38bdf8">🔍 UTM 偵錯 · ' + fbEsc(toolId || '') + '</b>' +
+        '<button type="button" id="campusUtmDbgClose" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:12px;padding:0 2px">✕</button>' +
+      '</div>' +
+      '<div>src: <b>' + fbEsc(u.utm_source || '(direct)') + '</b> · med: ' + fbEsc(u.utm_medium || '-') + '</div>' +
+      '<div>camp: ' + fbEsc(u.utm_campaign || '-') + ' · cont: ' + fbEsc(u.utm_content || '-') + '</div>' +
+      '<div>Meta Pixel: ' + (ADS_CFG.metaPixelId ? '✅ ' + fbEsc(ADS_CFG.metaPixelId) : '⚪ 未設定') + ' · GA4: ' + (ADS_CFG.ga4Id ? '✅ ' + fbEsc(ADS_CFG.ga4Id) : '⚪ 未設定') + '</div>' +
+      '<div style="margin-top:3px;color:#a7f3d0">事件：' + fbEsc(evTxt) + '</div>';
+    var xBtn = document.getElementById('campusUtmDbgClose');
+    if (xBtn) xBtn.onclick = function () {
+      _navUtmDebugOn = false;
+      try { window.sessionStorage.removeItem('okayell.campus.utm_debug'); } catch (e) { /* ignore */ }
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+    };
+  }
+  function navInitAdPixels(canRunRemote) {
+    if (!canRunRemote || typeof document === 'undefined') return;
+    var pxId = String(ADS_CFG.metaPixelId || '').trim();
+    if (/^\d{10,20}$/.test(pxId) && !_navPixelBooted) {
+      _navPixelBooted = true;
+      try {
+        if (!window.fbq) {
+          var n = window.fbq = function () {
+            n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+          };
+          if (!window._fbq) window._fbq = n;
+          n.push = n; n.loaded = true; n.version = '2.0'; n.queue = [];
+          var s = document.createElement('script');
+          s.async = true;
+          s.src = 'https://connect.facebook.net/en_US/fbevents.js';
+          document.head.appendChild(s);
+        }
+        window.fbq('init', pxId);
+        window.fbq('track', 'PageView');
+      } catch (e) { /* ignore */ }
+    }
+    var gId = String(ADS_CFG.ga4Id || '').trim();
+    if (/^G-[A-Z0-9]{6,14}$/i.test(gId) && !_navGa4Booted) {
+      _navGa4Booted = true;
+      try {
+        window.dataLayer = window.dataLayer || [];
+        if (!window.gtag) window.gtag = function () { window.dataLayer.push(arguments); };
+        var gs = document.createElement('script');
+        gs.async = true;
+        gs.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(gId);
+        document.head.appendChild(gs);
+        window.gtag('js', new Date());
+        window.gtag('config', gId, { anonymize_ip: true });
+      } catch (e) { /* ignore */ }
+    }
+  }
+  function navFirePixels(eventName, meta) {
+    var u = navGetUtm();
+    var base = {
+      academy_id: meta.academyId || '',
+      surface: meta.surface || '',
+      utm_source: u.utm_source || '',
+      utm_medium: u.utm_medium || '',
+      utm_campaign: u.utm_campaign || '',
+      utm_content: u.utm_content || ''
+    };
+    try {
+      if (typeof window.fbq === 'function' && _navPixelBooted) {
+        if (eventName === 'deep_engage') {
+          window.fbq('track', 'ViewContent', { content_name: base.academy_id, content_category: 'deep_engage', utm_campaign: base.utm_campaign });
+          window.fbq('trackCustom', 'DeepEngage', base);
+        } else if (eventName === 'sign_up') {
+          window.fbq('track', 'CompleteRegistration', { content_name: base.surface || 'account', status: true, utm_campaign: base.utm_campaign });
+        } else if (eventName === 'sponsor_click') {
+          window.fbq('track', 'InitiateCheckout', { content_name: 'sponsor_coffee', content_category: base.surface || 'other', utm_campaign: base.utm_campaign });
+        } else if (eventName === 'newsletter_sub') {
+          window.fbq('track', 'Lead', { content_name: 'weekly_newsletter', utm_campaign: base.utm_campaign });
+        }
+      }
+    } catch (e) { /* ignore */ }
+    try {
+      if (typeof window.gtag === 'function' && _navGa4Booted) {
+        if (eventName === 'deep_engage') window.gtag('event', 'deep_engage', base);
+        else if (eventName === 'sign_up') window.gtag('event', 'sign_up', Object.assign({ method: base.surface || 'account' }, base));
+        else if (eventName === 'sponsor_click') window.gtag('event', 'begin_checkout', Object.assign({ item_name: 'sponsor_coffee' }, base));
+        else if (eventName === 'newsletter_sub') window.gtag('event', 'generate_lead', Object.assign({ lead_type: 'newsletter' }, base));
+      }
+    } catch (e) { /* ignore */ }
+  }
   // 已知爬蟲／連結預覽／監測工具 UA，僅用於使用量統計上報（需與 static/js/cloud_sync.js 的 TELEM_BOT_UA_RE、
   // supabase/admin_analytics_schema.sql 的 v_bot_re 保持一致）。刻意不用泛用的 "bot" 比對，避免誤傷 CUBOT 等手機品牌。
   var TELEM_BOT_UA_RE = /(?:google|bing|msn|duckduck|duckassist|yandex|apple|pinterest|reddit|twitter|linkedin|slack|discord|telegram|gpt|oai-search|claude|perplexity|cc|amazon|ahrefs|semrush|mj12|dot|petal|seznam|dataforseo|imagesift|you|timpi|diff|ads|store|uptime)bot|google-inspectiontool|googleother|mediapartners-google|apis-google|feedfetcher|google-read-aloud|lighthouse|page ?speed|bingpreview|slurp|baiduspider|bytespider|exabot|facebot|facebookexternalhit|meta-externalagent|chatgpt-user|claude-web|anthropic-ai|perplexity-user|cohere-ai|ia_archiver|archive\.org_bot|crawler|spider|scrapy|headlesschrome|phantomjs|playwright|puppeteer|slimerjs|ptst\/|gtmetrix|pingdom|statuscake|site24x7|python-requests|python-urllib|aiohttp|httpx|curl\/|wget\/|node-fetch|axios\/|go-http-client|okhttp|libwww|java\//i;
@@ -2943,6 +3147,7 @@ textarea.inp { width: 100%; resize: vertical; }
 
     // 輕量學習使用量統計（僅於正式公開站點運作，免載入任何外部 SDK；資料庫端 RLS 嚴格限制僅站長可查閱）
     var TELEM_URL = 'https://iquqalutsrdguuzafupk.supabase.co/rest/v1/rpc/record_academy_usage';
+    var CONV_URL = 'https://iquqalutsrdguuzafupk.supabase.co/rest/v1/rpc/record_campus_event';
     var TELEM_KEY = 'sb_publishable_Az6mJt8DTdjxkZOOckdkTw_lFs-Cj59';
     var TELEM_AUTH_LS = 'sb-iquqalutsrdguuzafupk-auth-token';
     var TELEM_ACTOR_LS = 'okayell.campus.telem_actor.v1';
@@ -2958,7 +3163,12 @@ textarea.inp { width: 100%; resize: vertical; }
       !TELEM_BOT_UA_RE.test((typeof navigator !== 'undefined' && navigator.userAgent) || '') &&
       typeof fetch === 'function'
     );
+    navInitAdPixels(telemEnabled);
+    if (_navUtmDebugOn) setTimeout(function () { navRenderUtmDebug(toolId); }, 200);
     var tVisits = 1, tSec = 0, tActs = 0;
+    var cumSec = 0, cumActs = 0, deepEngageSent = false;
+    var utmRpcLegacy = false, convRpcMissing = false;
+    try { if (window.sessionStorage.getItem('okayell.campus.ev_de_' + toolId) === '1') deepEngageSent = true; } catch (e0) { /* ignore */ }
     var fallbackActorId = '';
     // 真人訊號閘門：偵測到第一個使用者親自觸發的輸入事件前不上報（多數爬蟲載入頁面後不會有任何輸入）。
     // 不監聽 scroll：程式自動捲動也會觸發受信任的 scroll 事件。
@@ -3011,21 +3221,34 @@ textarea.inp { width: 100%; resize: vertical; }
       try { window.localStorage.setItem(TELEM_ACTOR_LS, fallbackActorId); } catch (e1) { /* ignore */ }
       return fallbackActorId;
     }
-    function postTelemetry(payload, jwt) {
+    function postTelemetry(url, payload, jwt, legacyPayload) {
       var headers = {
         'Content-Type': 'application/json',
         'apikey': TELEM_KEY,
         'Authorization': 'Bearer ' + (jwt || TELEM_KEY)
       };
-      return fetch(TELEM_URL, {
+      return fetch(url, {
         method: 'POST',
         headers: headers,
         body: payload,
         keepalive: true
       }).then(function (r) {
+        if (r && r.status === 404) {
+          if (legacyPayload) {
+            utmRpcLegacy = true;
+            return fetch(url, {
+              method: 'POST',
+              headers: headers,
+              body: legacyPayload,
+              keepalive: true
+            }).catch(function () {});
+          }
+          if (url === CONV_URL) convRpcMissing = true;
+          return;
+        }
         // 若本地 JWT 剛好失效或過期被拒（401），立即改用匿名金鑰重送，確保不掉單
         if (r && r.status === 401 && jwt) {
-          return fetch(TELEM_URL, {
+          return fetch(url, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -3037,6 +3260,53 @@ textarea.inp { width: 100%; resize: vertical; }
           }).catch(function () {});
         }
       }).catch(function () {});
+    }
+    function resolveNavActor() {
+      var lsStu = {};
+      try { lsStu = JSON.parse(window.localStorage.getItem(STU_KEY) || '{}') || {}; } catch (e0) { lsStu = {}; }
+      var ckStu = readStuCookie() || {};
+      var stu = (lsStu && lsStu.uid) ? lsStu : (ckStu && ckStu.uid) ? ckStu : lsStu;
+      var actorId = String(stu.uid || '').trim() || getStableAnonActorId();
+      return { stu: stu, actorId: actorId };
+    }
+    function trackNavConversion(eventName, opts) {
+      opts = opts || {};
+      var ev = String(eventName || '').trim().toLowerCase();
+      if (ev !== 'deep_engage' && ev !== 'sign_up' && ev !== 'sponsor_click' && ev !== 'newsletter_sub') return;
+      var acadId = String(opts.academyId || toolId || '').slice(0, 40);
+      var surface = String(opts.surface || '').slice(0, 40);
+      var info = resolveNavActor();
+      var u = navGetUtm();
+      var devKind = (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (window.innerWidth && window.innerWidth <= 820)) ? 'mobile' : 'desktop';
+      navFirePixels(ev, { academyId: acadId, surface: surface });
+      var canSend = !!(telemEnabled && (humanSeen || opts.forceHuman) && !convRpcMissing && !TEST_UID_RE.test(info.actorId));
+      _navDebugEvents.push({ name: ev, academyId: acadId, surface: surface, utm: u, ts: Date.now(), status: canSend ? 'sent' : 'local' });
+      if (_navDebugEvents.length > 20) _navDebugEvents.shift();
+      if (_navUtmDebugOn) navRenderUtmDebug(toolId);
+      if (!canSend) return;
+      var jwt = readSbJwt();
+      var payload = JSON.stringify({
+        p_actor_id: info.actorId,
+        p_event_name: ev,
+        p_academy_id: acadId,
+        p_surface: surface,
+        p_utm_source: u.utm_source || '',
+        p_utm_medium: u.utm_medium || '',
+        p_utm_campaign: u.utm_campaign || '',
+        p_utm_content: u.utm_content || '',
+        p_landing_path: u.landing || String((window.location && window.location.pathname) || '/').slice(0, 120),
+        p_device_kind: devKind
+      });
+      postTelemetry(CONV_URL, payload, jwt, null);
+    }
+    _navTrackConvFn = trackNavConversion;
+    function maybeTriggerNavDeepEngage() {
+      if (deepEngageSent || !humanSeen) return;
+      if (cumSec >= 60 && cumActs >= 3) {
+        deepEngageSent = true;
+        try { window.sessionStorage.setItem('okayell.campus.ev_de_' + toolId, '1'); } catch (e0) { /* ignore */ }
+        trackNavConversion('deep_engage', { academyId: toolId, surface: 'auto_60s_3acts' });
+      }
     }
     function countAcadAchs(funSt) {
       var pref = (TOOL_MAP[toolId] && TOOL_MAP[toolId].achPrefix) || '';
@@ -3055,12 +3325,9 @@ textarea.inp { width: 100%; resize: vertical; }
       var sendV = tVisits, sendS = tSec, sendA = tActs;
       tVisits = 0; tSec = 0; tActs = 0;
       try {
-        var lsStu = {};
-        try { lsStu = JSON.parse(window.localStorage.getItem(STU_KEY) || '{}') || {}; } catch (e0) { lsStu = {}; }
-        var ckStu = readStuCookie() || {};
-        var stu = (lsStu && lsStu.uid) ? lsStu : (ckStu && ckStu.uid) ? ckStu : lsStu;
-        var actorId = String(stu.uid || '').trim();
-        if (!actorId) actorId = getStableAnonActorId();
+        var info = resolveNavActor();
+        var stu = info.stu;
+        var actorId = info.actorId;
         if (TEST_UID_RE.test(actorId)) return;
         var sName = (stu.confirmed === true && stu.name) ? String(stu.name).trim().slice(0, 24) : '';
         if (sName && TEST_NAMES[sName]) return;
@@ -3068,7 +3335,7 @@ textarea.inp { width: 100%; resize: vertical; }
         var devKind = (/Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (window.innerWidth && window.innerWidth <= 820)) ? 'mobile' : 'desktop';
         var curFun = loadFunState();
         var jwt = readSbJwt();
-        var payload = JSON.stringify({
+        var baseObj = {
           p_actor_id: actorId,
           p_academy_id: toolId,
           p_student_name: sName,
@@ -3078,8 +3345,20 @@ textarea.inp { width: 100%; resize: vertical; }
           p_add_acts: sendA,
           p_ach_count: countAcadAchs(curFun),
           p_device_kind: devKind
-        });
-        postTelemetry(payload, jwt);
+        };
+        var legacyPayload = JSON.stringify(baseObj);
+        if (utmRpcLegacy) {
+          postTelemetry(TELEM_URL, legacyPayload, jwt, null);
+        } else {
+          var u = navGetUtm();
+          var fullPayload = JSON.stringify(Object.assign({}, baseObj, {
+            p_utm_source: u.utm_source || '',
+            p_utm_medium: u.utm_medium || '',
+            p_utm_campaign: u.utm_campaign || '',
+            p_utm_content: u.utm_content || ''
+          }));
+          postTelemetry(TELEM_URL, fullPayload, jwt, legacyPayload);
+        }
       } catch (e) { /* 靜默忽略網路或無痕錯誤 */ }
     }
     if (telemEnabled) {
@@ -3092,6 +3371,8 @@ textarea.inp { width: 100%; resize: vertical; }
     setInterval(function () {
       if (document.hidden) return;
       tSec += 5;
+      cumSec += 5;
+      maybeTriggerNavDeepEngage();
       var cur = loadFunState();
       cur.studySec = (cur.studySec || 0) + 5;
       cur.academySec[toolId] = (cur.academySec[toolId] || 0) + 5;
@@ -3115,6 +3396,8 @@ textarea.inp { width: 100%; resize: vertical; }
       actTimer = 0;
       if (!pendingActs && !pendingTrivia) return;
       tActs += pendingActs;
+      cumActs += pendingActs;
+      maybeTriggerNavDeepEngage();
       var cur = loadFunState();
       cur.academyActs[toolId] = (cur.academyActs[toolId] || 0) + pendingActs;
       if (cur.daily) cur.daily.acts = (+cur.daily.acts || 0) + pendingActs;
@@ -3604,7 +3887,9 @@ textarea.inp { width: 100%; resize: vertical; }
     share: sharePublic,
     shareToLine: shareToLinePublic,
     openNameModal: openAcademyNameModal,
-    isClaimed: isStudentClaimed
+    isClaimed: isStudentClaimed,
+    getAttribution: navGetUtm,
+    trackConversion: function (ev, opts) { return _navTrackConvFn ? _navTrackConvFn(ev, opts) : null; }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
@@ -3612,7 +3897,7 @@ textarea.inp { width: 100%; resize: vertical; }
 
 </script>
 <script>/* js/releases.js */
-window.TWB_RELEASES = {"current_version":"2.15.1","releases":[{"version":"2.15.1","date":"2026-12-17","bump":"patch","title":"台籃戰情室 v2.15.1 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +20/-5）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +20/-5）"],"files_count":1},{"version":"2.15.0","date":"2026-12-15","bump":"minor","title":"台籃戰情室 v2.15.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +65/-14）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +65/-14）"],"files_count":1},{"version":"2.14.1","date":"2026-12-15","bump":"patch","title":"台籃戰情室 v2.14.1 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +22/-2）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +22/-2）"],"files_count":1},{"version":"2.14.0","date":"2026-12-15","bump":"minor","title":"台籃戰情室 v2.14.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +187/-13）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +187/-13）"],"files_count":1},{"version":"2.13.0","date":"2026-12-15","bump":"minor","title":"台籃戰情室 v2.13.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +88/-2）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +88/-2）"],"files_count":1},{"version":"2.12.0","date":"2026-12-15","bump":"minor","title":"台籃戰情室 v2.12.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +60/-25）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +60/-25）"],"files_count":1},{"version":"2.11.2","date":"2026-12-14","bump":"patch","title":"台籃戰情室 v2.11.2 更新","notes":"【部署腳本】systemd 雙服務安裝與啟動（install.sh +7/-23）","highlights":["【部署腳本】systemd 雙服務安裝與啟動（install.sh +7/-23）"],"files_count":1},{"version":"2.11.1","date":"2026-12-14","bump":"patch","title":"台籃戰情室 v2.11.1 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +38/-6）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +38/-6）"],"files_count":1},{"version":"2.11.0","date":"2026-12-04","bump":"minor","title":"台籃戰情室 v2.11.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +395/-4）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +395/-4）"],"files_count":1},{"version":"2.10.0","date":"2026-11-26","bump":"minor","title":"台籃戰情室 v2.10.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +134/-9）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +134/-9）"],"files_count":1},{"version":"2.9.0","date":"2026-11-19","bump":"minor","title":"台籃戰情室 v2.9.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +347/-116）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +347/-116）"],"files_count":1},{"version":"2.8.0","date":"2026-11-17","bump":"minor","title":"台籃戰情室 v2.8.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +10/-1）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +10/-1）"],"files_count":1},{"version":"2.7.1","date":"2026-11-16","bump":"patch","title":"台籃戰情室 v2.7.1 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +9/-0）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +9/-0）"],"files_count":1},{"version":"2.7.0","date":"2026-11-15","bump":"minor","title":"台籃戰情室 v2.7.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +20/-2）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +20/-2）"],"files_count":1},{"version":"2.6.0","date":"2026-11-12","bump":"minor","title":"台籃戰情室 v2.6.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +1/-1）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +1/-1）"],"files_count":1},{"version":"2.5.0","date":"2026-11-12","bump":"minor","title":"台籃戰情室 v2.5.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +20/-2）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +20/-2）"],"files_count":1},{"version":"2.4.0","date":"2026-11-09","bump":"minor","title":"台籃戰情室 v2.4.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +1/-1）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +1/-1）"],"files_count":1},{"version":"2.3.0","date":"2026-11-08","bump":"minor","title":"台籃戰情室 v2.3.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +10/-1）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +10/-1）"],"files_count":1},{"version":"2.2.1","date":"2026-11-08","bump":"patch","title":"台籃戰情室 v2.2.1 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +29/-5）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +29/-5）"],"files_count":1},{"version":"2.2.0","date":"2026-11-08","bump":"minor","title":"台籃戰情室 v2.2.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +89/-2）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +89/-2）"],"files_count":1},{"version":"2.1.0","date":"2026-11-07","bump":"minor","title":"台籃戰情室 v2.1.0 更新","notes":"【視覺樣式】淺色高密度戰情室版面與手機版排版（static/app.css +4/-7）","highlights":["【視覺樣式】淺色高密度戰情室版面與手機版排版（static/app.css +4/-7）","【頁面骨架】聯盟切換、導覽列、版號徽章與視窗骨架（static/index.html +0/-10）","【前端核心】路由、聯盟切換、資料更新頻率列、共用元件與版本視窗（static/js/app.js +2/-12）","【頁面】意見回饋（static/js/page_feedback.js +6/-5）","【頁面】球員排行與各項數據領先者（static/js/page_players.js +11/-7）","【打包匯出】GitHub Pages 單一 HTML 靜態版建置與外洩防護（tools/build_dist.py +7/-4）"],"files_count":6},{"version":"2.0.0","date":"2026-11-06","bump":"major","title":"台籃戰情室 v2.0.0 更新","notes":"例行維護與資料更新","highlights":["例行維護與資料更新"],"files_count":0},{"version":"1.0.0","date":"2026-10-31","bump":"major","title":"台籃戰情室 v1.0.0 初版上線","notes":"P. LEAGUE+ 與 TPBL 分開呈現的台灣職籃數據分析戰情室。","highlights":["聯盟切換：頁首一鍵切換 P. LEAGUE+／TPBL，每一頁只顯示所選聯盟，網址可用 ?lg=plg 或 ?lg=tpbl 直接分享。","今日賽事與賽前預測：即時比分、模型勝率、預測比分／分差／總得分、信心等級與關鍵因素（Elo、近 5 場、主客場、休息天數、攻守表現）。","賽程比分、戰績排行、球隊數據（含 Four Factors、節奏與攻守效率）、球員排行與比賽詳情逐場數據。","模型準確率與檢討：逐場前推回測的命中率、Brier、分差與總分誤差、校準表、Elo 排行與自動調參紀錄；賽前預測在開賽前凍結，賽後誠實對照。"],"files_count":0}]};
+window.TWB_RELEASES = {"current_version":"2.16.0","releases":[{"version":"2.16.0","date":"2026-12-17","bump":"minor","title":"台籃戰情室 v2.16.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +298/-13）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +298/-13）"],"files_count":1},{"version":"2.15.1","date":"2026-12-17","bump":"patch","title":"台籃戰情室 v2.15.1 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +20/-5）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +20/-5）"],"files_count":1},{"version":"2.15.0","date":"2026-12-15","bump":"minor","title":"台籃戰情室 v2.15.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +65/-14）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +65/-14）"],"files_count":1},{"version":"2.14.1","date":"2026-12-15","bump":"patch","title":"台籃戰情室 v2.14.1 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +22/-2）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +22/-2）"],"files_count":1},{"version":"2.14.0","date":"2026-12-15","bump":"minor","title":"台籃戰情室 v2.14.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +187/-13）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +187/-13）"],"files_count":1},{"version":"2.13.0","date":"2026-12-15","bump":"minor","title":"台籃戰情室 v2.13.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +88/-2）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +88/-2）"],"files_count":1},{"version":"2.12.0","date":"2026-12-15","bump":"minor","title":"台籃戰情室 v2.12.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +60/-25）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +60/-25）"],"files_count":1},{"version":"2.11.2","date":"2026-12-14","bump":"patch","title":"台籃戰情室 v2.11.2 更新","notes":"【部署腳本】systemd 雙服務安裝與啟動（install.sh +7/-23）","highlights":["【部署腳本】systemd 雙服務安裝與啟動（install.sh +7/-23）"],"files_count":1},{"version":"2.11.1","date":"2026-12-14","bump":"patch","title":"台籃戰情室 v2.11.1 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +38/-6）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +38/-6）"],"files_count":1},{"version":"2.11.0","date":"2026-12-04","bump":"minor","title":"台籃戰情室 v2.11.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +395/-4）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +395/-4）"],"files_count":1},{"version":"2.10.0","date":"2026-11-26","bump":"minor","title":"台籃戰情室 v2.10.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +134/-9）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +134/-9）"],"files_count":1},{"version":"2.9.0","date":"2026-11-19","bump":"minor","title":"台籃戰情室 v2.9.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +347/-116）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +347/-116）"],"files_count":1},{"version":"2.8.0","date":"2026-11-17","bump":"minor","title":"台籃戰情室 v2.8.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +10/-1）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +10/-1）"],"files_count":1},{"version":"2.7.1","date":"2026-11-16","bump":"patch","title":"台籃戰情室 v2.7.1 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +9/-0）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +9/-0）"],"files_count":1},{"version":"2.7.0","date":"2026-11-15","bump":"minor","title":"台籃戰情室 v2.7.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +20/-2）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +20/-2）"],"files_count":1},{"version":"2.6.0","date":"2026-11-12","bump":"minor","title":"台籃戰情室 v2.6.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +1/-1）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +1/-1）"],"files_count":1},{"version":"2.5.0","date":"2026-11-12","bump":"minor","title":"台籃戰情室 v2.5.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +20/-2）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +20/-2）"],"files_count":1},{"version":"2.4.0","date":"2026-11-09","bump":"minor","title":"台籃戰情室 v2.4.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +1/-1）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +1/-1）"],"files_count":1},{"version":"2.3.0","date":"2026-11-08","bump":"minor","title":"台籃戰情室 v2.3.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +10/-1）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +10/-1）"],"files_count":1},{"version":"2.2.1","date":"2026-11-08","bump":"patch","title":"台籃戰情室 v2.2.1 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +29/-5）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +29/-5）"],"files_count":1},{"version":"2.2.0","date":"2026-11-08","bump":"minor","title":"台籃戰情室 v2.2.0 更新","notes":"【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +89/-2）","highlights":["【校園導覽】開心學園跨館導覽與在線狀態同步（static/js/campus_nav.js +89/-2）"],"files_count":1},{"version":"2.1.0","date":"2026-11-07","bump":"minor","title":"台籃戰情室 v2.1.0 更新","notes":"【視覺樣式】淺色高密度戰情室版面與手機版排版（static/app.css +4/-7）","highlights":["【視覺樣式】淺色高密度戰情室版面與手機版排版（static/app.css +4/-7）","【頁面骨架】聯盟切換、導覽列、版號徽章與視窗骨架（static/index.html +0/-10）","【前端核心】路由、聯盟切換、資料更新頻率列、共用元件與版本視窗（static/js/app.js +2/-12）","【頁面】意見回饋（static/js/page_feedback.js +6/-5）","【頁面】球員排行與各項數據領先者（static/js/page_players.js +11/-7）","【打包匯出】GitHub Pages 單一 HTML 靜態版建置與外洩防護（tools/build_dist.py +7/-4）"],"files_count":6},{"version":"2.0.0","date":"2026-11-06","bump":"major","title":"台籃戰情室 v2.0.0 更新","notes":"例行維護與資料更新","highlights":["例行維護與資料更新"],"files_count":0},{"version":"1.0.0","date":"2026-10-31","bump":"major","title":"台籃戰情室 v1.0.0 初版上線","notes":"P. LEAGUE+ 與 TPBL 分開呈現的台灣職籃數據分析戰情室。","highlights":["聯盟切換：頁首一鍵切換 P. LEAGUE+／TPBL，每一頁只顯示所選聯盟，網址可用 ?lg=plg 或 ?lg=tpbl 直接分享。","今日賽事與賽前預測：即時比分、模型勝率、預測比分／分差／總得分、信心等級與關鍵因素（Elo、近 5 場、主客場、休息天數、攻守表現）。","賽程比分、戰績排行、球隊數據（含 Four Factors、節奏與攻守效率）、球員排行與比賽詳情逐場數據。","模型準確率與檢討：逐場前推回測的命中率、Brier、分差與總分誤差、校準表、Elo 排行與自動調參紀錄；賽前預測在開賽前凍結，賽後誠實對照。"],"files_count":0}]};
 
 </script>
 <script>/* js/app.js */
