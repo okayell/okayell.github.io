@@ -51,6 +51,7 @@
     'ai-agent': { port: '8919', mount: true, path: 'ai-agent/', name: 'AI 工程實戰學院', icon: '🤖' },
     'claude-codex': { port: '8919', mount: true, path: 'claude-codex/', name: 'Claude & Codex 實戰學院', icon: '🎛️' },
     'gemini-dev': { port: '8919', mount: true, path: 'gemini-dev/', name: 'Gemini 實戰學院', icon: '✨' },
+    tft: { port: '8919', mount: true, path: 'tft/', name: '聯盟戰棋學院', icon: '🎮' },
     tamagotchi: { port: '8919', mount: true, path: 'tamagotchi/', name: '塔麻可吉博物館', icon: '🥚' },
     'cloud-devops': { port: '8919', mount: true, path: 'cloud-devops/', name: '雲端與系統維運學院', icon: '☁️' },
     xiangqi: { port: '8919', mount: true, path: 'xiangqi/', name: '象棋學院', icon: '🐘' },
@@ -109,6 +110,10 @@
     svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="cn-g-cc" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ea580c"/><stop offset="50%" stop-color="#4338ca"/><stop offset="100%" stop-color="#059669"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#cn-g-cc)"/><rect x="10" y="14" width="20" height="36" rx="6" fill="#ffffff"/><rect x="34" y="14" width="20" height="36" rx="6" fill="#ffffff"/><path d="M16 26 L21 31 L16 36" fill="none" stroke="#ea580c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M40 26 L45 31 L40 36" fill="none" stroke="#059669" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     url: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ea580c'/%3E%3Cstop offset='50%25' stop-color='%234338ca'/%3E%3Cstop offset='100%25' stop-color='%23059669'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Crect x='10' y='14' width='20' height='36' rx='6' fill='%23ffffff'/%3E%3Crect x='34' y='14' width='20' height='36' rx='6' fill='%23ffffff'/%3E%3Cpath d='M16 26 L21 31 L16 36' fill='none' stroke='%23ea580c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M40 26 L45 31 L40 36' fill='none' stroke='%23059669' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
   };
+  ACADEMY_CRESTS['tft'] = {
+    svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="cn-g-tft" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6d3be8"/><stop offset="55%" stop-color="#d6336c"/><stop offset="100%" stop-color="#0e9bb5"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#cn-g-tft)"/><path d="M32 9 L51 20 V44 L32 55 L13 44 V20 Z" fill="none" stroke="#ffffff" stroke-width="4" stroke-linejoin="round"/><path d="M32 22 L35.4 28.8 L42.8 29.8 L37.4 35 L38.7 42.4 L32 38.8 L25.3 42.4 L26.6 35 L21.2 29.8 L28.6 28.8 Z" fill="#ffffff"/></svg>',
+    url: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%236d3be8'/%3E%3Cstop offset='55%25' stop-color='%23d6336c'/%3E%3Cstop offset='100%25' stop-color='%230e9bb5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Cpath d='M32 9 L51 20 V44 L32 55 L13 44 V20 Z' fill='none' stroke='%23ffffff' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M32 22 L35.4 28.8 L42.8 29.8 L37.4 35 L38.7 42.4 L32 38.8 L25.3 42.4 L26.6 35 L21.2 29.8 L28.6 28.8 Z' fill='%23ffffff'/%3E%3C/svg%3E"
+  };
   ACADEMY_CRESTS['gemini-dev'] = {
     svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="cn-g-gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1a73e8"/><stop offset="52%" stop-color="#4f46e5"/><stop offset="100%" stop-color="#0891b2"/></linearGradient></defs><rect width="64" height="64" rx="15" fill="url(#cn-g-gm)"/><path d="M32 10 C34 24 40 30 54 32 C40 34 34 40 32 54 C30 40 24 34 10 32 C24 30 30 24 32 10 Z" fill="#ffffff"/></svg>',
     url: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%231a73e8'/%3E%3Cstop offset='52%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%230891b2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Cpath d='M32 10 C34 24 40 30 54 32 C40 34 34 40 32 54 C30 40 24 34 10 32 C24 30 30 24 32 10 Z' fill='%23ffffff'/%3E%3C/svg%3E"
@@ -166,6 +171,7 @@
   var MQTT_PEER_PREFIX = 'okayell/happy_campus/v5/peers/';
   var MQTT_PEER_WILD = 'okayell/happy_campus/v5/peers/+';
   var MQTT_LIVE_TOPIC = 'okayell/happy_campus/v5/live';
+  var MQTT_ONLINE_SNAP_TOPIC = 'okayell/happy_campus/v5/online_snap';
   var MQTT_CTL_TOPIC = 'okayell/happy_campus/v5/ctl';
   var MQTT_INVITE_PREFIX = 'okayell/happy_campus/v5/invite/';
   var INVITE_GAMES = {
@@ -177,6 +183,8 @@
   var INVITE_COOLDOWN_MS = 30000;
   var INVITE_EXPIRE_SEC = 60;
   var ONLINE_TTL_SEC = 90;
+  var AWAY_TTL_SEC = 150;
+  var LIVE_CACHE_KEY = 'okayell.campus.live_cache.v1';
   var BC_NAME = 'okayell.campus.presence.v1';
   var TABS_KEY = 'okayell.campus.tabs.v1';
   var NAV_TS_KEY = 'okayell.campus.nav_ts.v1';
@@ -568,6 +576,12 @@
     acad_gm_4: { icon: '☁️', name: 'Vertex 企業上線專家', tier: 't4', pts: 65, title: '☁️ Vertex AI 上線專家' },
     acad_gm_5: { icon: '🌐', name: '三家族聯軍總策劃', tier: 't5', pts: 120, title: '🌐 三家族聯軍首席工程師' },
     acad_gm_6: { icon: '👑', name: '星海生態傳說大架構師', tier: 't6', pts: 220, title: '👑 星海多模態傳說統帥' },
+    acad_tft_1: { icon: '🎮', name: '稜鏡巡演初登台', tier: 't1', pts: 8, title: '🎮 戰棋見習棋手' },
+    acad_tft_2: { icon: '💰', name: '利息達人', tier: 't2', pts: 20, title: '💰 戰棋運營學徒' },
+    acad_tft_3: { icon: '🎲', name: '三星追牌好手', tier: 't3', pts: 40, title: '🎲 三星追牌好手' },
+    acad_tft_4: { icon: '⏫', name: '速八節奏大師', tier: 't4', pts: 65, title: '⏫ 速八節奏大師' },
+    acad_tft_5: { icon: '💎', name: '稜鏡任務研究家', tier: 't5', pts: 120, title: '💎 稜鏡任務研究家' },
+    acad_tft_6: { icon: '👑', name: '傳說級戰棋宗師', tier: 't6', pts: 220, title: '👑 傳說級戰棋宗師' },
     acad_cld_1: { icon: '☁️', name: '雙雲見習報到', tier: 't1', pts: 8, title: '☁️ 雙雲見習工程師' },
     acad_cld_2: { icon: '🔐', name: '零信任網管達人', tier: 't2', pts: 20, title: '🔐 雙雲維運工程師' },
     acad_cld_3: { icon: '🏛️', name: '雙雲首席架構師', tier: 't3', pts: 40, title: '🏛️ AWS/GCP 雲端架構師' },
@@ -736,6 +750,7 @@
     'ai-agent': ['acad_ai_1', 'acad_ai_2', 'acad_ai_3', 'acad_ai_4', 'acad_ai_5', 'acad_ai_6'],
     'claude-codex': ['acad_cc_1', 'acad_cc_2', 'acad_cc_3', 'acad_cc_4', 'acad_cc_5', 'acad_cc_6'],
     'gemini-dev': ['acad_gm_1', 'acad_gm_2', 'acad_gm_3', 'acad_gm_4', 'acad_gm_5', 'acad_gm_6'],
+    tft: ['acad_tft_1', 'acad_tft_2', 'acad_tft_3', 'acad_tft_4', 'acad_tft_5', 'acad_tft_6'],
     'cloud-devops': ['acad_cld_1', 'acad_cld_2', 'acad_cld_3', 'acad_cld_4', 'acad_cld_5', 'acad_cld_6'],
     xiangqi: ['acad_xq_1', 'acad_xq_2', 'acad_xq_3', 'acad_xq_4', 'acad_xq_5', 'acad_xq_6'],
     weiqi: ['acad_wq_1', 'acad_wq_2', 'acad_wq_3', 'acad_wq_4', 'acad_wq_5', 'acad_wq_6'],
@@ -1586,6 +1601,7 @@
       stu.buildingId = toolId;
       stu.buildingName = t.name;
       stu.buildingIcon = t.icon;
+      stu.inAcademy = true;
       stu.activity = '正在「' + t.name + '」進修中';
       try {
         var funSt = loadFunState();
@@ -1674,12 +1690,12 @@
         return;
       }
 
-      var mqttGap = document.hidden ? 45000 : 18000;
+      var mqttGap = document.hidden ? 35000 : 18000;
       var mqttSent = 0;
       if (opts.forceRemote || nowMs - _lastMqttSendMs >= mqttGap) {
-        _lastMqttSendMs = nowMs;
         mqttSent = navMqttPublish(MQTT_LIVE_TOPIC, bodyStr, false);
         navMqttPublish(MQTT_PEER_PREFIX + stu.uid, bodyStr, true);
+        if (mqttSent > 0) _lastMqttSendMs = nowMs;
       }
 
       var apiGap = document.hidden ? 45000 : 14000;
@@ -1710,8 +1726,9 @@
     if (existing && existing.pingT) { clearInterval(existing.pingT); existing.pingT = 0; }
     if (existing && existing.retryT) { clearTimeout(existing.retryT); existing.retryT = 0; }
 
-    var entry = existing || { url: url, ws: null, ready: false, backoff: 1500, pingT: 0, retryT: 0, pktId: 1 };
+    var entry = existing || { url: url, ws: null, ready: false, backoff: 1500, pingT: 0, retryT: 0, pktId: 1, lastRxMs: 0 };
     entry.ready = false;
+    entry.lastRxMs = Date.now();
     _navMqttClients[idx] = entry;
 
     var ws;
@@ -1732,6 +1749,7 @@
 
     ws.onmessage = function (ev) {
       if (entry.ws !== ws || !ev || !ev.data) return;
+      entry.lastRxMs = Date.now();
       var chunk = new Uint8Array(ev.data);
       var merged = new Uint8Array(rxBuf.length + chunk.length);
       merged.set(rxBuf, 0);
@@ -1767,7 +1785,7 @@
               entry.invUid = invUid;
             }
             if (_navPeersSubscribed) {
-              subs.push(MQTT_PEER_WILD, MQTT_LIVE_TOPIC);
+              subs.push(MQTT_ONLINE_SNAP_TOPIC, MQTT_LIVE_TOPIC, MQTT_PEER_WILD);
               entry.peersSub = true;
             }
             ws.send(mqttSubscribePkt(entry.pktId++, subs));
@@ -1775,6 +1793,10 @@
           if (entry.pingT) clearInterval(entry.pingT);
           entry.pingT = setInterval(function () {
             if (entry.ws === ws && ws.readyState === 1 && entry.ready) {
+              if (Date.now() - (entry.lastRxMs || 0) > 55000) {
+                try { ws.close(); } catch (e2) { /* ignore */ }
+                return;
+              }
               try { ws.send(mqttPingReqPkt()); } catch (e) { /* ignore */ }
             }
           }, 25000);
@@ -1784,8 +1806,10 @@
             sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'join' });
           }
           if (_navPeersSubscribed) {
-            setTimeout(function () { requestNavRollCall(false); }, 250);
+            setTimeout(function () { requestNavRollCall(false); }, 350);
           }
+        } else if (pktType === 9) { // SUBACK：訂閱生效後立即點名
+          if (_navPeersSubscribed) requestNavRollCall(false);
         } else if (pktType === 3 && body.length >= 2) { // PUBLISH
           var tLen = (body[0] << 8) | body[1];
           var pStart = 2 + tLen;
@@ -1807,13 +1831,20 @@
                       _lastPongSentMs = Date.now();
                       setTimeout(function () {
                         if (!_leftSent && !_idleOfflineSent && !isNavIdleExpired()) sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'pong' });
-                      }, 80 + Math.floor(Math.random() * 280));
+                      }, 20 + Math.floor(Math.random() * 120));
                     }
                   }
                 }
               } catch (e) { /* ignore */ }
             } else if (topicStr && topicStr.indexOf(MQTT_INVITE_PREFIX) === 0 && payloadStr) {
               try { handleNavInviteMessage(JSON.parse(payloadStr)); } catch (e) { /* ignore */ }
+            } else if (_navPeersSubscribed && payloadStr && topicStr === MQTT_ONLINE_SNAP_TOPIC) {
+              try {
+                var snap = JSON.parse(payloadStr);
+                if (snap && Array.isArray(snap.peers)) {
+                  snap.peers.forEach(function (sp) { ingestNavPeer(sp, { retained: true, live: false }); });
+                }
+              } catch (e) { /* ignore */ }
             } else if (_navPeersSubscribed && payloadStr && (topicStr === MQTT_LIVE_TOPIC || (topicStr && topicStr.indexOf(MQTT_PEER_PREFIX) === 0))) {
               try { ingestNavPeer(JSON.parse(payloadStr), { retained: isRet, live: !isRet }); } catch (e) { /* ignore */ }
             }
@@ -1846,9 +1877,17 @@
     });
   }
 
-  function connectAcademyRollCall(toolId) {
+  function connectAcademyRollCall(toolId, forceNtfy) {
     connectAcademyMqtt(toolId);
     if (!window.EventSource || isNavBot()) return;
+    if (!forceNtfy) {
+      // 僅在雙 MQTT Broker 3.5 秒內都無法連線時才啟用 ntfy.sh SSE 備援，節省無謂長連線
+      setTimeout(function () {
+        if (!isAnyNavMqttConnected() && !_navEs) connectAcademyRollCall(toolId, true);
+      }, 3500);
+      return;
+    }
+    if (isAnyNavMqttConnected()) return;
     if (_navEs) {
       try { _navEs.close(); } catch (e) { /* ignore */ }
       _navEs = null;
@@ -1947,7 +1986,7 @@
         _idleOfflineSent = false;
         _lastActMs = Date.now();
         connectAcademyMqtt(toolId);
-        if (!_navEs) connectAcademyRollCall(toolId);
+        if (!_navEs && !isAnyNavMqttConnected()) connectAcademyRollCall(toolId, false);
         sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'active' });
       } else if (!_idleOfflineSent && !isNavIdleExpired()) {
         sendPresenceHeartbeat(toolId, { forceRemote: true, event: 'away' });
@@ -3123,14 +3162,23 @@
       }
     }
     function countAcadAchs(funSt) {
-      var pref = (TOOL_MAP[toolId] && TOOL_MAP[toolId].achPrefix) || '';
       var badges = (funSt && funSt.badges) || {};
       var ids = Object.keys(badges);
+      if (!ids.length) return 0;
+      var list = TOOL_ACH_MAP[toolId];
+      var pref = (TOOL_MAP[toolId] && TOOL_MAP[toolId].achPrefix) || '';
+      if (!pref && Array.isArray(list) && list.length) {
+        var m = /^([a-z]+_[a-z0-9]+_)\d+$/.exec(list[0]);
+        if (m) pref = m[1];
+      }
       var cnt = 0;
       for (var i = 0; i < ids.length; i++) {
         var id = ids[i];
+        if (!badges[id]) continue;
         if (ACAD_ACH[id] && ACAD_ACH[id].tool === toolId) cnt++;
+        else if (Array.isArray(list) && list.indexOf(id) >= 0) cnt++;
         else if (pref && id.indexOf(pref) === 0) cnt++;
+        else if (toolId === 'hot-topics' && /^(?:ht_|sec_ht_|sup_ht_)/.test(id)) cnt++;
       }
       return cnt;
     }
@@ -3732,7 +3780,8 @@
     if (p.state === 'offline' || p.action === 'leave' || p.event === 'leave') return false;
     var now = navNowSec();
     var ts = +p.ts || 0;
-    if (!ts || now - ts > ONLINE_TTL_SEC) return false;
+    var ttl = p.state === 'away' ? AWAY_TTL_SEC : ONLINE_TTL_SEC;
+    if (!ts || now - ts > ttl) return false;
     var actTs = +p.activeTs || ts;
     if (now - actTs >= MAX_AWAY_SEC) return false;
     return true;
@@ -3833,11 +3882,11 @@
 
   function requestNavRollCall(manual) {
     var nowMs = Date.now();
-    var gap = manual ? 4000 : 15000;
+    var gap = manual ? 3000 : 12000;
     if (nowMs - _navLastRollCallMs < gap) return;
-    _navLastRollCallMs = nowMs;
     var pingObj = { event: 'ping', uid: ensureNavUid(), ts: navNowSec() };
-    navMqttPublish(MQTT_CTL_TOPIC, JSON.stringify(pingObj), false);
+    var sent = navMqttPublish(MQTT_CTL_TOPIC, JSON.stringify(pingObj), false);
+    if (sent > 0) _navLastRollCallMs = nowMs;
     if (_navBc) {
       try { _navBc.postMessage(pingObj); } catch (e) { /* ignore */ }
     }
@@ -3846,13 +3895,20 @@
 
   function subscribeNavPeers() {
     _navPeersSubscribed = true;
+    // 先從本機短期快取秒還原仍在線名單（若有）
+    try {
+      var rawCache = JSON.parse(window.localStorage.getItem(LIVE_CACHE_KEY) || 'null');
+      if (rawCache && Array.isArray(rawCache.peers)) {
+        rawCache.peers.forEach(function (cp) { ingestNavPeer(cp, { retained: true, live: false }); });
+      }
+    } catch (e) { /* ignore */ }
     var uid = ensureNavUid();
     for (var i = 0; i < _navMqttClients.length; i++) {
       var c = _navMqttClients[i];
       if (!c || !c.ready || !c.ws || c.ws.readyState !== 1) continue;
       var topics = [];
       if (!c.peersSub) {
-        topics.push(MQTT_PEER_WILD, MQTT_LIVE_TOPIC);
+        topics.push(MQTT_ONLINE_SNAP_TOPIC, MQTT_LIVE_TOPIC, MQTT_PEER_WILD);
         c.peersSub = true;
       }
       if (uid && c.invUid !== uid) {

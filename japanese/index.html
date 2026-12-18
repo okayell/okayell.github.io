@@ -1015,7 +1015,7 @@ textarea.fb-input { min-height: 130px; resize: vertical; }
           <span class="brand-logo">あ</span>
           <span class="brand-txt"><b>日語學院</b><small>五十音 → A1–C2・聽力與閱讀</small></span>
         </a>
-        <button type="button" class="ver-badge" id="verBadgeBtn" title="點擊查看 Release Notes">v2.22.0</button>
+        <button type="button" class="ver-badge" id="verBadgeBtn" title="點擊查看 Release Notes">v2.22.1</button>
       </div>
       <nav class="main-nav" id="mainNav" aria-label="主要導覽"></nav>
       <div class="header-right" id="headerStats"></div>
@@ -20890,8 +20890,18 @@ JA.CUSTOM_LESSONS.forEach(function (l) { l.custom = true; JA.LESSONS.push(l); })
   'use strict';
   const JA = (window.JA = window.JA || {});
   JA.RELEASES_DATA = {
-  "current_version": "2.22.0",
+  "current_version": "2.22.1",
   "releases": [
+    {
+      "version": "2.22.1",
+      "date": "2026-12-18",
+      "bump": "patch",
+      "title": "更新口語對話教材（共 1 個檔案）",
+      "highlights": [
+        "[口語對話教材] 更新 static/js/content/casual_phone.js：💬 日語道地口語對話：電話與語音（+1 / -1 行）"
+      ],
+      "files_count": 1
+    },
     {
       "version": "2.22.0",
       "date": "2026-12-18",
@@ -36445,7 +36455,7 @@ window.CASUAL_DATA = (window.CASUAL_DATA || []).concat([
       { s: 'B', t: 'できますよ。プレートにお名前、お入れしますね。', r: 'できますよ。プレートにおなまえ、おいれしますね。', zh: '可以喔。我們會把名字寫在盤子上。', n: '「できますよ」的「よ」讓語氣變親切。居酒屋店員的敬語通常不會太硬。' },
       { s: 'A', t: 'わ、助かります。じゃあ「みほ」でお願いします。ひらがなで。', r: 'わ、たすかります。じゃあ「みほ」でおねがいします。ひらがなで。', zh: '哇，太感謝了。那麻煩寫「みほ」。用平假名。', n: '「助かります」＝幫了大忙，比「ありがとうございます」更有「得救了」的感覺。' },
       { s: 'B', t: 'みほ様ですね。では、ご予約のお名前とお電話番号を。', r: 'みほさまですね。では、ごよやくのおなまえとおでんわばんごうを。', zh: 'みほ小姐是嗎。那麼，麻煩給我訂位的大名和電話。', n: '停在「を」，後面的「お願いします」不講。敬語也一樣會話說一半。' },
-      { s: 'A', t: '松本です。番号は、今かけてるこの番号で大丈夫です。', r: 'まつもとです。ばんごうは、いまかけてるこのばんごうでだいじょうぶです。', zh: '我姓松本。電話就用我現在打的這支就可以了。' },
+      { s: 'A', t: '松本です。番号は、今かけてるこの番号で大丈夫ですかね。', r: 'まつもとです。ばんごうは、いまかけてるこのばんごうでだいじょうぶですかね。', zh: '我姓松本。電話就用我現在打的這支可以嗎？' },
       { s: 'B', t: '松本様、金曜七時半から六名様ですね。お待ちしております。', r: 'まつもとさま、きんようしちじはんからろくめいさまですね。おまちしております。', zh: '松本小姐，禮拜五七點半開始六位。期待您的光臨。', n: '客人自己說「六人」，店員會改口說「六名様」。' },
       { s: 'A', t: 'はーい、お願いします。失礼しまーす。', r: 'はーい、おねがいします。しつれいしまーす。', zh: '好——麻煩了。再見。', n: '掛電話前說「失礼します」，等於電話上的「再見」。尾音拉長的「しまーす」比較輕鬆。' },
     ],
