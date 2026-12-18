@@ -6665,7 +6665,7 @@ a.term:hover {
       color: '#2563eb', soft: '#dbeafe', ink: '#1e3a8a',
       motto: '讀懂價格與成交量的語言',
       desc: '從 K 線與均線讀懂趨勢，再學量價關係、支撐壓力、型態學與 KD／RSI／MACD／布林通道，每課都有可以拉動參數的互動圖表。',
-      practice: { route: '#/stock/2330', label: '到台股智慧選股看台積電 K 線與一鍵技術分析' },
+      practice: { route: '#/stock/2330', label: '到台股戰情室看台積電 K 線與技術指標' },
     },
     {
       id: 'fa', campusId: 'finance-fa', icon: '📊', art: 'ledger-hall',
@@ -6673,7 +6673,7 @@ a.term:hover {
       color: '#0d9488', soft: '#ccfbf1', ink: '#134e4a',
       motto: '看懂公司真正賺多少錢',
       desc: '看懂財報三表、月營收與三率，學會用 EPS、ROE、本益比、股價淨值比、殖利率與現金流評估一家公司值不值得買。',
-      practice: { route: '#/screener?p=rev', label: '到台股智慧選股用「營收創高」策略選股' },
+      practice: { route: '#/screener', label: '到台股戰情室選股器，自己設定「營收年增率」條件練習' },
     },
     {
       id: 'chip', campusId: 'finance-chip', icon: '🧮', art: 'vault',
@@ -6681,7 +6681,7 @@ a.term:hover {
       color: '#7c3aed', soft: '#ede9fe', ink: '#4c1d95',
       motto: '追蹤錢的流向',
       desc: '外資、投信、自營商買賣超，融資融券與券資比，借券賣出、主力分點、當沖比與集保股權分散，看懂誰在買、誰在賣。',
-      practice: { route: '#/screener?p=inst', label: '到台股智慧選股用「法人連買」策略選股' },
+      practice: { route: '#/screener', label: '到台股戰情室選股器，自己設定「法人買賣超」條件練習' },
     },
     {
       id: 'news', campusId: 'finance-news', icon: '📰', art: 'broadcast',
@@ -9401,9 +9401,9 @@ FIN.LESSONS.push({
     { myth: '均線是精準的支撐價，跌破必定大跌', fact: '均線代表平均成本，市場常在附近有反應，但不是精準價位；應把它當成觀察區，並搭配量價一起判斷。' },
   ],
   practice: {
-    route: '#/screener?p=strong',
-    label: '用「強勢多頭」策略觀察均線多頭排列',
-    tip: '打開清單後點進一檔股票的 K 線圖，確認 5 日、20 日、60 日線是否由上而下排列並同步上揚，股價是否站在月線之上。',
+    route: '#/screener',
+    label: '到選股器自己設定「20 日漲幅」條件，觀察均線多頭排列',
+    tip: '在選股器設定 20 日漲幅的下限，再點進清單裡一檔股票的 K 線圖，確認 5 日、20 日、60 日線是否由上而下排列並同步上揚，股價是否站在月線之上。',
   },
   quiz: [
     { q: '某股最近 5 個交易日收盤價依序為 100、102、101、104、103 元，5 日均線是多少？',
@@ -9750,9 +9750,9 @@ FIN.LESSONS.push({
     { myth: '所有軟體算出來的 KD 數值都完全一樣', fact: '雖然台股主流軟體都用 (9,3,3) 與 1/3 權重平滑，但若少數國外軟體改用簡單移動平均（SMA）或不同起始日，數值會略有差異，看盤時以同一套工具為準即可。' },
   ],
   practice: {
-    route: '#/screener?p=rebound',
-    label: '用「低檔轉強」策略找 KD 低檔黃金交叉的股票',
-    tip: '打開選股器「低檔轉強」清單，點進任一檔個股的 K 線圖，檢查 K 值是否在低檔向上穿越 D 值，並觀察股價是否剛好守住前波支撐。',
+    route: '#/screener',
+    label: '到選股器自己設定 K 值範圍，觀察 KD 低檔黃金交叉',
+    tip: '在選股器把 KD 的 K 值設定在 50 以下，點進任一檔個股的 K 線圖，檢查 K 值是否在低檔向上穿越 D 值，並觀察股價是否剛好守住前波支撐。',
   },
   quiz: [
     { q: '某股最近 9 個交易日最高價為 110 元、最低價為 90 元，今天收盤價為 105 元。請問今天的 9 日 RSV 是多少？',
@@ -9920,9 +9920,9 @@ FIN.LESSONS.push({
     { myth: '只要 MACD 柱子是紅的，股票就一定會漲', fact: '紅柱只代表短期均線減去長期均線的差值是正向擴大，如果遇到突發利空跳空大跌，隔天紅柱會瞬間轉綠。' }
   ],
   practice: {
-    route: '#/screener?p=rebound',
+    route: '#/screener',
     label: '觀察 MACD 綠柱縮短的止跌訊號',
-    tip: '在選股器中尋找剛從底部反彈的股票，觀察它們的 MACD 柱狀圖是否剛好經歷了「綠柱最長 → 綠柱縮短 → 翻紅」的轉折過程。'
+    tip: '在選股器用自訂條件（例如近 5 日漲幅）挑出幾檔股票，觀察它們的 MACD 柱狀圖是否剛好經歷了「綠柱最長 → 綠柱縮短 → 翻紅」的轉折過程。'
   },
   quiz: [
     { q: '台股軟體中最常見的 MACD 參數設定「12, 26, 9」代表什麼意思？',
@@ -10086,9 +10086,9 @@ FIN.LESSONS.push({
     { myth: 'M 頭跌破頸線後，如果沒爆量就不用怕', fact: '底部上漲需要資金買盤，但頂部下跌不需要量，只要沒人接盤就會自由落體。因此跌破就算量縮也極危險。' }
   ],
   practice: {
-    route: '#/screener?p=breakout',
-    label: '尋找剛突破 W 底頸線的強勢股',
-    tip: '打開選股器的突破清單，試著自己畫出頸線，看看該股是否剛剛帶量站上兩次低點之間的高點。'
+    route: '#/screener',
+    label: '到選股器設定「距 52 週高點」條件，練習辨認 W 底頸線',
+    tip: '在選股器設定距 52 週高點的範圍，點進清單裡的個股 K 線圖，試著自己畫出頸線，看看該股是否剛剛帶量站上兩次低點之間的高點。'
   },
   quiz: [
     { q: '判斷 W 底是否正式成立的最關鍵條件是什麼？',
@@ -10501,8 +10501,8 @@ FIN.LESSONS.push({
     { myth: '累計年增率等於各月年增率的平均', fact: '累計年增率要用今年累計金額和去年同期累計金額重新計算；簡單平均會忽略各月營收規模不同。' },
   ],
   practice: {
-    route: '#/screener?p=rev',
-    label: '用「營收創高」策略找月營收創新高的股票',
+    route: '#/screener',
+    label: '到選股器自己設定「營收年增率」條件，找月營收成長的股票',
     tip: '點進清單裡個股的「營收」分頁，確認是連續數月年增，還是只有單月跳升；也留意春節月份與一次性訂單。',
   },
   quiz: [
@@ -11115,9 +11115,9 @@ FIN.LESSONS.push({
     { myth: '為了配息在除權息前一天瘋狂買進', fact: '除非你看好這家公司未來的營運能順利填息，否則只是拿自己的本金發錢給自己，未來還要被扣稅，非常不划算。' }
   ],
   practice: {
-    route: '#/screener?p=yield',
-    label: '到智慧選股找出高股息好股',
-    tip: '利用篩選器設定殖利率條件，同時檢查 EPS 是否穩定，避免買到貼息的股票。'
+    route: '#/screener',
+    label: '到選股器自己設定殖利率條件',
+    tip: '利用篩選器設定殖利率條件，同時檢查 EPS 是否穩定，留意配息是否超過當年獲利。'
   },
   quiz: [
     {
@@ -15676,7 +15676,7 @@ FIN.GLOSSARY.push(
         <section class="card tod-card"><h3>💡 今日一詞</h3>${tod ? `<div class="tod"><b>${esc(tod.term)}</b><small>${esc(tod.en)}</small><p>${esc(tod.short)}</p>
           <a class="btn sm" href="#/glossary/${esc(tod.id)}">看完整說明 →</a></div>` : '<p class="muted">術語百科準備中。</p>'}</section>
         <section class="card arena-card"><h3>🏟️ 學以致用：到實戰區</h3><p class="muted small">學完的觀念，到「台股智慧選股」用真實資料驗證：</p>
-          <div class="arena-links">${[['#/', '🎯 今日推薦'], ['#/morning', '🌅 盤前戰情'], ['#/screener', '🔎 選股器'], ['#/stock/2330', '🧠 個股分析']].map(([r, t]) =>
+          <div class="arena-links">${[['#/', '📊 大盤總覽'], ['#/morning', '🌅 盤前戰情'], ['#/screener', '🔎 選股器'], ['#/stock/2330', '📈 個股資料']].map(([r, t]) =>
             `<a class="btn sm" href="${esc(FIN.practiceUrl(r))}" target="_blank" rel="noopener">${t}</a>`).join('')}</div></section>
       </div>`;
     const dis = FIN.$('[data-dismiss]', main);
@@ -16297,7 +16297,7 @@ FIN.GLOSSARY.push(
 (function () {
   'use strict';
   var FIN = (window.FIN = window.FIN || {});
-  FIN.RELEASES_DATA = {"current_version":"2.18.0","releases":[{"version":"2.18.0","date":"2026-12-18","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+163 / -3 行）"],"files_count":1},{"version":"2.17.0","date":"2026-12-17","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+640 / -4 行）"],"files_count":1},{"version":"2.16.0","date":"2026-12-17","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+298 / -13 行）"],"files_count":1},{"version":"2.15.1","date":"2026-12-17","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -5 行）"],"files_count":1},{"version":"2.15.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+65 / -14 行）"],"files_count":1},{"version":"2.14.1","date":"2026-12-15","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+22 / -2 行）"],"files_count":1},{"version":"2.14.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽、頁面骨架（共 2 個檔案）","highlights":["[頁面骨架] 更新 static/index.html：財經學院頁面結構、頂部導覽列、免責聲明與腳本載入清單（+12 / -0 行）","[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+189 / -15 行）"],"files_count":2},{"version":"2.13.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+88 / -2 行）"],"files_count":1},{"version":"2.12.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+60 / -25 行）"],"files_count":1},{"version":"2.11.1","date":"2026-12-14","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+38 / -6 行）"],"files_count":1},{"version":"2.11.0","date":"2026-12-04","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+395 / -4 行）"],"files_count":1},{"version":"2.10.0","date":"2026-11-26","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+134 / -9 行）"],"files_count":1},{"version":"2.9.0","date":"2026-11-19","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+348 / -117 行）"],"files_count":1},{"version":"2.8.0","date":"2026-11-17","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+10 / -1 行）"],"files_count":1},{"version":"2.7.1","date":"2026-11-16","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+9 / -0 行）"],"files_count":1},{"version":"2.7.0","date":"2026-11-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -2 行）"],"files_count":1},{"version":"2.6.0","date":"2026-11-12","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1 / -1 行）"],"files_count":1},{"version":"2.5.0","date":"2026-11-12","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -2 行）"],"files_count":1},{"version":"2.4.0","date":"2026-11-09","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1 / -1 行）"],"files_count":1},{"version":"2.3.0","date":"2026-11-08","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+10 / -1 行）"],"files_count":1},{"version":"2.2.1","date":"2026-11-08","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+29 / -5 行）"],"files_count":1},{"version":"2.2.0","date":"2026-11-08","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+89 / -2 行）"],"files_count":1},{"version":"2.1.0","date":"2026-11-07","bump":"minor","title":"更新專案檔案、意見回饋、應用啟動（共 12 個檔案）","highlights":["[視覺樣式] 更新 static/css/app.css：財經學院響應式版面、四分院主題色與互動圖表樣式（+16 / -10 行）","[應用啟動] 更新 static/js/app.js：全站搜尋、三層免責聲明視窗與路由分發（+16 / -17 行）","[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+32 / -7 行）","[核心引擎] 更新 static/js/core.js：路由、進度與 XP 儲存、IME 安全快捷鍵與實戰深連結（+0 / -7 行）","[意見回饋] 更新 static/js/feedback.js：三欄位意見回饋表單與歷史紀錄（+4 / -2 行）","[課程閱讀器] 更新 static/js/lesson.js：課程章節導覽、互動圖表掛載、隨堂測驗與台股智慧選股實戰橋接（+12 / -6 行）"],"files_count":12},{"version":"2.0.0","date":"2026-11-06","bump":"major","title":"更新意見信件、意見回饋、校園導覽（共 6 個檔案）","highlights":["[頁面骨架] 更新 static/index.html：財經學院頁面結構、頂部導覽列、免責聲明與腳本載入清單（+4 / -1 行）","[視覺樣式] 更新 static/css/app.css：財經學院響應式版面、四分院主題色與互動圖表樣式（+4 / -2 行）","[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1733 / -12 行）","[核心引擎] 更新 static/js/core.js：路由、進度與 XP 儲存、IME 安全快捷鍵與實戰深連結（+3 / -5 行）","[意見回饋] 更新 static/js/feedback.js：三欄位意見回饋表單與歷史紀錄（+24 / -3 行）","[意見信件] 更新 tools/feedback_mailer.py：意見回饋儲存與寄送 okayell@hotmail.com（+4 / -2 行）"],"files_count":6},{"version":"1.0.0","date":"2026-10-30","bump":"major","title":"財經學院 v1.0.0 初版發布（技術分析 · 基本面 · 籌碼面 · 消息面）","highlights":["四大分院共 46 堂台股核心課程（技術分析 12 課、基本面 12 課、籌碼面 11 課、消息面 11 課），依入門 → 進階 → 實戰三階段編排","內建 38 組純 SVG 互動模擬圖表（K 線、均線、KD、RSI、MACD、布林通道、財報三表、本益比河流圖、三大法人、融資維持率 130% 試算等）","150+ 則台股術語百科（課文首次出現自動標註懸浮卡片）與跨分院綜合測驗＋錯題本","每課無縫串接「台股智慧選股」實戰區深連結，並整合開心學園「🏫 校園」導覽與三層教育免責聲明"],"files_count":28}]};
+  FIN.RELEASES_DATA = {"current_version":"2.18.1","releases":[{"version":"2.18.1","date":"2026-12-18","bump":"patch","title":"實作練習連結更新","highlights":["更新連往台股戰情室的實作練習說明與連結"],"files_count":4},{"version":"2.18.0","date":"2026-12-18","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+163 / -3 行）"],"files_count":1},{"version":"2.17.0","date":"2026-12-17","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+640 / -4 行）"],"files_count":1},{"version":"2.16.0","date":"2026-12-17","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+298 / -13 行）"],"files_count":1},{"version":"2.15.1","date":"2026-12-17","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -5 行）"],"files_count":1},{"version":"2.15.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+65 / -14 行）"],"files_count":1},{"version":"2.14.1","date":"2026-12-15","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+22 / -2 行）"],"files_count":1},{"version":"2.14.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽、頁面骨架（共 2 個檔案）","highlights":["[頁面骨架] 更新 static/index.html：財經學院頁面結構、頂部導覽列、免責聲明與腳本載入清單（+12 / -0 行）","[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+189 / -15 行）"],"files_count":2},{"version":"2.13.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+88 / -2 行）"],"files_count":1},{"version":"2.12.0","date":"2026-12-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+60 / -25 行）"],"files_count":1},{"version":"2.11.1","date":"2026-12-14","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+38 / -6 行）"],"files_count":1},{"version":"2.11.0","date":"2026-12-04","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+395 / -4 行）"],"files_count":1},{"version":"2.10.0","date":"2026-11-26","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+134 / -9 行）"],"files_count":1},{"version":"2.9.0","date":"2026-11-19","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+348 / -117 行）"],"files_count":1},{"version":"2.8.0","date":"2026-11-17","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+10 / -1 行）"],"files_count":1},{"version":"2.7.1","date":"2026-11-16","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+9 / -0 行）"],"files_count":1},{"version":"2.7.0","date":"2026-11-15","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -2 行）"],"files_count":1},{"version":"2.6.0","date":"2026-11-12","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1 / -1 行）"],"files_count":1},{"version":"2.5.0","date":"2026-11-12","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+20 / -2 行）"],"files_count":1},{"version":"2.4.0","date":"2026-11-09","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1 / -1 行）"],"files_count":1},{"version":"2.3.0","date":"2026-11-08","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+10 / -1 行）"],"files_count":1},{"version":"2.2.1","date":"2026-11-08","bump":"patch","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+29 / -5 行）"],"files_count":1},{"version":"2.2.0","date":"2026-11-08","bump":"minor","title":"更新校園導覽（共 1 個檔案）","highlights":["[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+89 / -2 行）"],"files_count":1},{"version":"2.1.0","date":"2026-11-07","bump":"minor","title":"更新專案檔案、意見回饋、應用啟動（共 12 個檔案）","highlights":["[視覺樣式] 更新 static/css/app.css：財經學院響應式版面、四分院主題色與互動圖表樣式（+16 / -10 行）","[應用啟動] 更新 static/js/app.js：全站搜尋、三層免責聲明視窗與路由分發（+16 / -17 行）","[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+32 / -7 行）","[核心引擎] 更新 static/js/core.js：路由、進度與 XP 儲存、IME 安全快捷鍵與實戰深連結（+0 / -7 行）","[意見回饋] 更新 static/js/feedback.js：三欄位意見回饋表單與歷史紀錄（+4 / -2 行）","[課程閱讀器] 更新 static/js/lesson.js：課程章節導覽、互動圖表掛載、隨堂測驗與台股智慧選股實戰橋接（+12 / -6 行）"],"files_count":12},{"version":"2.0.0","date":"2026-11-06","bump":"major","title":"更新意見信件、意見回饋、校園導覽（共 6 個檔案）","highlights":["[頁面骨架] 更新 static/index.html：財經學院頁面結構、頂部導覽列、免責聲明與腳本載入清單（+4 / -1 行）","[視覺樣式] 更新 static/css/app.css：財經學院響應式版面、四分院主題色與互動圖表樣式（+4 / -2 行）","[校園導覽] 更新 static/js/campus_nav.js：開心學園共用「🏫 校園」返回按鈕（+1733 / -12 行）","[核心引擎] 更新 static/js/core.js：路由、進度與 XP 儲存、IME 安全快捷鍵與實戰深連結（+3 / -5 行）","[意見回饋] 更新 static/js/feedback.js：三欄位意見回饋表單與歷史紀錄（+24 / -3 行）","[意見信件] 更新 tools/feedback_mailer.py：意見回饋儲存與寄送 okayell@hotmail.com（+4 / -2 行）"],"files_count":6},{"version":"1.0.0","date":"2026-10-30","bump":"major","title":"財經學院 v1.0.0 初版發布（技術分析 · 基本面 · 籌碼面 · 消息面）","highlights":["四大分院共 46 堂台股核心課程（技術分析 12 課、基本面 12 課、籌碼面 11 課、消息面 11 課），依入門 → 進階 → 實戰三階段編排","內建 38 組純 SVG 互動模擬圖表（K 線、均線、KD、RSI、MACD、布林通道、財報三表、本益比河流圖、三大法人、融資維持率 130% 試算等）","150+ 則台股術語百科（課文首次出現自動標註懸浮卡片）與跨分院綜合測驗＋錯題本","每課無縫串接「台股智慧選股」實戰區深連結，並整合開心學園「🏫 校園」導覽與三層教育免責聲明"],"files_count":28}]};
 
   var BUMP = {
     major: { badge: 'Major 大改版', cls: 'bad', desc: '進第 1 位數（X.0.0）：整體架構大改版、跨模組大規模升級' },

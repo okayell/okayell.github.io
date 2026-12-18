@@ -478,6 +478,9 @@ def main() -> int:
           _copy_data_dir(os.path.join(w_arena, 'data'), c_data)
           if info.get('seed') and (not _valid_db(c_db) or (b_fresh and b_fresh > c_fresh)):
             restore_stock_seed(bundles_dir, c_db, info['seed'])
+            # Snapshots are derived from the DB and are not shipped in the bundle. The cached ones now
+            # describe older data than the restored DB, so drop them; ci_update.py rebuilds them.
+            shutil.rmtree(os.path.join(c_data, 'snapshots'), ignore_errors=True)
 
       site_html = os.path.join(out_arena, 'index.html')
       if os.path.isfile(site_html):

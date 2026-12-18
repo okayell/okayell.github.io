@@ -1,56 +1,56 @@
 {
   "tw-stock-insight": {
-    "freshness": "2026-12-18|2026-12-18T10:36:52+08:00",
-    "bytes": 1210302
+    "freshness": "2026-12-18|2026-12-18T18:51:52+08:00",
+    "bytes": 778962
   },
   "us-stock-insight": {
-    "freshness": "2026-12-17|2026-12-18T08:23:53+08:00",
-    "bytes": 599416
+    "freshness": "2026-12-17|2026-12-18T18:24:28+08:00",
+    "bytes": 442388
   },
   "nba-betting-iq": {
-    "freshness": "2026-12-18T11:40:32+08:00",
-    "bytes": 4317781
+    "freshness": "2026-12-18T18:00:35+08:00",
+    "bytes": 4363911
   },
   "epl-odds-iq": {
-    "freshness": "2026-12-18T07:30:09+08:00",
-    "bytes": 1302310
+    "freshness": "2026-12-18T18:00:51+08:00",
+    "bytes": 1310305
   },
   "f1-odds-iq": {
-    "freshness": "2026-12-18T07:30:26+08:00",
-    "bytes": 560116
+    "freshness": "2026-12-18T18:01:14+08:00",
+    "bytes": 562536
   },
   "tw-basketball": {
-    "freshness": "2026-12-18T07:40:12+08:00",
-    "bytes": 581222
+    "freshness": "2026-12-18T18:30:20+08:00",
+    "bytes": 581523
   },
   "cinema": {
     "freshness": "2026-12-14 00:17",
-    "bytes": 977382
+    "bytes": 977816
   },
   "series": {
     "freshness": "2026-12-14 08:10",
-    "bytes": 1190116
+    "bytes": 1190485
   },
   "anime": {
     "freshness": "",
-    "bytes": 426685
+    "bytes": 427020
   },
   "crypto": {
-    "freshness": "2026-12-18 11:37:39",
-    "bytes": 426363
+    "freshness": "2026-12-18 18:50:58",
+    "bytes": 426777
   },
   "futures": {
-    "freshness": "2026-12-18 11:37:46",
-    "bytes": 286307
+    "freshness": "2026-12-18 18:51:04",
+    "bytes": 286703
   },
   "_stock_seed": {
     "v": 2,
     "max_date": "2026-12-18",
-    "bytes": 8126204
+    "bytes": 8134932
   },
   "_us_stock_seed": {
     "v": 2,
     "max_date": "2026-12-17",
-    "bytes": 2191760
+    "bytes": 2186952
   }
 }
