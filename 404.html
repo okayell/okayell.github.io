@@ -739,6 +739,8 @@ function formatAvatarLabel(av) {
 if (!av) return '';
 var s = String(av);
 if (s.indexOf('pkmn:') === 0) return '🌿';
+if (s === 'vip:up_carl') return '🎈';
+if (s.indexOf('vip:') === 0) return '👑';
 return s;
 }
 function getReporterInfo() {
