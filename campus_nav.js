@@ -2251,7 +2251,7 @@
     if (!av) return '';
     var s = String(av);
     if (s.indexOf('pkmn:') === 0) return '🌿';
-    if (s === 'vip:up_carl') return '🎈';
+    if (s === 'vip:hc_elder' || s === 'vip:up_carl') return '🎓';
     if (s.indexOf('vip:') === 0) return '👑';
     return s;
   }
@@ -3730,7 +3730,7 @@
   function safeAvatarText(av) {
     var s = String(av || '').trim();
     if (!s || /^pkmn:/i.test(s)) return '🐾';
-    if (s === 'vip:up_carl') return '🎈';
+    if (s === 'vip:hc_elder' || s === 'vip:up_carl') return '🎓';
     if (/^vip:/i.test(s)) return '👑';
     return s.slice(0, 6);
   }
