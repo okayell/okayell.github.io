@@ -1,0 +1,46 @@
+{
+  "name": "開心學園 Happy Campus",
+  "short_name": "開心學園",
+  "description": "一張互動校園地圖，免費走進英語、日語、韓語、財經、台美股、AI 工程、程式語言、棋藝與生活百科等 37+ 間學院。",
+  "lang": "zh-Hant-TW",
+  "start_url": "/?utm_source=pwa_home&utm_medium=homescreen",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0F766E",
+  "background_color": "#FFFBEB",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "今日快閃 3 題挑戰",
+      "short_name": "每日挑戰",
+      "url": "/?challenge=1&utm_source=pwa_shortcut",
+      "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "英語學院",
+      "short_name": "英語",
+      "url": "/english-speak-listen/",
+      "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "台股戰情室",
+      "short_name": "台股",
+      "url": "/tw-stock-insight/",
+      "icons": [{ "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

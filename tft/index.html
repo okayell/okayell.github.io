@@ -2722,6 +2722,8 @@ window.__STATIC_SINGLE_FILE__ = true;
     if (!av) return '';
     var s = String(av);
     if (s.indexOf('pkmn:') === 0) return '🌿';
+    if (s === 'vip:hc_elder' || s === 'vip:up_carl') return '🎓';
+    if (s.indexOf('vip:') === 0) return '👑';
     return s;
   }
 
@@ -3449,6 +3451,69 @@ window.__STATIC_SINGLE_FILE__ = true;
         return tok;
       } catch (e) { return ''; }
     }
+    function readSbEmail() {
+      try {
+        var raw = window.localStorage.getItem(TELEM_AUTH_LS);
+        if (!raw) return '';
+        var parsed = JSON.parse(raw);
+        var em = (parsed && parsed.user && typeof parsed.user.email === 'string') ? parsed.user.email.trim().toLowerCase() : '';
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em) ? em : '';
+      } catch (e) { return ''; }
+    }
+    function isNavNlSubscribed() {
+      try {
+        var cur = JSON.parse(window.localStorage.getItem('okayell.campus.newsletter.v1') || 'null');
+        return !!(cur && cur.subscribed);
+      } catch (e) { return false; }
+    }
+    function sendAcademyOneClickNl(email, acadId) {
+      var clean = String(email || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) return Promise.resolve(false);
+      var info = resolveNavActor();
+      var stu = info.stu || {};
+      var topics = ['lang_trivia', 'stock_finance', 'cinema_series'];
+      if (acadId === 'stock' || acadId === 'us-stock' || acadId === 'finance' || acadId === 'crypto' || acadId === 'futures') topics = ['stock_finance'];
+      else if (acadId === 'cinema' || acadId === 'series' || acadId === 'anime' || acadId === 'pop-music') topics = ['cinema_series'];
+      else if (acadId === 'ai-agent' || acadId === 'claude-codex' || acadId === 'gemini-dev' || acadId === 'coding' || acadId === 'cloud-ops') topics = ['ai_tech'];
+      else if (acadId === 'english' || acadId === 'japanese' || acadId === 'korean' || acadId === 'trivia') topics = ['lang_trivia'];
+      else topics = ['home_life'];
+      var payload = {
+        action: 'subscribe',
+        email: clean,
+        topics: topics,
+        majors: acadId ? [acadId] : [],
+        name: (stu.confirmed && stu.name) ? String(stu.name).slice(0, 24) : '',
+        uid: String(info.actorId || '').slice(0, 48),
+        ts: Date.now()
+      };
+      try {
+        window.localStorage.setItem('okayell.campus.newsletter.v1', JSON.stringify({
+          email: clean, topics: topics, majors: payload.majors, subscribed: true, at: Date.now()
+        }));
+      } catch (e0) { /* ignore */ }
+      trackNavConversion('newsletter_sub', { academyId: acadId, surface: 'academy_bar_oneclick', forceHuman: true });
+      var reqNtfy = fetch('https://ntfy.sh/okayell_happy_campus_nl_v1', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      }).then(function (r) { return r.ok; }).catch(function () { return false; });
+      var reqSb = fetch(TELEM_URL.replace(/\/rest\/v1\/rpc\/.*$/, '/rest/v1/rpc/upsert_campus_newsletter'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': TELEM_KEY,
+          'Authorization': 'Bearer ' + (readSbJwt() || TELEM_KEY)
+        },
+        body: JSON.stringify({
+          p_email: clean,
+          p_action: 'subscribe',
+          p_topics: topics,
+          p_majors: payload.majors,
+          p_name: payload.name,
+          p_uid: payload.uid
+        })
+      }).then(function (r) { return r.ok; }).catch(function () { return false; });
+      return Promise.all([reqNtfy, reqSb]).then(function (res) { return !!(res[0] || res[1]); });
+    }
     function getStableAnonActorId() {
       if (fallbackActorId) return fallbackActorId;
       try {
@@ -3567,31 +3632,50 @@ window.__STATIC_SINGLE_FILE__ = true;
       if (old) old.remove();
       var info = TOOL_MAP[toolId] || { name: '開心學園', icon: '🏫' };
       var isIab = mode === 'iab';
+      var isNl = mode === 'newsletter';
       if (!forceShow) {
         if (isIab && Date.now() - readDismissTs(IAB_DISMISS_LS) < 7 * 86400 * 1000) return false;
         if (!isIab && Date.now() - readDismissTs(RET_DISMISS_LS) < 24 * 3600 * 1000) return false;
-        if (!isIab && readSbJwt()) return false;
+        if (mode === 'login' && readSbJwt()) return false;
+        if (isNl && (isNavNlSubscribed() || !readSbEmail())) return false;
       }
       retBarShown = true;
       var bar = document.createElement('div');
       bar.id = 'cnRetBar';
       bar.className = 'cn-ret-bar' + (isIab ? ' is-iab' : '');
       bar.setAttribute('role', 'region');
-      bar.setAttribute('aria-label', isIab ? '外開瀏覽器提醒' : '保存學習進度提醒');
+      bar.setAttribute('aria-label', isIab ? '外開瀏覽器提醒' : (isNl ? '開啟站外學習提醒' : '保存學習進度提醒'));
       if (isIab) {
+        var ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+        var isAndroid = /Android/i.test(ua);
+        var curU = currentShareUrl(toolId);
+        var chromeHref = 'intent://' + curU.replace(/^https?:\/\//i, '') + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(curU) + ';end';
         bar.innerHTML =
-          '<div class="cn-ret-txt">📱 你正在 App 內建瀏覽器開啟，紀錄容易遺失！點右上角<b>「⋯ → 以 Safari / Chrome 開啟」</b>就能永久保存並加到主畫面。</div>' +
+          '<div class="cn-ret-txt">📱 你正在 App 內建瀏覽器開啟，紀錄容易遺失！' +
+            (isAndroid ? '切到 <b>Chrome</b> 就能永久保存並加到手機桌面。' : '點右上角<b>「⋯ → 以 Safari 開啟」</b>就能永久保存並加到主畫面。') +
+          '</div>' +
           '<div class="cn-ret-acts">' +
+            (isAndroid ? '<a class="cn-ret-btn" data-cnret="chrome" href="' + fbEsc(chromeHref) + '">🌐 用 Chrome 開啟</a>' : '') +
             '<button type="button" class="cn-ret-btn" data-cnret="copy">📋 複製網址</button>' +
+            '<button type="button" class="cn-ret-x" data-cnret="close" aria-label="關閉">✕</button>' +
+          '</div>';
+      } else if (isNl) {
+        var sbEm = readSbEmail();
+        bar.innerHTML =
+          '<div class="cn-ret-txt">📬 順手開啟<b>「' + fbEsc(info.name) + '」每週精選與明日複習提醒</b>？直接寄到 ' + fbEsc(sbEm || '你的登入信箱') + '，隨時可退訂。</div>' +
+          '<div class="cn-ret-acts">' +
+            '<button type="button" class="cn-ret-btn" data-cnret="nl-sub">✉️ 1 鍵開啟</button>' +
             '<button type="button" class="cn-ret-x" data-cnret="close" aria-label="關閉">✕</button>' +
           '</div>';
       } else {
         var actShow = Math.max(cumActs, 1);
         var loginHref = campusBase() + '?login=1&from=' + encodeURIComponent(toolId);
+        var nlHref = campusBase() + '?newsletter=1&from=' + encodeURIComponent(toolId);
         bar.innerHTML =
           '<div class="cn-ret-txt">🔥 你剛在<b>「' + fbEsc(info.name) + '」</b>完成 ' + actShow + ' 次練習！1 鍵登入保存進度＋領 <b>+15 點</b>，明天直接從這裡續讀。</div>' +
           '<div class="cn-ret-acts">' +
             '<a class="cn-ret-btn" data-cnret="login" href="' + fbEsc(loginHref) + '">☁️ 1 鍵保存進度</a>' +
+            (!isNavNlSubscribed() ? '<a class="cn-ret-btn" data-cnret="nl-go" href="' + fbEsc(nlHref) + '" style="background:rgba(255,255,255,.16);color:#f8fafc">📬 週報</a>' : '') +
             '<button type="button" class="cn-ret-x" data-cnret="close" aria-label="關閉">✕</button>' +
           '</div>';
       }
@@ -3608,9 +3692,17 @@ window.__STATIC_SINGLE_FILE__ = true;
             showNavToast(ok ? '已複製網址！貼到 Chrome / Safari 開啟即可保存進度並加入桌面' : u, '已複製網址', '📋');
           });
           trackNavConversion('retention_cta', { academyId: toolId, surface: 'iab_copy' });
-        } else if (a === 'login') {
+        } else if (a === 'login' || a === 'nl-go') {
           markInternalNav();
-          trackNavConversion('retention_cta', { academyId: toolId, surface: 'academy_bar_login' });
+          trackNavConversion('retention_cta', { academyId: toolId, surface: a === 'login' ? 'academy_bar_login' : 'academy_bar_nl' });
+        } else if (a === 'nl-sub') {
+          var em = readSbEmail();
+          b.disabled = true;
+          b.textContent = '開通中…';
+          sendAcademyOneClickNl(em, toolId).then(function () {
+            bar.remove();
+            showNavToast('已開通「' + info.name + '」每週精選電子報與明日複習提醒（' + em + '）！', '站外提醒已開通', '📬');
+          });
         }
       });
       document.body.appendChild(bar);
@@ -3629,18 +3721,29 @@ window.__STATIC_SINGLE_FILE__ = true;
           showRetentionBarInternal('iab', false);
         } else if (!readSbJwt() && (cumActs >= 5 || cumSec >= 90)) {
           showRetentionBarInternal('login', false);
+        } else if (readSbJwt() && readSbEmail() && !isNavNlSubscribed() && (cumActs >= 4 || cumSec >= 60)) {
+          showRetentionBarInternal('newsletter', false);
         }
       }
     }
     function countAcadAchs(funSt) {
-      var pref = (TOOL_MAP[toolId] && TOOL_MAP[toolId].achPrefix) || '';
       var badges = (funSt && funSt.badges) || {};
       var ids = Object.keys(badges);
+      if (!ids.length) return 0;
+      var list = TOOL_ACH_MAP[toolId];
+      var pref = (TOOL_MAP[toolId] && TOOL_MAP[toolId].achPrefix) || '';
+      if (!pref && Array.isArray(list) && list.length) {
+        var m = /^([a-z]+_[a-z0-9]+_)\d+$/.exec(list[0]);
+        if (m) pref = m[1];
+      }
       var cnt = 0;
       for (var i = 0; i < ids.length; i++) {
         var id = ids[i];
+        if (!badges[id]) continue;
         if (ACAD_ACH[id] && ACAD_ACH[id].tool === toolId) cnt++;
+        else if (Array.isArray(list) && list.indexOf(id) >= 0) cnt++;
         else if (pref && id.indexOf(pref) === 0) cnt++;
+        else if (toolId === 'hot-topics' && /^(?:ht_|sec_ht_|sup_ht_)/.test(id)) cnt++;
       }
       return cnt;
     }
@@ -4190,6 +4293,8 @@ window.__STATIC_SINGLE_FILE__ = true;
   function safeAvatarText(av) {
     var s = String(av || '').trim();
     if (!s || /^pkmn:/i.test(s)) return '🐾';
+    if (s === 'vip:hc_elder' || s === 'vip:up_carl') return '🎓';
+    if (/^vip:/i.test(s)) return '👑';
     return s.slice(0, 6);
   }
 
@@ -4794,9 +4899,17 @@ window.__STATIC_SINGLE_FILE__ = true;
 // === js/releases.js ===
 // Auto-generated by tools/release_mgr.py
 window.TFT_ACADEMY_RELEASES = {
-  "current_version": "1.0.0",
-  "last_fingerprint": "3c786163f52a5960",
+  "current_version": "1.1.0",
+  "last_fingerprint": "8d3994121ad0ed0b",
   "releases": [
+    {
+      "version": "1.1.0",
+      "date": "2026-12-22 00:32",
+      "title": "聯盟戰棋學院 v1.1.0 更新",
+      "changes": [
+        "更新聯盟戰棋版本資料與攻略內容"
+      ]
+    },
     {
       "version": "1.0.0",
       "date": "2026-12-18 11:23",
