@@ -163,7 +163,7 @@ jobs:
         id: gh_pages
         if: steps.run.outputs.deploy == 'true'
         run: |
-          if [ "${{ steps.cf_check.outputs.enabled }}" = "true" ] && [ -f _site/_legacy_redirect/index.html ]; then
+          if [ "${{ vars.GH_PAGES_MODE }}" = "legacy_redirect" ] && [ "${{ steps.cf_check.outputs.enabled }}" = "true" ] && [ -f _site/_legacy_redirect/index.html ]; then
             touch _site/_legacy_redirect/.nojekyll
             echo "path=_site/_legacy_redirect" >> "$GITHUB_OUTPUT"
             echo "mode=legacy_redirect" >> "$GITHUB_OUTPUT"
