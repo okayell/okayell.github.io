@@ -4,19 +4,19 @@
 
 **線上展示：<https://okayell.github.io/>**
 
-一張可以逛的互動校園地圖，走進去是 35 個各自獨立的學習網站與數據戰情室，主題涵蓋語言、財經、棋類、程式、物聯網、影視與生活技能。整個網站不使用前端框架與打包工具，每個子站都是單一 HTML 檔；背後由一套自動化驗證與 GitHub Actions 排程持續把關和更新。
+一張可以逛的互動校園地圖，走進去是 31 個各自獨立的學習網站與數據戰情室，主題涵蓋語言、財經、棋類、程式、物聯網、影視與生活技能。整個網站不使用前端框架與打包工具，每個子站都是單一 HTML 檔；背後由一套自動化驗證與 GitHub Actions 排程持續把關和更新。
 
-> **English summary** — Happy Campus is an illustrated, interactive campus map that serves as the portal to 35 self-contained learning apps and data dashboards (languages, finance, board games, coding, IoT, film and more). It is built with vanilla HTML/CSS/JS and no front-end framework: every app ships as a single HTML file. A custom QA harness (static layout lint, headless-Chrome DOM audit over CDP, data-quality checks and leak scanning) plus a scheduled GitHub Actions pipeline keep it verified and up to date.
+> **English summary** — Happy Campus is an illustrated, interactive campus map that serves as the portal to 31 self-contained learning apps and data dashboards (languages, finance, board games, coding, IoT, film and more). It is built with vanilla HTML/CSS/JS and no front-end framework: every app ships as a single HTML file. A custom QA harness (static layout lint, headless-Chrome DOM audit over CDP, data-quality checks and leak scanning) plus a scheduled GitHub Actions pipeline keep it verified and up to date.
 
 ## 專案規模（截至 2026 年 12 月）
 
 | 項目 | 數量 |
 |---|---|
-| 學區 | 9 |
-| 開放中的建築（學院、戰情室、多樓層大樓等） | 38 |
-| 獨立子站（各為單一 `index.html`） | 35 |
-| 會自動更新資料的子站 | 11 |
-| GitHub Actions 排程 | 平日每天 10 個以上的時段 |
+| 學區 | 8 |
+| 開放中的建築（學院、戰情室、多樓層大樓等） | 33 |
+| 獨立子站（各為單一 `index.html`） | 31 |
+| 會自動更新資料的子站 | 7 |
+| GitHub Actions 排程 | 平日每天 8 個以上的時段 |
 | 版本發佈 | 100+（2026-10-30 首版至今） |
 
 ## 逛校園
@@ -27,11 +27,10 @@
 |---|---|
 | 語言學區 | [英語學院](https://okayell.github.io/english-speak-listen/)、[日語學院](https://okayell.github.io/japanese/)、[韓語學院](https://okayell.github.io/korean/) |
 | 財經學區 | [財經學院](https://okayell.github.io/finance/)、[美股戰情室](https://okayell.github.io/us-stock-insight/)、[區塊鏈學院](https://okayell.github.io/crypto/)、[期貨學院](https://okayell.github.io/futures/)、[台股戰情室](https://okayell.github.io/tw-stock-insight/) |
-| 策略與賽事學區 | 賽局策略大樓：[德州撲克學院](https://okayell.github.io/poker-gto/)、[象棋學院](https://okayell.github.io/xiangqi/)、[圍棋學院](https://okayell.github.io/weiqi/)、[西洋棋學院](https://okayell.github.io/chess/)、[經典棋藝學院](https://okayell.github.io/board-games/)<br>賽事戰情大樓：[NBA 戰情室](https://okayell.github.io/nba-betting-iq/)、[台籃戰情室](https://okayell.github.io/tw-basketball/)、[英超戰情室](https://okayell.github.io/epl-odds-iq/)、[F1 戰情室](https://okayell.github.io/f1-odds-iq/)、MLB 戰情室（籌備中） |
 | 運動與健康照護學區 | [藥癮個管師學院](https://okayell.github.io/addiction-cm/)、[醫療保健學院](https://okayell.github.io/health-care/)、[健身學院](https://okayell.github.io/fitness/) |
 | 智慧科技學區 | [程式語言學院](https://okayell.github.io/coding/)、[智慧生活與物聯網學院](https://okayell.github.io/smart-iot/)、[雲端與系統維運學院](https://okayell.github.io/cloud-devops/)、[AI & Agent 實戰學院](https://okayell.github.io/ai-agent/) |
 | 藝能生活學區 | [烹飪學院](https://okayell.github.io/cooking/)、[音樂學院](https://okayell.github.io/music/) |
-| 通識學區 | [冷知識學院](https://okayell.github.io/trivia/)、[居家水電修繕學院](https://okayell.github.io/home-repair/)、[房地產學院](https://okayell.github.io/real-estate/) |
+| 通識學區 | [冷知識學院](https://okayell.github.io/trivia/)、[居家水電修繕學院](https://okayell.github.io/home-repair/)、[房地產學院](https://okayell.github.io/real-estate/)<br>棋藝策略大樓：[德州撲克學院](https://okayell.github.io/poker-gto/)、[象棋學院](https://okayell.github.io/xiangqi/)、[圍棋學院](https://okayell.github.io/weiqi/)、[西洋棋學院](https://okayell.github.io/chess/)、[經典棋藝學院](https://okayell.github.io/board-games/)（另有[聯盟戰棋學院](https://okayell.github.io/tft/)收錄於目錄） |
 | 智慧生活聚落 | [開心宿舍](https://okayell.github.io/?dorm=1)、[塔麻可吉博物館](https://okayell.github.io/tamagotchi/) |
 | 影視娛樂學區 | [電影學院](https://okayell.github.io/cinema/)<br>流行文化大樓：[串流與影集學院](https://okayell.github.io/series/)、[動漫與二次元學院](https://okayell.github.io/anime/)、[流行音樂學院](https://okayell.github.io/pop-music/) |
 
@@ -94,8 +93,8 @@
 ## 持續更新與部署
 
 - **觸發方式**：push 到 `main`、平日每天 10 多個 cron 時段、手動觸發（可指定要更新的子站與模式）。
-- **統一調度**：`bundles/ci_site_deploy.py` 管理 11 個資料型子站（台股、美股、NBA、英超、F1、台灣職籃、院線電影、串流影集、當季動漫、加密貨幣與期貨報價）。
-  - 不假設 cron 會準點執行（GitHub Actions 的排程常延遲數十分鐘到數小時）：賽事與報價類每次排程都更新，股市與影視類則依星期與快取資料的新舊判斷是否需要更新。
+- **統一調度**：`bundles/ci_site_deploy.py` 管理 7 個資料型子站（台股、美股、院線電影、串流影集、當季動漫、加密貨幣與期貨報價）。
+  - 不假設 cron 會準點執行（GitHub Actions 的排程常延遲數十分鐘到數小時）：加密貨幣與期貨每次排程都更新，股市與影視類則依星期與快取資料的新舊判斷是否需要更新。
   - 沒有更新的子站沿用快取中的最新頁面，整站部署時不會把別的頁面退回舊版。
   - 歷史資料（SQLite 與 JSON 快照）以 Actions cache 跨次保存；發版時比較部署包與快取中的資料哪個新，資料不回退。
   - 由調度程式判斷這次是否需要部署。
@@ -105,9 +104,9 @@
 ~~~text
 index.html                         校園地圖（單一檔）
 404.html                           短網址轉址頁
-<子站>/index.html                  35 個子站，各自單一檔
+<子站>/index.html                  31 個子站，各自單一檔
 bundles/ci_site_deploy.py          排程更新與部署的調度程式
-bundles/*.tar.gz                   11 個資料型子站的更新套件
+bundles/*.tar.gz                   7 個資料型子站的更新套件
 bundles/seed-*.json.xz             股市歷史資料種子檔
 .github/workflows/auto-update.yml  GitHub Actions 流程
 ~~~
@@ -130,7 +129,7 @@ git clone --depth 1 https://github.com/okayell/okayell.github.io.git
 
 ## 免責聲明
 
-財經與賽事戰情室的內容僅供學習與研究參考，不構成任何投資或投注建議。資料來自公開資訊，可能有延遲或錯誤。
+財經戰情室的內容僅供學習與研究參考，不構成任何投資建議。資料來自公開資訊，可能有延遲或錯誤。
 
 ## 作者
 

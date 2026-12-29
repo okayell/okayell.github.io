@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Unified GitHub Actions orchestrator for okayell.github.io (all-in-one campus + 11 academies/arenas).
+"""Unified GitHub Actions orchestrator for okayell.github.io (all-in-one campus + 7 academies/arenas).
 
 Supports two seamless workflows in a single repo (`okayell/okayell.github.io`):
   1. Push (`okayell.github.io.zip` uploaded as-is, no unzipping needed):
-     - Deploys Campus Map (`index.html`, `404.html`) + all 7 static academies immediately.
-     - For the 4 daily-updating arenas (`tw-stock-insight`, `nba-betting-iq`, `epl-odds-iq`, `f1-odds-iq`),
+     - Deploys Campus Map (`index.html`, `404.html`) + static academies immediately.
+     - For daily-updating arenas (`tw-stock-insight`, `us-stock-insight`, `crypto`, `futures`, etc.),
        keeps pre-built HTML when bundle data is >= cached data, or runs a fast local `--mode rebuild`
        against `.arena_cache` when GitHub Actions has newer scraped data (zero data rollback).
   2. Schedule / Workflow Dispatch:
@@ -39,10 +39,6 @@ ARENA_REBUILD_TIMEOUT = 120
 ARENAS: dict[str, dict[str, Any]] = {
     'tw-stock-insight': {'db': 'stock.db', 'kind': 'stock', 'seed': 'seed-stock.json.xz', 'timeout': 420},
     'us-stock-insight': {'db': 'stock.db', 'kind': 'stock', 'seed': 'seed-us-stock.json.xz', 'timeout': 420},
-    'nba-betting-iq': {'db': 'nba_betting.db', 'kind': 'sports', 'timeout': 180},
-    'epl-odds-iq': {'db': 'epl_betting.sqlite3', 'kind': 'sports', 'timeout': 180},
-    'f1-odds-iq': {'db': 'f1_betting.sqlite3', 'kind': 'sports', 'timeout': 180},
-    'tw-basketball': {'db': 'tw_basketball.db', 'kind': 'sports', 'timeout': 180},
     'cinema': {'db': 'now_playing.json', 'kind': 'cinema', 'timeout': 240},
     'series': {'db': 'now_streaming.json', 'kind': 'cinema', 'timeout': 240},
     'anime': {'db': 'seasonal.json', 'kind': 'cinema', 'timeout': 240},
@@ -369,15 +365,13 @@ def _due_arenas(now_tw: dt.datetime, cache_dir: str = '') -> list[str]:
   """Selects arenas to refresh on scheduled runs (immune to 1-4h GitHub Actions cron queue delays).
 
   GitHub Actions free-tier `schedule` jobs routinely start 45 min to 3.5 hours after the nominal
-  cron minute. Because all 4 sports arenas together complete in ~30-45s, we ALWAYS refresh every
-  sports arena on every scheduled run so no sport can ever fall into a dead-zone window and get
-  skipped. For TW Stock (~2-4 min), any weekday run from 07:15 TW onward (or any weekday where
-  cache is behind today) triggers a refresh.
+  cron minute. Crypto and futures trade nearly 24/7 and refresh quickly, so they ride along on
+  every scheduled run. For TW Stock (~2-4 min), any weekday run from 07:15 TW onward (or any
+  weekday where cache is behind today) triggers a refresh.
   """
   mins = now_tw.hour * 60 + now_tw.minute
   wd = now_tw.weekday()  # 0=Mon .. 6=Sun
-  # crypto trades 24/7 and its refresh takes ~10s, so it rides along on every scheduled run too
-  due: list[str] = ['nba-betting-iq', 'epl-odds-iq', 'f1-odds-iq', 'tw-basketball', 'crypto', 'futures']
+  due: list[str] = ['crypto', 'futures']
   if wd < 5:
     stock_db = os.path.join(cache_dir, 'tw-stock-insight', 'data', 'stock.db') if cache_dir else ''
     stock_last = _stock_max_date(stock_db) if stock_db else ''
